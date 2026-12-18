@@ -1,12 +1,20 @@
 // The renderer runs in a worker, or on the main thread on browsers without transferable canvases.
+import { fillGrain, grainSize } from "./campus3dPromenadeGrain.js";
+import { westTurf } from "./campus3dWestTurf.js";
 export const TILE = 512;
 const METRES = 40075016.686 * Math.cos(35.606 * Math.PI / 180);
 const CELL = 128;
 const repeat = { asphalt: 0.96, running: 0.84, herring: 0.84, granite: 1.28, plazaBlock: 2.4, blueTile: 1.2, groundcover: 0.92, aggregate: 0.8, grass: 3.2, basketweave: 0.8, roughStone: 0.48, deckComposite: 2.88, deckTimber: 3.12, rootBed: 0.86, apronConcrete: 0.64 };
 const BOARDS_PER_STAMP = 12;
 repeat.courtGravel = 4.8;
+repeat.westGrass = 4.48;
+repeat.westClay = 2.40;
 repeat.memorialBrick = 2.40;
 repeat.stationSetts = 1.6;
+repeat.stationBorder = 1.2;
+repeat.stationPorch = 2.4;
+Object.assign(repeat, { paleCourse: 4.8, plazaField: 2.7, stoneCourse: 3.6 });
+Object.assign(repeat,{forestFloor:11.8,artificialGrass:4.55,gardenPath:3.7,courtSand:3.11});
 // Full stamp widths in metres; the workshop and the avenue use 100 × 200 mm blocks.
 Object.assign(repeat, { gateAshlar: 3.072, walkBond: 2.448, avenueHerring: 2.4, clayHerring: 2.4, lawnBrick: 2.52, campusAsphalt: 3.2 });
 Object.assign(repeat, { roseFlags: 1.8, exposedFlags: 2, arcadeBrick: 2.88, lightDeck: 2.4 });
@@ -53,20 +61,126 @@ function courtyardGravel() {
   return c;
 }
 
-async function loadStamp(name) {
-  const url = "/map-3d/paving/" + name + ".png";
-  let image;
-  if (name === "courtGravel") image = courtyardGravel();
-  else if (name === "stationSetts") image = stationSetts();
-  else if (typeof createImageBitmap === "function") {
+// Seamless coloured noise and fine surface grains. Spatial frequencies
+// are powers of two so the mipmap chain remains periodic across tiles.
+function landscapeGrain(name) {
+  const c=canvas(TILE),ctx=c.getContext("2d");
+  const im=ctx.createImageData(TILE,TILE);
+  let state=19829;
+  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const grid=n=>{
+    const a=Float32Array.from({length:n*n},()=>random()-.5),mask=n-1;
+    return (x,y)=>{
+      const u=x*n/TILE,v=y*n/TILE, i=u|0,j=v|0;
+      const x1=(i+1)&mask,y1=(j+1)&mask;
+      const s=u-i,t=v-j;
+      return (a[j*n+i]*(1-s)+a[j*n+x1]*s)*(1-t)+(a[y1*n+i]*(1-s)+a[y1*n+x1]*s)*t;
+    };
+  };
+  const broad=grid(4),patch=grid(16),tufts=grid(64),grains=grid(128);
+  const forest=name==="forestFloor",turf=name==="artificialGrass",path=name==="gardenPath";
+  for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){
+    const k=(y*TILE+x)*4;
+    const l=24*broad(x,y)+37*patch(x,y)+39*tufts(x,y)+38*grains(x,y);
+    const seed=random(),spot=seed>.97?41:seed<.056?-39:0;
+    const a=l+(random()-.5)*(forest?89:76)+spot;
+    const dirt=forest?Math.max(0,patch(y,x)*1.68):0;
+    const v=forest?[104+25*dirt,121-19*dirt,66-7*dirt]:turf?[94,135,96]:path?[147,137,119]:[120,135,139];
+    const light=forest?.97:turf?.94:path?.85:.66;
+    im.data[k]=v[0]+light*a;
+    im.data[k+1]=v[1]+light*a;
+    im.data[k+2]=v[2]+light*a;
+    im.data[k+3]=forest?163:turf?125:path?136:87;
+  }
+  ctx.putImageData(im,0,0);
+  return c;
+}
+
+// Cut stone. Use individual block positions and a 5–8 mm recessed joint,
+// with a small change in grain direction and warmth between courses.
+function flagstone(name) {
+  const field=name==="plazaField", wide=name==="paleCourse";
+  const c=canvas(TILE), ctx=c.getContext("2d");
+  const im=ctx.createImageData(TILE,TILE);
+  const nx=field?9:wide?4:6, ny=field?18:12;
+  let state=9821;
+  const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+  const stones=Array.from({length:nx*ny},()=>[(random()-.5)*(field?97:48),(random()-.5)*11,random()*8]);
+  const crack=TILE/repeat[name]*(field?.0042:.0057);
+  for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){
+    const v=(y+.5)*ny/TILE,j=v|0;
+    const u=(x+.5)*nx/TILE+(j%2)*.5,i=u|0;
+    const [tone,warm,phase]=stones[j*nx+i%nx];
+    const dx=(u-i)*TILE/nx,dy=(v-j)*TILE/ny;
+    const d=Math.min(dx,dy,TILE/nx-dx,TILE/ny-dy)+.33*(random()-.5);
+    const cut=d<crack?-64+26*d/crack:d<crack+.83?(Math.min(dx,dy)<crack+.83?14:-7):0;
+    const vein=Math.sin(phase+.29*y+.066*x+Math.sin(.061*x))*4;
+    const k=4*(y*TILE+x);
+    const light=(field?151:wide?197:181)+tone+vein+cut+(random()-.5)*43;
+    im.data[k]=light+4+warm;
+    im.data[k+1]=light;
+    im.data[k+2]=light-(field?2:5)-warm*.72;
+    im.data[k+3]=field?165:145;
+  }
+  ctx.putImageData(im,0,0);
+  return c;
+}
+
+async function fetchStamp(url) {
+  if (typeof createImageBitmap === "function") {
     const response = await fetch(url);
     if (!response.ok) throw new Error("Could not load " + url);
-    image = await createImageBitmap(await response.blob());
-  } else {
-    image = new Image();
-    image.src = url;
-    await image.decode();
+    return createImageBitmap(await response.blob());
   }
+  const image=new Image();
+  image.src=url;
+  await image.decode();
+  return image;
+}
+// Square quarry tiles on the bridges to W3 and the lecture halls.
+// w23ent11-2, w23ent11-4 and w5ent1-6-1. Sixteen estimated 150 mm
+// modules in a 2.4 m repeat. Each joint has a bevel and a mortar core.
+function westClay(){
+  const c=canvas(256),ctx=c.getContext("2d"),pixels=ctx.createImageData(256,256);
+  let seed=3127;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+    const shade=(rand()-.5)*19,amber=(rand()-.5)*6;
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      const d=4*((i*16+y)*256+j*16+x);
+      const noise=(rand()-.5)*16;
+      const q=noise+shade+(x===1||y===1?9:x===15||y===15?-9:0);
+      const joint=x===0||y===0;
+      pixels.data[d]=joint?86+noise:166+q+amber;
+      pixels.data[d+1]=joint?74+noise:109+q-amber;
+      pixels.data[d+2]=joint?67+noise:89+q;
+      pixels.data[d+3]=255;
+    }
+  }
+  ctx.putImageData(pixels,0,0);
+  return c;
+}
+
+async function loadStamp(name) {
+  const url = "/map-3d/paving/";
+  let image;
+  const size=grainSize(name);
+  if (size) {
+    // Precomputed by scripts/generate-campus-openair.mjs. Retain the same
+    // deterministic fallback for an offline or older asset cache.
+    try { image=await fetchStamp(url+"openair/"+name+".png"); }
+    catch {
+      image=canvas(size);
+      const ctx=image.getContext("2d"), pixels=ctx.createImageData(size,size);
+      fillGrain(name,pixels.data);
+      ctx.putImageData(pixels,0,0);
+    }
+  } else if (name === "westClay") image = westClay();
+  else if (name === "courtGravel") image = courtyardGravel();
+  else if (["forestFloor","artificialGrass","gardenPath","courtSand"].includes(name)) image=landscapeGrain(name);
+  else if (["stationSetts","stationPorch","stationBorder"].includes(name)) image=stationSetts(name);
+  else if (["paleCourse","plazaField","stoneCourse"].includes(name)) image=flagstone(name);
+  else image=await fetchStamp(url+name+".png");
   const levels = [image];
   for (let size = image.width / 2; size >= 1; size /= 2) {
     const c = canvas(size);
@@ -76,21 +190,28 @@ async function loadStamp(name) {
   return levels;
 }
 
-// Eight 20 cm square aggregate blocks across a seamless stamp (IMG_0719, 00:53).
-function stationSetts() {
+// Eight 20 cm aggregate blocks, 15 cm ivory edging or 30 cm porch tiles.
+// The darker perimeter is the single course framing each plaza panel.
+function stationSetts(name) {
+  const plaza=name==="stationSetts", pale=name==="stationBorder";
   const c = canvas(TILE), ctx = c.getContext("2d"), pixels = ctx.createImageData(TILE,TILE);
   const pitch = TILE / 8;
   let seed = 719;
   const random = () => ((seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 4294967296);
-  const stone = Array.from({length:64},() => 116 + 14*random());
+  const stone = Array.from({length:64},(_,i) => {
+    const rim=i%8===0 || i<8;
+    const warm=plaza ? (rim?0:random()*1.46) : pale ? .7 : 1.82;
+    const light=plaza ? (rim?96:113) : pale ? 212 : 139;
+    return [light+(random()-.44)*(plaza?18:13),warm];
+  });
   for (let y=0;y<TILE;y++) for (let x=0;x<TILE;x++) {
     const sx=x%pitch, sy=y%pitch, edge=Math.min(sx,sy,pitch-1-sx,pitch-1-sy);
-    const block=stone[(y/pitch|0)*8+(x/pitch|0)];
-    const fleck=random(), grit=37*(random()-.5)+(fleck>.935?28:fleck<.072?-28:0);
-    const tone=edge===0 ? block-39+grit*.5 : block+grit+(sx===1||sy===1?7:0);
+    const [block,warm]=stone[(y/pitch|0)*8+(x/pitch|0)];
+    const fleck=random(), grit=(plaza?1:.41)*(43*(random()-.5)+(fleck>.935?28:fleck<.072?-28:0));
+    const tone=edge===0 ? block-(pale?54:39)+grit*.5 : block+grit+(sx===1||sy===1?7:0);
     const i=(y*TILE+x)*4;
-    pixels.data[i]=tone; pixels.data[i+1]=tone+.5; pixels.data[i+2]=tone-1;
-    pixels.data[i+3]=193;
+    pixels.data[i]=tone+warm*9; pixels.data[i+1]=tone-.5; pixels.data[i+2]=tone-2-warm*8;
+    pixels.data[i+3]=plaza?208:226;
   }
   ctx.putImageData(pixels,0,0);
   return c;
@@ -118,6 +239,10 @@ function project([lng, lat]) {
   return [(lng + 180) / 360, (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2];
 }
 const origin = project([139.6835, 35.6048]);
+function metres(point) {
+  const [u,v]=project(point);
+  return [(u-origin[0])*METRES,(v-origin[1])*METRES];
+}
 export function pavingUV(name, bearing, width) {
   const angle = (bearing - 90) * Math.PI / 180, cs = Math.cos(angle), sn = Math.sin(angle);
   const across = width ? width * BOARDS_PER_STAMP : repeat[name];
@@ -128,10 +253,6 @@ export function pavingUV(name, bearing, width) {
   };
 }
 export const deckUV = (name, [width, bearing]) => pavingUV(name, bearing, width);
-// Tokyo Digital Twin orthophoto, March–April 2023. Paths, shadows and canopy are masked.
-const lawnNW = project([139.68305805, 35.60609788]), lawnSE = project([139.68447228, 35.60494421]);
-const lawnRect = [(lawnNW[0] - origin[0]) * METRES, (lawnNW[1] - origin[1]) * METRES,
-  (lawnSE[0] - lawnNW[0]) * METRES, (lawnSE[1] - lawnNW[1]) * METRES];
 
 function cells(left, top, right, bottom, visit) {
   for (let col = Math.floor(left / CELL); col <= Math.floor(right / CELL); col++) {
@@ -171,7 +292,6 @@ export async function tileSnapshot(c) {
 export function pavingTiles(collection) {
   const index = new Map();
   let order = 0;
-  const names = new Set();
   for (const { geometry, properties } of collection.features) {
     const polys = geometry.type === "MultiPolygon" ? geometry.coordinates : [geometry.coordinates];
     for (const poly of polys) {
@@ -198,19 +318,20 @@ export function pavingTiles(collection) {
         path.closePath();
       }
       if (Number.isFinite(properties.pavingBearing)) angle = (properties.pavingBearing - 90) * Math.PI / 180;
-      const name = properties.paving;
-      if (name) names.add(name);
+      const name = properties.paving==="grass" && properties.westLawn?.frame ?
+        "westGrass" : properties.paving;
       const across = properties.pavingBoardWidth * BOARDS_PER_STAMP || repeat[name];
       const shape = { order: order++, path, base: base || path, left, top, right, bottom, name, angle, across };
+      if(name==="westGrass")shape.wear=westTurf(properties.westLawn,metres);
       cells(left, top, right, bottom, key => {
         if (!index.has(key)) index.set(key, []);
         index.get(key).push(shape);
       });
     }
   }
-  if (names.has("grass")) names.add("westLawnTone");
-  for (const name of names) stamp(name).catch(() => {}); // Requests retry a failed preload on demand.
-
+  // Request only the finishes of visible tiles below. Decoding every
+  // campus material and all its mip levels here used to delay the first
+  // walk, even for a courtyard on the opposite side of the campus.
   const c = canvas(TILE), ctx = c.getContext("2d", tileContextOptions);
   if (!ctx) throw new Error("2D paving canvas is unavailable");
   return async (z, x, y, signal) => {
@@ -227,8 +348,7 @@ export function pavingTiles(collection) {
     const visible = [...matches].sort((a, b) => a.order - b.order);
     const materials = [...new Set(visible.map(shape => shape.name).filter(Boolean))];
     if (!materials.length) return null;
-    if (materials.includes("grass") && left < lawnRect[0] + lawnRect[2] && right > lawnRect[0] &&
-        top < lawnRect[1] + lawnRect[3] && bottom > lawnRect[1]) materials.push("westLawnTone");
+    if (materials.includes("grass") || materials.includes("westGrass")) materials.push("lawnPatches");
     const images = new Map(await Promise.all(materials.map(async name => [name, await stamp(name)])));
     if (signal?.aborted) throw new DOMException("Tile request aborted", "AbortError");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -236,7 +356,7 @@ export function pavingTiles(collection) {
     ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
     let painted = false;
     const patterns = new Map();
-    for (const { path, base, name, angle, across } of visible) {
+    for (const { path, base, name, angle, across, wear } of visible) {
       if (painted) {
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = "#000";
@@ -256,13 +376,21 @@ export function pavingTiles(collection) {
         pattern.setTransform(new DOMMatrix([cs * ux, sn * ux, -sn * uy, cs * uy, 0, 0]));
         patterns.set(key, pattern);
       }
+      if(wear)wear(ctx,path,left,top,right,bottom);
       ctx.fillStyle = pattern;
       ctx.fill(path, "evenodd");
-      if (name === "grass" && images.has("westLawnTone")) {
-        ctx.save();
-        ctx.clip(path, "evenodd");
-        ctx.drawImage(images.get("westLawnTone")[0], ...lawnRect);
-        ctx.restore();
+      if (name === "grass" || name==="westGrass") {
+        // Larger-scale moisture variation anchored in metres. It crosses
+        // adjacent tile edges without importing photographed shadows.
+        let macro=patterns.get("lawnPatches");
+        if(!macro){
+          const patch=images.get("lawnPatches")[0], step=46/patch.width;
+          macro=ctx.createPattern(patch,"repeat");
+          macro.setTransform(new DOMMatrix([step,.34*step,-.24*step,step,0,0]));
+          patterns.set("lawnPatches",macro);
+        }
+        ctx.fillStyle=macro;
+        ctx.fill(path,"evenodd");
       }
       painted = true;
     }

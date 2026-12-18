@@ -398,13 +398,13 @@ function floorGuide(m, code) {
   }
 }
 
-function positionPlate(m) {
-  m.box(0, 0, 0, 0.99, 0.68, 0.99, "#2b3034");
-  for (let i = 0; i < 2; i++) {
+function positionPlate(m,om,longOnly) {
+  m.box(0, 0, longOnly?.476:0, 0.99, 0.68, longOnly?.514:.99, "#2b3034");
+  for (let i = longOnly?1:0; i < 2; i++) {
     const z = 0.05 + i * 0.46;
-    m.box(-0.322, -0.352, z, 0.326, 0.045, 0.368, i ? "#698ca8" : "#716899");
-    m.box(0.155, -0.352, z + 0.24, 0.616, 0.045, 0.125, ivory);
-    m.text(i ? "8" : "6", -0.32, -0.384, z + 0.061, 0.234, 0.2, ivory, 0.016);
+    m.box(-0.322, -0.352, z, 0.326, 0.045, 0.368, i ? (om?"#c27639":"#4785ae") : "#716899");
+    m.box(0.155, -0.352, z + 0.322, 0.616, 0.045, 0.032, ivory);
+    m.text((om?["5","7"]:["6","8"])[i], -0.32, -0.384, z + 0.061, 0.234, 0.2, ivory, 0.016);
   }
 }
 
@@ -419,6 +419,21 @@ function pocket(m) {
   }
   m.box(0.125, -0.114, 0.34, 0.205, 0.075, 0.19, "#dfdfd5");
   for (let j = 0; j < 4; j++) m.box(0.115, -0.16, 0.375 + j * 0.031, 0.16 - j * 0.012, 0.025, 0.008, "#999d97");
+  m.box(0,-.191,.957,.356,.064,.038,"#e4c450");
+  for(const x of [-.411,-.334,-.257]){
+    m.box(x,-.139,.77,.071,.035,.126,ivory);
+    m.box(x,-.17,.837,.05,.04,.033,"#c05949");
+    m.box(x,-.17,.811,.044,.04,.011,metal);
+    m.box(x,-.17,.792,.037,.04,.009,metal);
+  }
+  m.box(0,-.155,.007,.96,.081,.018,rubber);
+}
+
+function windowPocket(m) {
+  m.box(0,0,.005,.989,.995,.965,"#f5f5f0");
+  m.box(0,0,.969,.994,1.017,.025,"#e6e6e4");
+  m.box(0,0,0,.984,.998,.038,metal);
+  m.box(0,-.513,.836,.283,.017,.025,"#dfa867");
 }
 
 function boardingArrow(m) {
@@ -435,45 +450,22 @@ function boardingArrow(m) {
   );
 }
 
+// The grout follows the circumference continuously in the fragment
+// shader. A layer of detached paper-thin rectangles used to sparkle at
+// glancing angles. Keep a real plinth and a turned, recessed crown.
 function column(m) {
-  const count = 40,
-    tau = Math.PI * 2;
-  m.turned(
-    0,
-    0,
-    [
-      [0, 0.492],
-      [1, 0.492]
-    ],
-    "#878275",
-    count
-  );
-  const bands = [
-    [0, 0.394, 6, "#ae805c"],
-    [0.394, 0.464, 1, null],
-    [0.464, 0.534, 1, null],
-    [0.534, 1, 7, "#ded9c5"]
-  ];
-  for (let b = 0; b < bands.length; b++) {
-    const [bottom, top, rows, color] = bands[b],
-      step = (top - bottom) / rows;
-    for (let j = 0; j < rows; j++)
-      for (let i = 0; i < count; i++) {
-        const a = ((i + 0.023) * tau) / count,
-          end = ((i + 0.977) * tau) / count;
-        const lo = bottom + j * step + 0.0007,
-          hi = bottom + (j + 1) * step - 0.0007;
-        const pt = (u, z, r = 0.5) => [r * Math.cos(u), r * Math.sin(u), z];
-        const normal = [Math.cos((a + end) / 2), Math.sin((a + end) / 2), 0];
-        const tone = color || ((i + b) % 2 ? "#c9b674" : "#ab805d");
-        m.face([pt(a, lo), pt(end, lo), pt(end, hi), pt(a, hi)], tone, normal);
-        if (m.detail)
-          m.face(
-            [pt(a, hi), pt(end, hi), pt(end, hi + 0.0006, 0.492), pt(a, hi + 0.0006, 0.492)],
-            tone,
-            [0, 0, 1]
-          );
-      }
+  m.turned(0,0,[[0,.5],[1,.5]],"platformGlaze:#edead9",40);
+  m.turned(0,0,[[.001,.507],[.013,.507],[.016,.5]],["#6b5446","#b08b70"],40);
+}
+
+function collar(m) {
+  m.turned(0,0,[[.01,.483],[.066,.498],[.14,.499],[.90,.499],[.99,.487]],
+    ["#e6e5db","#a49f94","#d8d6cc","#706c66"],48);
+  m.turned(0,0,[[-.022,.291],[.008,.310]],"#b2afa3",40);
+  for(let i=0;i<8;i++) {
+    const a=i*Math.PI/4,c=Math.cos(a),s=Math.sin(a);
+    m.face([[c*.301,s*.301,.002],[c*.481,s*.481,.002],
+      [c*.481-.002*s,s*.481+.002*c,.002],[c*.301-.002*s,s*.301+.002*c,.002]],"#817e77",[0,0,-1]);
   }
 }
 
@@ -527,25 +519,14 @@ export function stationModel(name, detail) {
   else if (part === "dots" || part === "ribs") tactile(m, part === "ribs");
   else if (part === "threshold") threshold(m);
   else if (part === "frost") leafBand(m);
-  else if (part === "position") positionPlate(m);
+  else if (part.startsWith("position")) positionPlate(m,part.includes("Om"),part.endsWith("Long"));
+  else if (part === "windowPocket") windowPocket(m);
   else if (part === "pocket") pocket(m);
   else if (part === "boardingArrow") boardingArrow(m);
   else if (part === "ticketDisplays") ticketDisplays(m);
   else if (part.startsWith("number")) m.text(part.slice(6), 0, -0.46, 0.02, 0.9, 0.87, "#292f31", 0.06);
   else if (part === "column") column(m);
-  else if (part === "cap")
-    m.turned(
-      0,
-      0,
-      [
-        [0.01, 0.42],
-        [0.14, 0.472],
-        [0.72, 0.5],
-        [0.97, 0.495]
-      ],
-      "#eeece2",
-      48
-    );
+  else if (part === "cap") collar(m);
   else if (part === "waitingSign") waitingSign(m);
   else if (part === "arrow" || part === "queue") floorGuide(m, part);
   else if (part === "tile")

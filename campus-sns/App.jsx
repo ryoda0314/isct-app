@@ -1309,7 +1309,7 @@ export default function App(){
           {view==="support"&&!gated("support")&&<SupportChat embedded userId={user?.moodleId||user?.id} langPref={langPref} currentView="support" onClose={goBack}/>}
           {view==="vcampus"&&<VirtualCampusView mob={false} user={user}/>}
           {view==="navigation"&&<NavigationView mob={false} initialDest={navDest} initialOrig={navOrig} onDestUsed={()=>{setNavDest(null);setNavOrig(null);}} qDataAll={qDataEff}/>}
-          {view==="takiplaza"&&(gated("takiplaza")?fg("takiplaza"):<FacilityReservationView mob={false} onNavigate={goToBuilding}/>)}
+          {view==="takiplaza"&&<FacilityReservationView mob={false} onNavigate={goToBuilding} reservationGate={gated("takiplaza") ? fg("takiplaza") : null}/>}
           {view==="gym"&&(gated("gym")?fg("gym"):<GymView mob={false}/>)}
           {view==="qr"&&<QRView mob={false}/>}
           {view==="lecrec"&&user.isAdmin&&<LectureRecorderView mob={false}/>}
@@ -1381,7 +1381,7 @@ export default function App(){
         {view==="support"&&!gated("support")&&<SupportChat embedded mob userId={user?.moodleId||user?.id} langPref={langPref} currentView="support" onClose={mBack}/>}
         {view==="vcampus"&&<><MHdr title={t("nav.vcampus")} back={mBack}/><VirtualCampusView mob user={user}/></>}
         {view==="navigation"&&<><MHdr title={t("nav.navigation")} back={mBack}/><NavigationView mob initialDest={navDest} initialOrig={navOrig} onDestUsed={()=>{setNavDest(null);setNavOrig(null);}} qDataAll={qDataEff}/></>}
-        {view==="takiplaza"&&(gated("takiplaza")?<><MHdr title="Taki Plaza" back={mBack}/>{fg("takiplaza")}</>:<FacilityReservationView mob onBack={mBack} onNavigate={goToBuilding}/>)}
+        {view==="takiplaza"&&<FacilityReservationView mob onBack={mBack} onNavigate={goToBuilding} reservationGate={gated("takiplaza") ? fg("takiplaza") : null}/>}
         {view==="gym"&&<><MHdr title={t("tool.gym")} back={mBack}/>{gated("gym")?fg("gym"):<GymView mob/>}</>}
         {view==="qr"&&<><MHdr title={t("appgrid.qr")} back={mBack}/><QRView mob/></>}
         {view==="lecrec"&&user.isAdmin&&<><MHdr title={t("appgrid.lecrec")} back={mBack}/><LectureRecorderView mob/></>}

@@ -20,6 +20,25 @@ const jackets = [
 const bindings = ["#733735", "#354c62", "#3c5546", "#494845", "#8c4a48", "#a28e72", "#cbc3a6", "#566e83", "#59473e", "#526251"];
 const colors = list => list.map(s => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16) / 255));
 const generalColors = colors(jackets), journalColors = colors(bindings);
+// One series per bay. Adjacent bays stay in the same binding family.
+const seriesColors=Object.fromEntries(Object.entries({
+  cobalt:["#244968","#215880","#26698d","#26537d","#296388"],
+  coal:["#383536","#3e3938","#3b3740","#463438","#44413d"],
+  russet:["#cb874c","#e1a263","#cc8c59","#d09563","#e09d65"],
+  folders:["#afcdb9","#bfd3c9","#acc5b0","#d3e1cf","#b7d1c5"],
+  brown:["#61433d","#633735","#533332","#54362e","#504342"],
+  burgundy:["#7c392e","#622923","#73302c","#843d33","#772e2b"],
+  claret:["#572322","#632623","#6d2422","#5c302b","#542a28"],
+  indigo:["#233449","#323945","#3b4652","#3f3735","#32303a"],
+  jis:["#792529","#892831","#832332","#7a202a","#872631"],
+  green:["#367752","#306d4e","#3e8059","#437e61","#347051"],
+  binder:["#bf936b","#ab8564","#b89167","#bb996e","#bd9877"],
+  sage:["#bac7b3","#adbaae","#d3dbd1","#bfc2a6","#cbd4be"],
+  mustard:["#e5be62","#e5c761","#e6bd4d","#e7c870","#e6c441"],
+  cream:["#ded9c9","#e0d9be","#e3e1d3","#e7e0cf","#cfc4a7"],
+  ivory:["#f1f0de","#eeeada","#f8f3e8","#ebeada","#e5e1d5"],
+  stone:["#d5d0c5","#ccd1c5","#e2e1d5","#dad8c7","#cdcfc7"],
+}).map(([k,list])=>[k,colors(list)]));
 
 // 書名・誌名は撮影画像を使わず文字で組む。図書検索の書誌データとは独立した装丁用の表記。
 export const SPINE_TITLES = [
@@ -31,6 +50,18 @@ export const SPINE_TITLES = [
   "PROCEEDINGS", "PHYSICS", "OPTICS", "MATERIALS", "ENGINEERING", "CHEMISTRY", "GEOLOGY", "TRANSACTIONS",
 ];
 
+// The high run behind the pillar map, viewed from the north between
+// 534.9 and 544.1 s. Columns start at the east pier. Each string runs
+// upwards. A space is a visible gap. Use the previous return for the
+// opposite aisle since it cannot be seen from the directory.
+const guideBays=["      ","oowoco","oooooo","owowwc","woiikc"," ycgkk"," ggbgg","ciiiiw","wwwwwi"];
+// IMG_1077 266.6–272.6 and 313–320 s. Blue bound volumes and
+// red/green series, an empty return; manila folders at the other end.
+// Order shelves from the bottom, bays from the start of the stack.
+const serialBays=["ikkwwc","kgkgkc","bgbobk","uuuuwi","iuww i","     i","      ","      "];
+const caseBays=["cccicc","cciccc","cccicc","ccciiw","ccicci","   wiw","     w","      "];
+const fabricKey={u:"cobalt",o:"russet",c:"cream",w:"ivory",i:"stone",y:"mustard",g:"green",b:"burgundy",k:"coal"};
+const inserts=colors(["#b32d28","#4a7a9e","#90778a","#509591","#f2f0dc","#3d6191"]);
 function randomStream(seed) {
   let n = seed >>> 0;
   return () => {
@@ -46,17 +77,44 @@ export function rackBooks(rack) {
   if (fill <= 0 || depth < 0.15) return new Float32Array();
   const values = [];
   const rowHeight = (height - 0.115) / rows, bayWidth = length / bays;
+  const guide=journals && rack.swatch==="directory";
+  const north=journals && (rack.swatch==="northSerials"?serialBays:rack.swatch==="northCases"?caseBays:null);
+  const folders=journals && rack.swatch==="folders";
+  const fabrics=journals && seriesColors[guide?"coal":rack.swatch];
+  const folder=fabrics && (folders || ["ivory","sage","mustard","cream","stone"].includes(rack.swatch));
   const sides = rack.bookSide == null ? [0, 1] : [rack.bookSide];
   for (const side of sides) for (let bay = 0; bay < bays; bay++) {
     const series = randomStream(seed + 1429 * bay + 6581 * side);
-    const seriesColor = Math.floor(series() * journalColors.length), seriesTitle = 32 + Math.floor(series() * 16);
-    const seriesHeight = 0.225 + 0.044 * series(), seriesDepth = 0.155 + 0.04 * series();
-    const seriesWidth = 0.033 + 0.019 * series(), firstVolume = 1 + Math.floor(series() * 38);
+    const seriesColor = Math.floor(series() * journalColors.length);
+    const seriesTitle = rack.swatch==="jis"?58:32 + Math.floor(series() * 16);
+    const seriesHeight = fabrics ? (folder?.288:.262)+.022*series() : .225+.044*series();
+    const seriesDepth = (folder?.183:.155)+.04*series();
+    const seriesWidth = (folder?.045:.033)+.019*series(), firstVolume = 1+Math.floor(series()*38);
     let serial = firstVolume;
-    for (let row = 0; row < rows; row++) {
+    for (let row = rack.openBase ? 1 : 0; row < rows; row++) {
       const random = randomStream(seed + 1103 * bay + 7823 * side + 421 * row);
       const width = bayWidth - 0.052;
-      const occupied = width * (fill + (random() * 2 - 1) * Math.min(fill, 1 - fill));
+      let fraction=fill,cloth=fabrics;
+      if(guide && side===1){
+        const tag=guideBays[bay]?.[row];
+        if(tag===" ")continue;
+        if(tag)cloth=seriesColors[fabricKey[tag]];
+        if(bay===1 || (bay===2 && row===2))fraction=.68;
+      }
+      if(north){
+        const tag=north[bay]?.[row];
+        if(!tag||tag===" ")continue;
+        cloth=seriesColors[fabricKey[tag]];
+        if(north===serialBays && bay===4)fraction=.526;
+      }
+      if(rack.run!=null){
+        // The empty end runs have grey steel dividers only. Brown
+        // binders start at the return, past the empty bays.
+        if((rack.run>=8 && bay<3) || (rack.run===6 && bay<2))continue;
+        if(rack.run===3 && side===0 && row>0 && row<3 && (bay===1 || bay===2))fraction=bay===2?.612:.057;
+        if(rack.run===7 && row===0)fraction=.682;
+      }
+      const occupied = width * (fraction + (random() * 2 - 1) * Math.min(fraction, 1 - fraction));
       const free = width - occupied, inset = free * (random() < 0.5 ? random() * 0.2 : 0.8 + random() * 0.2);
       let x = bay * bayWidth + 0.026 + inset;
       const end = x + occupied, gapAt = x + occupied * (0.28 + 0.44 * random());
@@ -73,7 +131,14 @@ export function rackBooks(rack) {
         const lean = gap > 0.014 ? gap * 0.87 : 0;
         if (gap > 0) split = false;
         const palette = journals ? journalColors : generalColors;
-        const color = journals ? palette[seriesColor] : palette[(random() < .72 ? 0 : 12) + Math.floor(random()*12)];
+        let color = cloth ? cloth[seriesColor%cloth.length] : journals ? palette[seriesColor] : palette[(random() < .72 ? 0 : 12) + Math.floor(random()*12)];
+        // Mint magazine boxes alternate with thin unbound issues on the
+        // low open racks at 548.6 and 551.4 s. Sparse on the lowest tier.
+        if(folders){
+          const phase=(serial+bay+2*row)%7;
+          if(phase===1 || (row>0 && phase===3))color=seriesColors.ivory[serial%5];
+          if(row>0 && (phase===0 || phase===5))color=inserts[(serial+row)%inserts.length];
+        }
         const tone = 0.90 + random() * 0.13;
         const title = journals ? seriesTitle : Math.floor(random() * 32);
         values.push(x + w / 2, y, 0.099 + row * rowHeight, lean,

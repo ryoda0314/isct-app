@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { envAt, moonPosition } from "../campus-sns/campus3dEnv.js";
 import { moonDisplayRadius } from "../campus-sns/campus3dSkyLayer.js";
+import { createMoonTextures } from "../campus-sns/campus3dMoonSurface.js";
 
 const RAD = Math.PI/180;
 test("wide views resolve the maria, with a larger disk at the skyline and optical scale at telephoto", () => {
@@ -80,4 +81,48 @@ test("at moonrise refraction compresses the vertical diameter; high in the sky t
   assert.ok(rising.elevation > 0 && rising.elevation < 1);
   assert.ok(rising.verticalScale > 0.82 && rising.verticalScale < 0.90);
   near(high.verticalScale, 1, 0.001);
+});
+
+test("a missing lunar layer retries independently, with a limit and cleanup on unmount", t => {
+  const images = [], calls = [], deleted = [], tasks = new Map();
+  const previous = globalThis.Image;
+  globalThis.Image = class {
+    constructor() { images.push(this); }
+    set src(value) { calls.push(value); }
+  };
+  t.after(() => {
+    if (previous) globalThis.Image = previous;
+    else delete globalThis.Image;
+  });
+  t.mock.method(globalThis,"setTimeout",(fn,ms)=>{tasks.set(ms,fn);return ms;});
+  t.mock.method(globalThis,"clearTimeout",id=>tasks.delete(id));
+  const fire = ms => { const fn=tasks.get(ms); tasks.delete(ms); fn(); };
+  let draws=0, uploads=0;
+  const layer=createMoonTextures({
+    createTexture:()=>({}),bindTexture(){},texImage2D(){},texParameteri(){},
+    activeTexture(){},getParameter(){},pixelStorei(){},generateMipmap(){uploads++;},
+    deleteTexture:id=>deleted.push(id),
+  },()=>draws++);
+  const [albedo,relief]=images;
+  relief.onerror();
+  relief.onerror();
+  fire(750);
+  assert.match(calls[2],/lola-height\.webp\?retry=1$/);
+  relief.onerror();
+  fire(3000);
+  relief.onerror();
+  assert.equal(tasks.size,0);
+  assert.equal(calls.length,4);
+  relief.naturalWidth=2048;
+  relief.complete=true;
+  relief.onload();
+  layer.bind();
+  layer.bind();
+  assert.deepEqual([draws,uploads],[1,1]);
+  albedo.onerror();
+  assert.equal(tasks.size,1);
+  layer.remove();
+  assert.equal(tasks.size,0);
+  assert.equal(deleted.length,2);
+  assert.equal(albedo.onerror,null);
 });

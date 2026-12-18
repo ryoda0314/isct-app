@@ -9,12 +9,13 @@ import { jstNow, todayDayType } from "../lib/api/jp-calendar.js";
 import { cumulative, toLngLat, toXY, trackZs } from "./campus3dFeatures.js";
 import { GlowMesh, worldOf } from "./campus3dMesh.js";
 import { worldNow } from "./campus3dClock.js";
+import { CAB_REACH, MID_HALF, carPitch, doorOffsets, trainLength } from "./campus3dRailDoors.js";
+export { trainLength };
 
 export const TRAINS_URL = "/map-3d/trains.json";
 const ACC = 0.8; // 加速・減速の強さ（m/s²）
 const VMAX = 20; // 区間の外から入ってくる・外へ出ていくときの速さ（m/s、約70km/h）
 const VRUN = 22; // 駅のあいだのいちばん速い速さ（m/s、約80km/h）。時刻表（分単位）がこれより速いときは、少し遅れて着く
-const GAP = 0.8; // 車両のあいだ（m）
 const HALF_W = 1.45; // 車両の幅の半分（m）
 const FLOOR = 0.5; // 線路から車体の下まで（m）
 const ROOF = 3.9; // 線路から屋根まで（m）
@@ -258,12 +259,10 @@ const DOOR_AFTER = 3;
 const DOOR_MOVE = 2;
 const DOOR_BEFORE = 6;
 const doorOpen = (sec, arr, dep) => Math.max(0, Math.min(1, (sec - arr - DOOR_AFTER) / DOOR_MOVE, (dep - DOOR_BEFORE - sec) / DOOR_MOVE));
-// 列車の長さ（m）
-export const trainLength = (cars, carLen) => cars * carLen + (cars - 1) * GAP;
 
 // 列車ひとつの、時刻 sec（運行日の秒）での位置：{ s（列車のまん中の、線路の上の距離）, open（扉の開き具合 0〜1）, door（開く側：
 // 進む向きの左 1・右 −1・不明 0） }。走っていなければ null
-function positionOf(prep, pat, depMin, sec) {
+export function trainStops(prep, pat, depMin) {
   const r = prep.routes[pat.route];
   const total = trainLength(pat.cars, pat.carLen);
   // 駅ごとの着・発（秒）。着の時刻があって発より前なら（待ち合わせ）その分だけ長く止まる。ほかは発の dwell 秒前に着く。
@@ -276,7 +275,6 @@ function positionOf(prep, pat, depMin, sec) {
     const s = st.anchor ? st.anchor.s + ((st.anchor.head ? -1 : 1) * total) / 2 : st.s;
     return { s, dep, arr, anchor: st.anchor || null };
   });
-  if (!ev.length) return null;
   // 時刻表は分単位なので、駅のあいだが短すぎることがある：走れる時間まで着くのを遅らせ、次の発車も（10秒は止まるよう）ずらす
   for (let k = 1; k < ev.length; k++) {
     const e = ev[k - 1], n = ev[k];
@@ -286,6 +284,13 @@ function positionOf(prep, pat, depMin, sec) {
       if (n.dep < n.arr + 10) n.dep = n.arr + 10;
     }
   }
+  return ev;
+}
+
+function positionOf(prep, pat, depMin, sec) {
+  const r=prep.routes[pat.route];
+  const ev=trainStops(prep,pat,depMin);
+  if(!ev.length)return null;
   const first = ev[0], last = ev[ev.length - 1];
   // 区間の始まりから最初の駅まで、VMAX で入ってきて止まる。始発の駅が区間の中なら（start）、発車の HOLD 秒前にそこに現れる
   const tIn = pat.start ? first.dep - HOLD : first.arr - leaveTime(first.s);
@@ -308,7 +313,7 @@ function positionOf(prep, pat, depMin, sec) {
 }
 
 // いま走っている列車：{ route, s（まん中）, cars, carLen, type, open（扉の開き具合）, door（扉の開く側） }
-export function trainsAt(prep, { day, sec }) {
+export function trainsAt(prep, { day, sec }, service=null) {
   const list = prep.days[day] || prep.days.weekday || [];
   const min = sec / 60;
   // 基準の駅を出る時刻の前後 20 分の列車だけ調べる（どの列車もその間に区間を通り抜ける）
@@ -319,7 +324,8 @@ export function trainsAt(prep, { day, sec }) {
     const [pi, depMin] = list[i];
     const pat = prep.patterns[pi];
     const p = positionOf(prep, pat, depMin, sec);
-    if (p) out.push({ route: pat.route, s: p.s, cars: pat.cars, carLen: pat.carLen, type: pat.type, open: p.open, door: p.door });
+    if (p) out.push({ route: pat.route, s: p.s, cars: pat.cars, carLen: pat.carLen, type: pat.type, open: p.open, door: p.door,
+      cab:service?.destinations?.[i],reserved:service?.special?.has(i)||false });
   }
   return out;
 }
@@ -394,7 +400,7 @@ class FastMesh {
   }
 }
 // 毎フレーム使い回す入れ物（reuse のとき。結果は次に作るまでのあいだだけ使える）
-const POOL = { surface: new FastMesh(), tunnel: new FastMesh() };
+const POOL = { surface: new FastMesh(), tunnel: new FastMesh(), locator: new FastMesh() };
 
 // 車両の座標：後ろの端 pb から前の端 pf へ a m、左へ l m、線路から h m → 描く座標。標高は zb〜zf を a で補間。
 // 20m ほどなので、描く座標への変換は端の 3 点だけ測って、あいだはまっすぐに伸ばす。
@@ -414,6 +420,7 @@ function carFrame(pb, pf, zb, zf) {
   const dz = (zf - zb) / L;
   return {
     L,
+    ax,ay,dz,
     at: (a, l, h) => [W0[0] + ax * a + lx * l, W0[1] + ay * a + ly * l, zb + dz * a + h],
     put: (i, a, l, h) => {
       Q[i * 3] = W0[0] + ax * a + lx * l;
@@ -436,10 +443,8 @@ function sideLayout(L, cabFront, cabBack, detail) {
   let out;
   if (!detail) out = { doors: [], wins: [[0.6, L - 0.6]], cabs: [] };
   else {
-    const four = L >= 19;
-    const n = four ? 4 : 3;
-    const pitch = four ? 4.9 : 5.6;
-    const doors = Array.from({ length: n }, (_, i) => L / 2 + (i - (n - 1) / 2) * pitch);
+    const origin=L>=19 && cabFront!==cabBack ? (cabFront ? MID_HALF : L-MID_HALF) : L/2;
+    const doors = doorOffsets(L).map(d=>origin+d), n=doors.length;
     const wins = [];
     const panes = (a0, a1) => {
       const w = a1 - a0;
@@ -519,7 +524,7 @@ function carBody(m, F, c) {
 
 // 両わきの扉（車体より少し暗い色）・扉の窓・客室の窓・乗務員扉の窓。窓と扉は車体の面から少し浮かせる（同じ面だとちらつく）
 // open（0〜1）・side（開く側：左 1・右 −1）：駅に止まっているあいだ、その側の扉は 2 枚の戸が両わきへ開き、口から明るい客室が見える
-function carSides(m, F, lay, c, open = 0, side = 0) {
+function carSides(m, F, lay, c, open = 0, side = 0, reserved=false) {
   for (const sg of [1, -1]) {
     const n = sg > 0 ? F.left : F.right;
     const l1 = sg * (HALF_W + 0.012);
@@ -528,7 +533,7 @@ function carSides(m, F, lay, c, open = 0, side = 0) {
     const op = open > 0 && sg === side ? open : 0;
     for (const [a0, a1] of lay.doors) {
       const mid = (a0 + a1) / 2;
-      if (op > 0) {
+      if (op > 0 && (!reserved || a0===lay.doors[0][0])) {
         // 口（明るい客室の色）と、両わきへ引いた 2 枚の戸（戸の窓つき）
         sidePanel(m, F, l1, n, a0, a1, DOOR[0], DOOR[1], c.room, c.winHi);
         const shift = (DOOR_W / 2) * op;
@@ -608,6 +613,34 @@ function windowSpill(glow, F, g) {
   }
 }
 
+// Close to the station, re-use the detailed indexed coach. The last
+// vehicle is the same cab rotated 180 degrees. Its opening side and
+// grade must rotate too. Beyond the local view keep the low-cost mesh.
+const boardRow={"MG-meguro":0,"MG-hiyoshi":2,"OM-oimachi":4,"OM-mizonokuchi":6};
+function poseVehicle(batches,F,t,r,lead,last,tunnel,eye,glow,reserved) {
+  const row=boardRow[r.key];
+  if(row===undefined || t.carLen!==20 || !eye)return false;
+  const c=F.at(lead?MID_HALF:last?F.L-MID_HALF:F.L/2,0,0);
+  const units=Math.hypot(F.ax,F.ay);
+  const dist=Math.hypot((c[0]-eye[0])/units,(c[1]-eye[1])/units,c[2]-eye[2]);
+  if(dist>225)return false;
+  const key=(lead||last?1:0)+(dist<52?2:0)+(reserved?4:0), sign=last?-1:1;
+  const a=batches[key] ??= [];
+  a.push(c[0],c[1],c[2],(t.door||0)*(t.open||0)*sign,
+    sign*F.ax,sign*F.ay,sign*F.dz,last?-1:lead?1:0,
+    r.cols.side[0],r.cols.side[1],r.cols.side[2],tunnel?1:0,
+    t.cab ?? (row+(t.type==="急行"?1:0)),t.cars===5?1:0,glow,reserved?1:0);
+  return true;
+}
+
+// Draw only one subdued quad through the ground. Revealing seats, both
+// walls and all windows at once left a solid stripe over the station.
+function locatorRoof(m,F,c) {
+  F.put(0,.12,1.28,3.62); F.put(1,F.L-.12,1.28,3.62);
+  F.put(2,F.L-.12,-1.28,3.62); F.put(3,.12,-1.28,3.62);
+  m.quad(Q,UP,unlit(c));
+}
+
 /**
  * いまの列車の形。トンネルの中（車両のまん中がトンネルの中）は別にして、透かして描けるようにする。
  * glow（0〜1。夜の明るさ＝campus3dSky.js の lamp）：窓は昼はガラス、夜は客室のあかり。zoom は窓をどこまで細かく作るか。
@@ -615,11 +648,13 @@ function windowSpill(glow, F, g) {
  * あれば、その外の列車は作らない（画面に見えている範囲。列車の長さより広く余白をとる）
  * @returns { surface, tunnel（Mesh の結果と同じ形）, glow（GlowMesh の結果：前照灯・尾灯のにじみ、線路と地面に落ちる光） }
  */
-export function trainMesh(prep, trains, glow = 0, { zoom = 18, reuse = false, bounds = null } = {}) {
+export function trainMesh(prep, trains, glow = 0, { zoom = 18, reuse = false, bounds = null, eye = null, xray=false } = {}) {
   const surface = reuse ? POOL.surface : new FastMesh();
   const tunnel = reuse ? POOL.tunnel : new FastMesh();
   surface.n = 0;
   tunnel.n = 0;
+  const batches=[], locator=xray ? (reuse ? POOL.locator : new FastMesh()) : null;
+  if(locator)locator.n=0;
   const light = new GlowMesh();
   const g = Math.min(1, Math.max(0, glow));
   const night = g > 0.05;
@@ -635,23 +670,29 @@ export function trainMesh(prep, trains, glow = 0, { zoom = 18, reuse = false, bo
       const [cx, cy] = pointAt(r, Math.min(r.len, Math.max(0, t.s)));
       if (cx < x0 - 300 || cx > x1 + 300 || cy < y0 - 300 || cy > y1 + 300) continue;
     }
-    const total = t.cars * t.carLen + (t.cars - 1) * GAP;
-    const head = t.s + total / 2;
+    const pitch=carPitch(t.carLen), half=t.carLen>=19 ? MID_HALF : t.carLen/2;
+    const reach=t.carLen>=19 ? CAB_REACH : half;
     for (let i = 0; i < t.cars; i++) {
-      const sf = head - i * (t.carLen + GAP);
-      const sb = sf - t.carLen;
+      const center=t.s+((t.cars-1)*.5-i)*pitch;
+      const sf=center+(i===0?reach:half);
+      const sb=center-(i===t.cars-1?reach:half);
       if (sb < 0 || sf > r.len) continue;
       const F = carFrame(pointAt(r, sb), pointAt(r, sf), heightAt(r, sb), heightAt(r, sf));
       const inTunnel = tunnelAt(r, (sf + sb) / 2);
       const m = inTunnel ? tunnel : surface;
       const lead = i === 0;
       const last = i === t.cars - 1;
-      const c = carLook(r, inTunnel, { winLo, winHi, sign });
-      carBody(m, F, c);
-      carSides(m, F, sideLayout(F.L, lead, last, detail), c, t.open || 0, t.door || 0);
-      if (lead) cabFace(m, F, true, c);
-      if (last) cabFace(m, F, false, c);
+      const reserved=t.reserved && i===t.cars-3;
+      if (!eye || zoom<17.25 || !poseVehicle(batches,F,t,r,lead,last,inTunnel,eye,g,reserved)) {
+        const c = carLook(r, inTunnel, { winLo, winHi, sign });
+        if(reserved)c.body=c.door=inTunnel?unlit([1,.494,.103],.94):[1,.494,.103,1];
+        carBody(m, F, c);
+        carSides(m, F, sideLayout(F.L, lead, last, detail), c, t.open || 0, t.door || 0, reserved);
+        if (lead) cabFace(m, F, true, c);
+        if (last) cabFace(m, F, false, c);
+      }
       if (inTunnel) {
+        if(locator)locatorRoof(locator,F,r.cols.side);
         // トンネル・地下の駅の中：前照灯・尾灯のにじみだけ（線路・地面に落ちる光はなし）
         if (lead) headLights(light, F, r, sf, 0);
         if (last) tailLights(light, F, 0);
@@ -662,7 +703,9 @@ export function trainMesh(prep, trains, glow = 0, { zoom = 18, reuse = false, bo
       if (night && nearGround(r, sb) && nearGround(r, sf)) windowSpill(light, F, g);
     }
   }
-  return { surface: surface.result(), tunnel: tunnel.result(), glow: light.result() };
+  const vehicles=[];
+  batches.forEach((b,key)=>vehicles.push({key,data:Float32Array.from(b)}));
+  return { surface: surface.result(), tunnel: tunnel.result(), glow: light.result(), vehicles, locator:locator?.result() };
 }
 
 // 線路の範囲（[西, 南, 東, 北]）。標高を読んでおくのに使う

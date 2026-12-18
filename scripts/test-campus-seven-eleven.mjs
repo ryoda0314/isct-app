@@ -83,24 +83,31 @@ test("the west cold wall, south bread wall and separate ATM define the sales flo
   }
   // The first edge of each fixture is the face seen from the aisle.
   for (const [t, kind, stock] of [[-154.4,"cooler","drinks"],[-157.8,"chiller","rice"],[-160,"chiller","meals"]]) {
-    const it = fixture(kind,81.6,t);
+    const it = fixture(kind,81.09,t);
     assert.equal(it.stock,stock);
     assertFace(it,[0,1]);
   }
-  const bakery = fixture("stack",86.8,-161.85);
+  const bakery = fixture("stack",86.8,-161.95);
   assert.equal(bakery.style,"wallShelf");
   assertFace(bakery,[-1,0]);
-  assert.equal(fixture("sdoor",82.1,-162.1).style,"swingWindow");
-  assert.equal(fixture("chiller",84.4,-159.35).low,true);
-  assert.equal(fixture("crates",85.9,-159.39).style,"cartons");
-  const register = fixture("register",89.3,-159.68), atm = fixture("atm",90,-161.84);
+  assert.equal(fixture("sdoor",81.707,-162.297).style,"swingWindow");
+  assert.equal(fixture("chiller",84.069,-159.455).low,true);
+  assert.equal(fixture("crates",85.406,-159.57).style,"cartons");
+  const register = fixture("register",88.191,-160.228), atm = fixture("atm",88.493,-161.906);
   assertFace(register,[1,0]);
   assertFace(atm,[0,1]);
-  const bankSigns = shop.items.filter(it => it.print === "bankSign" && it.z0 > 2.1);
+  assertFace(fixture("register",87.244,-159.35),[0,-1]);
+  assert.equal(shop.items.filter(it=>it.kind==="microwave").length,8);
+  const bankSigns = shop.items.filter(it => it.print === "bankSign" && it.z0 > 1.8 && it.z1>2.1);
   assert.equal(bankSigns.length,2);
   const faces = bankSigns.map(front);
   assert.ok(faces.some(e => e[1] > .98) && faces.some(e => e[1] < -.98));
-  assert.equal(fixture("coffee",89.60,-154.1).style,"sevenCafe");
+  // IMG_1393 14.50, 14.77, 14.93. The small unit closest to the
+  // east end is next to the tissues, with two cup racks further west.
+  assert.equal(fixture("coffee",88.807,-153.68).style,"sevenCafe");
+  assert.equal(fixture("rack",88.242,-153.68).style,"cups");
+  assert.equal(fixture("rack",87.769,-153.68).style,"cups");
+  assert.equal(fixture("machine",85.06,-151.13).storeCafe,"copier");
   assert.ok(shop.items.some(it => it.kind === "woodchair" && it.style === "cafeHoop"));
 });
 
@@ -119,7 +126,7 @@ test("the filmed entrance, west aisle and checkout loop can be walked in both di
   const world = walkWorld({ data: { buildings: [] }, features, groundAt });
   const floorZ = groundAt() + shop.z;
   const markers = shop.items.filter(it => it.style === "queue");
-  assert.ok(markers.length >= 4);
+  assert.equal(markers.length,9);
   assert.ok(markers.every(it => {
     const [x,y] = it.coords.map(toXY).reduce(([x,y],[a,b]) => [x+a/4,y+b/4],[0,0]);
     return !world.blocked(x,y,floorZ+.02);
@@ -133,17 +140,27 @@ test("the filmed entrance, west aisle and checkout loop can be walked in both di
     assert.equal(batch?.finish, "cvs");
     assert.ok(ray.o[2] - hit.t > subgrade.burn(...p,32) + .02);
   }
+  // Follow the 8.8 s mat and stay between the two rows of feet at
+  // 16.83–19.40. The old turn crossed fixed glass and the water stand.
+  const entrance=[[93.25,-148.89],[91.11,-149.31],[90.115,-150.04],
+    [90.1,-150.75],[90.1,-151.255],[90.32,-152.013]];
+  const westTurn=[[86.028,-152.235],[85.396,-152.401],[84.814,-152.493],
+    [84.034,-152.494],[83.205,-152.44],[82.756,-152.701],[82.612,-152.975],[82.494,-153.128]];
   const paths = [
-    [[93.25,-149.82],[91.11,-150.69],[91.07,-151.63],[91.29,-152.65],[91.25,-153.09],
-     [90.72,-153.32],[89.78,-153.18],[88.70,-152.92],[87.50,-152.72],[85.4,-152.86],
-     [84.61,-152.85],[83.65,-152.84],[83.41,-153.18],[82.93,-153.85]],
-    [[82.93,-153.85],[82.90,-155.53],[83.05,-157.55],[83.12,-158.43],[83.25,-159.53],
-     [83.37,-160.23],[84.19,-160.98],[85.31,-160.75],[86.83,-160.63],[88.40,-160.72],
-     [89.53,-160.75],[90.73,-160.69],[91.67,-160.84],[93.27,-161.69],[95.30,-162.12],[96.58,-162.04]],
-    [[86.72,-149.80],[86.72,-151.65],[86.66,-152.62],[85.43,-152.71],[83.65,-152.84],[83.41,-153.18],[82.89,-153.90]],
-    [[91.20,-152.05],[91.41,-153.33],[91.55,-155.65],[91.56,-157.77],[91.60,-159.65],[91.67,-160.84],[92.23,-162.57],[92.76,-163.09]],
-    [[82.99,-156.37],[85.15,-156.34],[85.18,-155.62],[85.82,-155.57]],
-    [[82.99,-158.22],[84.85,-158.23],[86.77,-158.25],[86.71,-159.61],[86.77,-160.53]],
+    [...entrance,[89.766,-152.586],[88.92,-152.661],[88.189,-152.324],[87.005,-152.09],...westTurn],
+    [[82.494,-153.128],[82.519,-154.662],[82.548,-156.619],[82.527,-158.536],[82.519,-159.175],
+     // The two shoe prints at 29.47 and 67.23 are in the narrow
+     // aisle. Pass south of table 10 at 37.50–53.25.
+     [82.473,-160.376],[83.738,-160.742],[84.553,-161.082],[86.749,-161.084],[87.893,-161.099],
+     [88.801,-161.132],[89.622,-161.279],[90.315,-161.458],[90.797,-161.677],
+     [91.418,-162.499],[91.911,-162.622],[92.813,-162.365],[94.37,-162.281],
+     [95.088,-161.975],[96.44,-161.888]],
+    [[86.27,-148.81],[86.27,-150.653],[86.22,-151.669],...westTurn],
+    [...entrance,[90.949,-152.473],[90.801,-154.981],[90.731,-156.401],[90.91,-157.272],
+      [90.917,-159.305],[90.843,-160.591],[90.871,-161.553],[91.846,-162.461],[92.406,-163.023]],
+    [[82.553,-156.624],[84.725,-156.429],[85.281,-156.445],[85.307,-155.348],[85.347,-154.894]],
+    // Two more shoe prints beyond the cartons at 68.97 and 69.27.
+    [[82.553,-158.537],[84.389,-158.505],[85.131,-158.513],[86.038,-158.531],[86.028,-159.261],[86.057,-160.256]],
   ];
   for (const route of paths) for (const path of [route, [...route].reverse()]) {
     let [x,y] = xy(...path[0]), floor = world.floorBelow(x,y,floorZ+.37);
@@ -152,12 +169,16 @@ test("the filmed entrance, west aisle and checkout loop can be walked in both di
       const n = Math.ceil(Math.hypot(dx,dy)/.07);
       for (let i = 0; i < n; i++) {
         ({x,y,floor} = world.move(x,y,floor.z,dx/n,dy/n,{ deck:floor.deck }));
-        assert.ok(Math.abs(floor.z-floorZ) < .16);
+        assert.ok(Math.abs(floor.z-floorZ) < .16, 'raised floor before '+point+' at '+floor.z);
       }
       assert.ok(Math.hypot(qx-x,qy-y) < .15, "obstruction en route to " + point);
     }
   }
-  for (const p of [[84.2,-154.9],[85.35,-157.3],[83.6,-161.85],[90.3,-159.63],[81.6,-157.6],[89.94,-161.83]]) {
+  for (const p of [[83.748,-154.17],[84.883,-157.262],[83.156,-161.791],[89.808,-159.283],[81.182,-157.089],[88.604,-161.823],
+    [85.445,-159.521],[83.649,-159.391],
+    [87.893,-160.461],[89.008,-160.494],[87.084,-159.348],[89.449,-156.98],
+    [90.831,-150.635],[90.963,-151.089],[84.359,-151.954],[83.136,-153.251],[89.144,-150.559],[88.071,-153.3],
+    [92.945,-161.51],[92.321,-161.246],[91.254,-156.373]]) {
     assert.ok(world.blocked(...xy(...p),floorZ+.02), "missing fixture at " + p);
   }
 });

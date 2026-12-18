@@ -12,6 +12,10 @@
 // 附属図書館（2026-11-13、動画 IMG_1077 の 654〜666 秒）：扉は厚い打ち放しの壁の奥。乗り場の操作盤は扉の右の柱の手前の面の縦長のステンレスの板
 // （上に黒い表示＝橙の矢印と今の階、上・下の呼びボタン＝黒い四角に白い矢印・押すと橙、銘板、青い車いすの印、車いす用の上・下）。
 // 物 lift の hall（乗り場の壁の外の面までの出 m）・panel "strip" で、階ごとに（壁の厚さは階で違う）。
+import { circleLeaf,landingLeaf } from "./campus3dSouthThreeCar.js";
+import { lowCarKeys,oneCar } from "./campus3dSouthOneCar.js";
+import { readingLift, libraryLiftMesh } from "./campus3dLibraryLift.js";
+import { carKeys } from "./campus3dLibraryLiftControls.js";
 import { Mesh, planeText, textWidth } from "./campus3dMesh.js";
 import { LIFT_DOOR_H, LIFT_DOOR_W, LIFT_WALL, toXY } from "./campus3dFeatures.js";
 
@@ -113,7 +117,14 @@ export function collectLifts(floors, groundAt, floorG0) {
       }
       // 乗り場（階ごと）：hall＝乗り場の壁の外の面の出（m）、panel＝操作盤の形（"strip" か null）
       const hall = Number.isFinite(it.hall) ? Math.max(0, Math.min(1.5, it.hall)) : 0;
-      L.levels.push({ z: g0 + f.z + (it.z0 || 0), h: (it.z1 || f.height || 3) - (it.z0 || 0), label: f.level || "", order: f.order ?? 0, id: f.id, hall, panel: it.panel === "strip" ? "strip" : null });
+      L.levels.push({ z: g0 + f.z + (it.z0 || 0), h: (it.z1 || f.height || 3) - (it.z0 || 0), label: f.level || "", order: f.order ?? 0, id: f.id, hall, panel: it.panel === "strip" ? "strip" : null,
+        ...(it.stackLift?{stackLift:true}:{}),
+        ...(it.centreOpening?{centreOpening:true}:{}),
+        ...(it.circleLift?{circleLift:true}:{}),
+        ...(it.southLanding?{southLanding:it.southLanding}:{}),
+        ...(Number.isFinite(it.hallOffset)?{hallOffset:it.hallOffset}:{}),
+        ...(it.closedToPublic?{closedToPublic:true}:{}),
+        ...(it.archedDoors?{archedDoors:true}:{}) });
     }
   }
   for (const L of out) L.levels.sort((a, b) => a.z - b.z);
@@ -122,7 +133,8 @@ export function collectLifts(floors, groundAt, floorG0) {
 
 // 状態（かごの高さ・止まっている階・扉の開き具合・向かっている階・向き・かごの中の行き先 car・乗り場の呼び hall [{ k, dir }]）
 export function liftState(L, start = null) {
-  const k = start != null ? start : Math.max(0, L.levels.findIndex((v) => v.label === "1F"));
+  const label=L.levels.some(v=>v.stackLift)?"B1":"1F";
+  const k=start!=null?start:Math.max(0,L.levels.findIndex(v=>v.label===label));
   return { carZ: L.levels[k].z, level: k, target: null, phase: "idle", door: 0, hold: 0, v: 0, dir: 0, car: [], hall: [] };
 }
 
@@ -155,17 +167,32 @@ export function liftButtons(L, S) {
   const { d0 } = carGeom(L);
   const out = [];
   // かごの中の操作盤：階のボタン（柱のまん中から右へ CAR_BTN_X）と、いちばん下の開・閉
-  const sMid = sd.panel * (hw + PANEL_IN + PANEL_W / 2);
+  const library=readingLift(L);
+  const sMid=sd.panel*(hw+(library?carKeys.center:PANEL_IN+PANEL_W/2));
   const inN = [-n[0], -n[1], 0];
   const inU = [n[1], -n[0], 0];
   // 面の上で右（inU）へ x m の、扉の面に沿った位置 s
   const sAt = (x) => sMid + x * (inU[0] * u[0] + inU[1] * u[1]);
   L.levels.forEach((_, k) => {
+    if(library){
+      if(L.levels[k].closedToPublic)return;
+      const p=P(sAt(carKeys.x),d0+.078);
+      out.push({kind:"car",k,dir:0,c:[...p,S.carZ+carKeys.h+k*carKeys.pitch],N:inN,U:inU,
+        hu:carKeys.side/2,hv:carKeys.side/2,lit:S.car.includes(k),dark:true});
+      return;
+    }
     const p = P(sAt(CAR_BTN_X), d0 + 0.078);
     out.push({ kind: "car", k, dir: 0, c: [p[0], p[1], S.carZ + CAR_BTN_Z0 + k * CAR_BTN_STEP], N: inN, U: inU, hu: CAR_BTN / 2, hv: CAR_BTN / 2, lit: S.car.includes(k), round: true });
   });
-  for (const [dir, x] of [[1, -0.035], [-1, 0.045]]) {
+  if(L.levels[0]?.southLanding==="s1-east")out.push(...lowCarKeys(L,S,P,carGeom(L)));
+  const pair=library?[[1,carKeys.open],[-1,carKeys.close]]:[[1,-.035],[-1,.045]];
+  for (const [dir, x] of pair) {
     const p = P(sAt(x), d0 + 0.078);
+    if(library){
+      out.push({kind:"door",k:-1,dir,c:[...p,S.carZ+carKeys.doors],N:inN,U:inU,
+        hu:dir===1?.031:.029,hv:.02,lit:false});
+      continue;
+    }
     out.push({ kind: "door", k: -1, dir, c: [p[0], p[1], S.carZ + DOOR_BTN_Z], N: inN, U: inU, hu: DOOR_BTN / 2, hv: DOOR_BTN / 2, lit: false });
   }
   // 乗り場の呼びボタン：上（いちばん上の階はなし）・下（いちばん下の階はなし）。乗り場の壁の外の面（扉の面から lv.hall 外）に付く。
@@ -175,7 +202,8 @@ export function liftButtons(L, S) {
   const outU = [-n[1], n[0], 0];
   const top = L.levels.length - 1;
   L.levels.forEach((lv, k) => {
-    const p = P(sHall, -(HALL_FACE + (lv.hall || 0)));
+    if(lv.closedToPublic)return;
+    const p = P(lv.hallOffset ?? sHall, -(HALL_FACE + (lv.hall || 0)));
     const dirs = k === 0 ? [1] : k === top ? [-1] : [1, -1];
     const strip = lv.panel === "strip";
     for (const dir of dirs) {
@@ -194,13 +222,17 @@ export function liftButtons(L, S) {
 export function liftPick(lifts, states, o, dir, reach = LIFT_REACH) {
   let best = null;
   lifts.forEach((L, i) => {
+    // 遠い台（扉の面のまん中から reach + 8 m より先）のボタンには届かない：ボタンを作らない（歩くあいだ毎フレーム、キャンパスの
+    // すべての台のボタンを作っていた。スマホで歩いた 150 秒に 1 GB。2026-11-28）
+    const m = L.frame?.m;
+    if (m && (m[0] - o[0]) ** 2 + (m[1] - o[1]) ** 2 > (reach + 8) ** 2) return;
     for (const b of liftButtons(L, states[i])) {
       const den = dir[0] * b.N[0] + dir[1] * b.N[1] + dir[2] * b.N[2];
       if (den > -1e-4) continue; // 裏から・横から
       const t = ((b.c[0] - o[0]) * b.N[0] + (b.c[1] - o[1]) * b.N[1] + (b.c[2] - o[2]) * b.N[2]) / den;
       if (!(t > 0 && t <= reach)) continue;
       const h = [o[0] + dir[0] * t - b.c[0], o[1] + dir[1] * t - b.c[1], o[2] + dir[2] * t - b.c[2]];
-      if (Math.abs(h[0] * b.U[0] + h[1] * b.U[1]) > b.hu + PICK_PAD || Math.abs(h[2]) > b.hv + PICK_PAD) continue;
+      if (Math.abs(h[0] * b.U[0] + h[1] * b.U[1]) > b.hu + PICK_PAD || Math.abs(h[2]) > b.hv + (b.dark&&b.kind==="car"?.0065:PICK_PAD)) continue;
       if (!best || t < best.t) best = { i, kind: b.kind, k: b.k, dir: b.dir, wc: !!b.wc, t };
     }
   });
@@ -221,7 +253,7 @@ export function pressButton(L, S, b) {
     }
     return true;
   }
-  if (!b || !(b.k >= 0 && b.k < L.levels.length)) return false;
+  if (!b || !(b.k >= 0 && b.k < L.levels.length) || L.levels[b.k].closedToPublic) return false;
   if (b.k === S.level && S.phase !== "moving") {
     if (S.phase === "idle" || S.phase === "closing") S.phase = "opening";
     S.hold = Math.max(S.hold, HOLD_S);
@@ -361,7 +393,7 @@ export function liftBlocked(lifts, states, x, y, z) {
     for (let k = 0; k < L.levels.length; k++) {
       const lv = L.levels[k];
       if (z + 1.7 < lv.z || z > lv.z + LIFT_DOOR_H) continue;
-      const open = k === S.level && S.phase !== "moving" && S.door > 0.85 && Math.abs(S.carZ - lv.z) < 0.02;
+      const open = !lv.closedToPublic && k === S.level && S.phase !== "moving" && S.door > 0.85 && Math.abs(S.carZ - lv.z) < 0.02;
       if (!open) return true;
     }
   }
@@ -525,6 +557,36 @@ export function liftClock(ms) {
   return `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`;
 }
 
+// Give each shaft a stable buffer. In particular, a door opening
+// or a changing indicator must not re-upload every other building.
+// stepLift mutates the state in place, including the two call queues.
+function liftDisplayKey(S,aim){
+  const car=S.car.join(",");
+  const hall=S.hall.map(b=>b.k+":"+b.dir+(b.wc?"w":"")).join(",");
+  const focus=aim?[aim.kind,aim.k,aim.dir,!!aim.wc].join(":"):"";
+  return [S.carZ,S.door,S.phase,S.level,S.target,S.dir,car,hall,focus].join("|");
+}
+
+export function liftBatches(lifts,states,aim,clock,previous=null,eye=null,dirty=true){
+  let batches=previous?.length===lifts.length ? previous : Array(lifts.length);
+  for(let i=0;i<lifts.length;i++){
+    const lift=lifts[i],old=batches[i],p=lift.frame.c;
+    const same=old?.lift===lift;
+    // Update distant cabin clocks when approaching a shaft. This test
+    // also runs on still frames, so a previously distant display catches up.
+    const tick=!same || (old.clock!==clock &&
+      (!eye || (p[0]-eye[0])**2+(p[1]-eye[1])**2<120*120));
+    if(!dirty&&!tick)continue;
+    const focus=aim?.i===i?aim:null;
+    const key=liftDisplayKey(states[i],focus);
+    if(!tick&&old.key===key)continue;
+    const mesh=liftMeshes([lift],[states[i]],focus&&{...focus,i:0},clock);
+    if(batches===previous)batches=previous.slice();
+    batches[i]={...mesh,lift,clock,key};
+  }
+  return batches;
+}
+
 // 形：かご（床・3 面の壁・扉の面・天井の照明・手すり・操作盤とボタン・今の階の表示）とかごの扉、各階の乗り場の扉（1 枚の引き戸。開くと口の
 // 片側＝u の向きへ引く）と呼びボタン。aim は照準が当たっているボタン（liftPick の返り値。白いふち）。clock はかごの表示の日付と時刻
 // （liftClock。なければ出さない）。{ solid, glass }（createDoorsLayer の形。照明・光っているボタンはアルファ 0.5＝光を受けない色で solid に）
@@ -538,6 +600,24 @@ export function liftMeshes(lifts, states, aim = null, clock = null) {
     const { W, d0, d1 } = carGeom(L);
     const P = (s, d) => [m[0] + u[0] * s - n[0] * d, m[1] + u[1] * s - n[1] * d]; // s：扉の面に沿って、d：扉の面から中へ
     const z = S.carZ;
+    if(readingLift(L)){
+      const aimed=b=>aim && aim.i===i && aim.kind===b.kind && aim.k===b.k &&
+        (aim.dir||0)===(b.dir||0) && !!aim.wc===!!b.wc;
+      const face=g=>({c:[...g.xy(0,0),g.z0],N:g.world([0,-1,0]),U:g.world([1,0,0])});
+      libraryLiftMesh(solid,L,S,{
+        W,d0,d1,hw:LIFT_DOOR_W/2,dh:LIFT_DOOR_H,f:ease(S.door),
+        buttons:liftButtons(L,S),aimed,display:{
+          aim:b=>drawAim(solid,b),button:(b,on)=>drawButton(solid,b,"",on),
+          wheel:g=>drawWheelchair(solid,face(g),0,.959,.0017),
+        },
+        write(g,label,x,y,size,d,color){
+          const p=face(g),opt={stroke:.115,d0:d,d1:d+.0006};
+          const plane={N:p.N,U:p.U,V:[0,0,1],P:(u,v,t)=>onFace(p,u,v,t)};
+          planeText(solid,plane,label,x-textWidth(label,size,opt)/2,y,size,opt,color,color);
+        },
+      });
+      return;
+    }
     const H = 2.3; // かごの高さ
     const box = (sa, sb, da, db, za, zb, c, cs = c) => {
       const p = [P(Math.min(sa, sb), da), P(Math.max(sa, sb), da), P(Math.max(sa, sb), db), P(Math.min(sa, sb), db)];
@@ -564,7 +644,9 @@ export function liftMeshes(lifts, states, aim = null, clock = null) {
     // 天井の照明（光を受けない明るい板）・奥の手すり
     const lp = [P(-W / 2 + 0.25, d0 + 0.25), P(W / 2 - 0.25, d0 + 0.25), P(W / 2 - 0.25, d1 - 0.25), P(-W / 2 + 0.25, d1 - 0.25)];
     glow.quad([[lp[3], z + H - 0.01], [lp[2], z + H - 0.01], [lp[1], z + H - 0.01], [lp[0], z + H - 0.01]], [0, 0, -1], LIGHT);
-    box(-W / 2 + 0.2, W / 2 - 0.2, d1 - 0.1, d1 - 0.05, z + 0.85, z + 0.9, STEEL_DARK);
+    const first=L.levels[0]?.southLanding;
+    if(first==="s1-east"||first==="s1-west")oneCar(box,z,W,d0,d1,first==="s1-east");
+    else box(-W / 2 + 0.2, W / 2 - 0.2, d1 - 0.1, d1 - 0.05, z + 0.85, z + 0.9, STEEL_DARK);
     // 操作盤（扉の右の縦長のステンレスの柱。動画 IMG_1086）：柱・ボタン・表示
     const sd = sides(F);
     const pa = sd.panel * (hw + PANEL_IN), pb = sd.panel * (hw + PANEL_IN + PANEL_W);
@@ -605,10 +687,11 @@ export function liftMeshes(lifts, states, aim = null, clock = null) {
     }
     // 乗り場の縦長の操作盤（panel "strip"。附属図書館の動画 IMG_1077 の 660 秒）：乗り場の壁の外の面（扉の面から lv.hall 外）に、
     // ステンレスの板・黒い表示の窓（橙の今の階、動いているときは向きの矢印）・銘板・青い車いすの印・下の銘板。ボタンは liftButtons
-    const sStrip = sd.hall * (hw + 0.2);
+    const stripDefault = sd.hall * (hw + 0.2);
     const ledOpt = { stroke: 0.13, d0: 0.0012, d1: 0.0018 };
     L.levels.forEach((lv) => {
       if (lv.panel !== "strip") return;
+      const sStrip = lv.hallOffset ?? stripDefault;
       const off = lv.hall || 0;
       box(sStrip - STRIP_W / 2, sStrip + STRIP_W / 2, -off - STRIP_OUT, -off + 0.003, lv.z + STRIP_Z0, lv.z + STRIP_Z1, PANEL_FACE, PANEL_FACE);
       const hm = P(sStrip, -off - STRIP_OUT);
@@ -633,13 +716,54 @@ export function liftMeshes(lifts, states, aim = null, clock = null) {
     });
     // かごの扉と乗り場の扉：1 枚の引き戸（口の幅＋重ね 0.05）。開くと u の向きへ口の幅だけ引く
     const f = ease(S.door);
+    // Center-opening pair at Ishikawadai 8. The two arcs separate
+    // with their leaves, including during the closing transition.
+    const double=L.levels.some(lv=>lv.archedDoors || lv.centreOpening);
     const door = (dd, za, zb) => {
+      if(double){
+        const s=(hw+.018)*f;
+        for(const dir of [-1,1])box(dir*(s+.003),dir*(hw+s+.021),dd,dd+.03,za,zb,STEEL);
+        return;
+      }
       const sh = f * (LIFT_DOOR_W + 0.02);
       box(-hw - 0.025 + sh, hw + 0.025 + sh, dd, dd + 0.03, za, zb, STEEL);
     };
     door(d0 - 0.035, z, z + LIFT_DOOR_H);
     L.levels.forEach((lv, k) => {
       const sh = k === S.level && Math.abs(S.carZ - lv.z) < 0.02 ? f * (LIFT_DOOR_W + 0.02) : 0;
+      if(double){
+        for(const sign of [-1,1]){
+          const dx=sign*sh*.507;
+          box(dx+sign*.003,dx+sign*(hw+.017),.015,.045,lv.z,lv.z+LIFT_DOOR_H,
+            lv.circleLift?[.724,.381,.209,.5]:lv.centreOpening?[.834,.832,.816,.5]:STEEL);
+          if(lv.southLanding)landingLeaf(solid,P,n,lv.z,dx,sign,hw,LIFT_DOOR_H,
+            lv.southLanding==="east",["s1-east","s1-west","s7","s8","s9"].includes(lv.southLanding)?lv.southLanding:null);
+          if(lv.circleLift)circleLeaf(solid,P,n,lv.z,dx,sign,hw,LIFT_DOOR_H);
+          if(!lv.archedDoors)continue;
+          const origin=P(dx,.012);
+          const hf={c:[...origin,lv.z],N:[...n,0],U:[...u,0]};
+          // The same centimetre encoding as the other moving steelwork.
+          // The signed leaf and local x keep the inlays on the sliding pair.
+          const point=(s,z)=>[P(dx+sign*s,.01),z+lv.z];
+          const color=(s,z)=>[s/2.55,z/2.55,(sign<0?7:8)/255,7/255];
+          const a=.004,b=hw+.011,t=LIFT_DOOR_H-.001;
+          const verts=[[a,.002],[b,.002],[b,t],[a,t]];
+          if(sign<0)verts.reverse();
+          solid.quadColors(verts.map(p=>point(...p)),hf.N,verts.map(p=>color(...p)));
+          for(const r of [.337,.351]){
+            const arc=i=>[sign*(.007+r*Math.sin(i*Math.PI/24)),1.611+r*Math.cos(i*Math.PI/24)];
+            for(let j=0;j<12;j++)faceBar(solid,hf,...arc(j),...arc(j+1),.007,.007,[.819,.772,.717,.5]);
+            faceBar(solid,hf,...arc(12),sign*(r+.007),1.473,.007,.007,STEEL);
+          }
+        }
+        if(lv.archedDoors){
+          const h=P(0,-.074);
+          const N=[...n,0],U=[-n[1],n[0],0],pf={c:[...h,lv.z],N,U};
+          const plate={P:(x,y,d)=>onFace(pf,x,y,d),N,U,V:[0,0,1]};
+          planeText(glow,plate,label,-textWidth(label,.084,ledOpt)/2,2.286,.084,ledOpt,LED,LED);
+        }
+        return;
+      }
       box(-hw - 0.03 + sh, hw + 0.03 + sh, 0.015, 0.045, lv.z, lv.z + LIFT_DOOR_H, L.doorCol || STEEL); // 壁の厚さの中（開くと壁の中へ引き込む）
       // 色のある扉（大岡山駅の黄色い扉）は縦長の暗いガラスの窓
       if (L.doorCol) box(-0.07 + sh, 0.07 + sh, 0.008, 0.016, lv.z + 0.75, lv.z + 1.85, STEEL_DARK);

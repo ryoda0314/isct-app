@@ -55,6 +55,12 @@ test("real paving finishes control the water film, from tree beds to boards and 
   assert.ok(values.wood > 0 && values.wood < values.tile && values.tile < values.road);
   assert.equal(rainMaterial({ paving: "rootBed", kind: "walk" }), 0);
   assert.equal(rainMaterial({ paving: "grass", kind: "road" }), 0);
+  assert.equal(rainMaterial({ paving: "aggregate", kind: "gravel" }), 0);
+  assert.ok(rainMaterial({ paving: "aggregate", kind: "walk" }) > 0);
+  for (const paving of ["stoneCourse","paleCourse","plazaField","stationPorch","stationBorder"]) {
+    const tile=rainMaterial({paving});
+    assert.ok(tile > values.wood && tile < values.road, paving);
+  }
   assert.equal(rainAmount(0), 0);
   for (const [a, b] of [
     [1.2, 6],

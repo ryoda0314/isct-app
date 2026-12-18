@@ -6,7 +6,8 @@ import { PALETTES } from "../campus-sns/campusBasemap.js";
 import { raycastMesh } from "../campus-sns/campus3dDebug.js";
 import { doorLeaves, roomDoorBlocked, stepDoors } from "../campus-sns/campus3dDoors.js";
 import { detailView, foldedScreenBays, panelSlices, parseFeatures, prepareBridge, stairsPath, toXY } from "../campus-sns/campus3dFeatures.js";
-import { buildMesh, worldOf } from "../campus-sns/campus3dMesh.js";
+import { buildMesh, Mesh, worldOf } from "../campus-sns/campus3dMesh.js";
+import { addAuditoriumSeat } from "../campus-sns/campus3dAuditorium.js";
 import { collectSeats, sitPose } from "../campus-sns/campus3dSeats.js";
 import { walkWorld } from "../campus-sns/campus3dWalk.js";
 import { dem } from "../campus-sns/campusDem.js";
@@ -77,7 +78,8 @@ function walk(world,from,to,z,label="ramp") {
 
 test("all three glazed pairs open onto the foyer and the three timber doors open into the rear gallery", () => {
   const doorways=mesh.doors.filter(d=>d.hardware==="bronzeDiagonal" || (d.timber && d.z0>lobby && Math.abs(d.width-1.65)<.1));
-  assert.equal(doorways.filter(d=>d.hardware).length,3);
+  assert.equal(doorways.filter(d=>d.hardware==="bronzeDiagonal").length,3);
+  assert.equal(doorways.filter(d=>d.timber && d.hardware==="auditoriumOak").length,3);
   assert.equal(doorways.length,6);
   const world=walkWorld({data:{buildings:[]},features:view,groundAt});
   for (const d of doorways) {
@@ -142,6 +144,48 @@ test("the southwest garden stair has two tiled flights and walking follows the v
   }
 });
 
+test("the fitted seats keep the view over the crown and share their armrests",()=>{
+  const [a,b]=["k70-int-hall","k70-int-hall-rear"].map(id=>view.find(f=>f.id===id));
+  const seats=collectSeats([a,b],groundAt);
+  assert.equal(seats.length,611);
+  for(const s of seats){
+    const p=sitPose(s,s.c,[...s.c,s.z0]);
+    assert.ok(p.eye>.92 && p.eye<1.3 && Number.isFinite(p.yaw));
+    const dir=[Math.sin(p.yaw*Math.PI/180),Math.cos(p.yaw*Math.PI/180)];
+    assert.ok((dir[0]*dx+dir[1]*dy)/len<-.83);
+  }
+  const chairs=[...a.items,...b.items].filter(it=>it.style==="auditorium");
+  assert.equal(chairs.length,seats.length);
+  const geometry=new Mesh(),cloth=[.711,.343,.282,.5],oak=[.652,.344,.239,.5];
+  let ends=0;
+  const counts=new Map();
+  for(const it of chairs){
+    const [a,b,,d]=it.coords.map(toXY);
+    const w=Math.hypot(b[0]-a[0],b[1]-a[1]),l=Math.hypot(d[0]-a[0],d[1]-a[1]);
+    const pt=(x,y)=>a.map((v,i)=>v+(b[i]-v)*x/w+(d[i]-v)*y/l);
+    const start=geometry.s.n;
+    addAuditoriumSeat(geometry,pt,w,l,it.z0,it.z1,cloth,oak,oak,it);
+    const end=it.rowIndex===it.rowSize-1;
+    if(end)ends++;
+    const count=geometry.s.n-start;
+    const key=end?"end":it.rowIndex===0?"first":"middle";
+    if(!counts.has(key))counts.set(key,count);
+    assert.equal(count,counts.get(key));
+  }
+  assert.equal(ends,4*(12+11));
+  assert.ok(counts.get("end")>counts.get("first") && counts.get("first")>counts.get("middle"));
+  const {pos,nrm,col,n}=geometry.s;
+  assert.ok(n<360000);
+  for(const [arr,k] of [[pos,3],[nrm,3],[col,4]])assert.ok(arr.subarray(0,n*k).every(Number.isFinite));
+  for(let j=0;j<n;j+=3){
+    const i=j*3;
+    const x=pos[i+3]-pos[i],y=pos[i+4]-pos[i+1],z=pos[i+5]-pos[i+2];
+    const u=pos[i+6]-pos[i],v=pos[i+7]-pos[i+1],w=pos[i+8]-pos[i+2];
+    assert.ok(Math.hypot(y*w-z*v,z*u-x*w,x*v-y*u)>1e-10);
+    assert.ok(col[4*j+3]===col[4*j+7] && col[4*j+3]===col[4*j+11]);
+  }
+});
+
 test("the raked hall retains 611 seats facing the curved stage and its five acoustic reflectors", () => {
   const hall=byId("k70-int-hall"),rear=byId("k70-int-hall-rear");
   const seats=collectSeats([hall,rear],groundAt);
@@ -165,4 +209,96 @@ test("the raked hall retains 611 seats facing the curved stage and its five acou
     const ridge=depth((i+.5)/5), groove=depth((i+(i<2 ? .955 : .045))/5);
     assert.ok(ridge-groove>.29,`bay ${i} has depths ${ridge} and ${groove}`);
   }
+});
+
+test("IMG_0727 entrance: three cuts, six leaves, both faces of the 18-bay clerestory and tactile route agree",()=>{
+  const floor=view.find(f=>f.id==="k70-int-1f");
+  const shell=view.find(f=>f.id==="k70-body");
+  const band=view.find(f=>f.id==="k70-east-band").windows[0];
+  const {a,b,mid,lower,top,left,right}=floor.lobby.entrance;
+  assert.equal(floor.hostRef.id,shell.id);
+  assert.deepEqual(floor.hostRef.windows.slice(0,3).map(w=>w.coords),shell.windows.slice(0,3).map(w=>w.coords));
+  const apertures=shell.windows.filter(w=>w.leafFloor===floor.id);
+  const leaves=mesh.doors.filter(d=>d.hardware==="bronzeDiagonal");
+  const along=p=>((p[1]-sw[1])*dx-(p[0]-sw[0])*dy)/len+110.5;
+  const front=p=>((p[0]-sw[0])*dx+(p[1]-sw[1])*dy)/len-32.8;
+  near(left,123.44);near(right,129.82);
+  assert.equal(apertures.length,3);
+  assert.equal(apertures.reduce((n,w)=>n+w.panes,0),6);
+  for(const [i,t] of [124.48,126.63,128.78].entries()){
+    const w=apertures[i], ends=w.coords.map(p=>along(toXY(p)));
+    near((ends[0]+ends[1])/2,t);
+    const door=leaves.find(d=>Math.abs((along(d.a)+along(d.b))*.5-t)<.025);
+    assert.ok(door);
+    near(along(door.b),ends[0]);near(along(door.a),ends[1]);
+    for(const u of [t-.38,t+.38])
+      assert.ok(trace(mesh,xy(8.1,u),xy(6.7,u),lobby+1.36,["","cull","glass"])>1);
+  }
+  for(const t of [123.23,125.56,127.70,130.24]){
+    assert.ok(trace(mesh,xy(8.1,t),xy(6.7,t),lobby+1.36,["","cull"])<1);
+  }
+  const strip=view.find(f=>f.id==="k70-tactile");
+  near(along(toXY(strip.coords[0])),128.10);
+  const world=walkWorld({data:{buildings:[]},features:view,groundAt});
+  const state=[1,1,1];
+  world.setDyn((x,y,z)=>roomDoorBlocked(leaves,state,x,y,z));
+  for(const t of [128.08,128.10,128.12]){
+    walk(world,xy(9.4,t),xy(6.35,t),lobby,"paving to foyer");
+    walk(world,xy(6.35,t),xy(9.4,t),lobby+.05,"foyer to paving");
+  }
+  assert.ok(world.blocked(...xy(7.35,127.59),lobby+.05),"stay out of shifted jamb");
+  near(a,123.10);near(b,133.515);
+  assert.equal(band.panes,18);assert.equal(band.rows.length,1);
+  band.coords.forEach((p,i)=>{
+    near(front(toXY(p)),7.78);near(along(toXY(p)),[a,b][i]);
+  });
+  near(mid+.05,band.rows[0]);near(lower+.05,band.bottom);near(top+.05,band.top);
+  near(along(toXY(shell.panels[3].coords[0])),130.88);
+  near(shell.panels[3].zs[0],.78);
+});
+
+test("edited east door, glazing and fascia survive detailView without partially shifting the entrance",()=>{
+  const original=byId("k70-int-1f").walls.find(w=>w.hardware==="bronzeDiagonal");
+  const start=body.windows[0].coords;
+  for(const change of [
+    get=>{get("int-1f").walls.find(w=>w.hardware==="bronzeDiagonal").doors[2][1]-=.30;},
+    get=>{get("body").windows[1].top=2.24;},
+    get=>{get("body").panels[1].zs[0]=-.75;},
+    get=>{get("east-band").windows[0].panes=14;}
+  ]){
+    const copy=structuredClone(features);
+    change(k=>copy.find(q=>q.id==="k70-"+k));
+    const v=detailView(copy,{detail:true});
+    assert.equal(v.find(q=>q.id==="k70-int-1f").lobby.entrance,undefined);
+    assert.deepEqual(v.find(q=>q.id==="k70-body").windows[0].coords,start);
+    assert.deepEqual(v.find(q=>q.id==="k70-int-1f").walls.find(w=>w.hardware==="bronzeDiagonal").doors,
+      copy.find(q=>q.id==="k70-int-1f").walls.find(w=>w.hardware==="bronzeDiagonal").doors);
+  }
+  assert.equal(body.windows[0].kind,"glassdoor");
+  assert.equal(original.doors[0][0],13.76);
+});
+
+test("the lower north door has a level approach across its usable width, with solid jambs and 24 risers beside it",()=>{
+  const d=mesh.doors.find(door=>door.hardware==="auditoriumOak" && door.z0<31);
+  const world=walkWorld({data:{buildings:[]},features:view,groundAt});
+  const open=[1];
+  world.setDyn((x,y,z)=>roomDoorBlocked([d],open,x,y,z));
+  near(d.width,1.60);
+  for(const offset of [-.38,-.28,-.14,0,.14,.28,.38]){
+    const s=-11.91+offset,a=xy(s,129.45),b=xy(s,132.04);
+    const out=walk(world,a,b,30.9,"lower door outward");
+    const back=walk(world,b,a,30.6,"lower door return");
+    near(out[0],30.9);near(out.at(-1),30.6);
+    near(back[0],30.6);near(back.at(-1),30.9);
+    for(const z of [...out,...back]) assert.ok(Math.abs(z-30.9)<.01 || Math.abs(z-30.6)<.01);
+  }
+  for(const s of [-12.53,-11.29]){
+    const a=xy(s,129.32),b=xy(s,131.72);
+    assert.throws(()=>walk(world,a,b,31.09,"north jamb"),/north jamb.*stopped/);
+  }
+  const ascent=walk(world,xy(-12.03,129.38),xy(.62,129.38),30.9,"north flight");
+  const levels=[ascent[0]];
+  for(const height of ascent)if(Math.abs(height-levels.at(-1))>.01)levels.push(height);
+  assert.equal(levels.length,25);
+  levels.forEach((z,i)=>near(z,30.90+i*3.45/24));
 });

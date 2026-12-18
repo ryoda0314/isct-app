@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  detailView,
   distToRing,
   normalizeFeature,
+  parseFeatures,
   pointInRing,
   roofBoards,
   toLngLat,
@@ -12,9 +14,33 @@ import {
 import { worldOf } from "../campus-sns/campus3dMesh.js";
 import { buildVeg, visiblePlantRanges } from "../campus-sns/campus3dVeg.js";
 import { CHERRY_SHOOT_BOUNDS, shootGeometry } from "../campus-sns/campus3dShoots.js";
+import { nearbyPlants } from "../campus-sns/campus3dPlantInput.js";
+import { PLANT_PART } from "../campus-sns/campus3dPlantModels.js";
 
 const campus = JSON.parse(readFileSync(new URL("../public/map-3d/features.json", import.meta.url))).features;
 const flat = () => 34;
+
+test("foreground and background batches partition complete trees with identical shoots, wood and shade",()=>{
+  const trees = Array.from({length:36},(_,i)=>({
+    id:"split-"+i, type:"tree", kind:i%2?"ginkgo":"broad", crown:3, height:5+i*.05,
+    coords:[toLngLat([i*5,.4*(i%3)])],
+  }));
+  const first=nearbyPlants(trees,[0,0],toXY);
+  assert.equal(first.size,16);
+  assert.equal(nearbyPlants(trees,null,toXY),null);
+  assert.equal(nearbyPlants(trees.slice(0,18),[0,0],toXY),null);
+  const together=buildVeg(trees,flat);
+  const parts=[buildVeg(trees,flat,{include:f=>first.has(f)}),buildVeg(trees,flat,{include:f=>!first.has(f)})];
+  assert.equal(together.trees,parts[0].trees+parts[1].trees);
+  assert.deepEqual(parts.flatMap(p=>p.shadows),together.shadows);
+  const wood=v=>Buffer.from(v.solid.buf);
+  assert.ok(wood(together).equals(Buffer.concat(parts.map(wood))));
+  const shoots=v=>v.shoots.groups.map(g=>Buffer.from(v.shoots.buf,g.start*48,g.count*48));
+  const original=shoots(together).sort(Buffer.compare);
+  const staged=parts.flatMap(shoots).sort(Buffer.compare);
+  assert.equal(original.length,staged.length);
+  original.forEach((buf,i)=>assert.ok(buf.equals(staged[i]),"instances "+i));
+});
 const groundXY = ([x, y]) => [x / worldOf([1, 0])[0], y / worldOf([0, 1])[1]];
 
 test("the cherry retains its winter framework, attached shoots, and independent fallen pieces", () => {
@@ -299,6 +325,36 @@ test("library shrubs follow the sloping bed, and rooftop foliage stays on record
       }),
       "a shoot leaves its planted roof step",
     );
+  });
+});
+
+test("tall terrace foliage stays on exposed planting, including the tips of rotated shoots",()=>{
+  const roof=detailView(parseFeatures(campus)).find(f=>f.id==="bmvj4e1wfjq0s");
+  assert.ok(roof.detailShell);
+  const panels=roofBoards(roof);
+  const {solid,shoots}=buildVeg([roof],flat);
+  const pos=new Float32Array(solid.buf),bytes=new Uint8Array(solid.buf);
+  const tall=new Set(),roles=new Set([PLANT_PART.herb,PLANT_PART.panicle,PLANT_PART.thicket]);
+  for(let i=0;i<solid.count;i++){
+    if(!roles.has(bytes[i*28+20]))continue;
+    const p=groundXY(pos.subarray(i*7,i*7+2)),panel=panels.at(p);
+    assert.equal(panel?.kind,"green");
+    const h=pos[i*7+2]-flat()-panel.zAt(p);
+    assert.ok(h>0 && h<2.18);
+    if(h>.7)tall.add(panel.top);
+  }
+  assert.ok(tall.has(.83) && tall.has(1.75) && tall.has(3.14));
+  assert.ok(![...tall].some(top=>top>7.58));
+  const data=new Float32Array(shoots.buf);
+  let last=-1,root;
+  visitShrubTips(shoots,(p,z,i)=>{
+    if(last!==i){
+      root=panels.at(groundXY(data.subarray(i*12,i*12+2)));
+      assert.equal(root?.kind,"green");
+      last=i;
+    }
+    assert.ok(panels.at(p)===root,"shoot above timber or another planting cell");
+    assert.ok(z>flat()+root.zAt(p) && z<flat()+root.zAt(p)+1.79);
   });
 });
 

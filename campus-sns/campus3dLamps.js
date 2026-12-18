@@ -6,6 +6,7 @@
 import { WIDTH_M, walkSegments } from "./campusBasemap.js";
 import { pointInRing, toLngLat, toXY } from "./campus3dFeatures.js";
 import { GlowMesh, Mesh, worldOf } from "./campus3dMesh.js";
+import { pendantCentre } from "./campus3dHonkanPorchPlan.js";
 
 // 道の種類ごと：間隔 gap、灯具の高さ h、腕の長さ arm（道の上へ張り出す）、光の輪の半径 r、左右に互い違い both、
 // 光の輪の濃さ alpha と色 rgb、灯具のにじみの半径 glow（m）
@@ -215,6 +216,58 @@ export function streetLamps(data, features = [], R, { walk = walkSegments() } = 
   return lamps;
 }
 
+// 手で置いた灯具にだけ夜間の光を付ける。支柱・笠・壁は既存の立体をそのまま使う。
+// [ID のパターン, 発光部の上端からの差, 地面での半径, 広がり, 強さ, 光色]。配光は演出値。
+const WHITE = [255, 227, 186], WARM = [255, 205, 138], COOL = [243, 245, 255];
+const FIXTURES = [
+  [/^s4-court-disc$/, -.218, 6.24, 1.21, .46, WHITE],
+  [/^s4-court-disc-s$/, -.221, 5.72, 1.18, .46, WHITE],
+  [/^oky-light-lib-disc-/, .224, 6.3, 1.18, .47, WHITE],
+  [/^deck-disc-lamp-/, .27, 7.1, 1.32, .5, WHITE],
+  [/^deck-row-lamp-/, -.105, 6.3, 1.12, .45, WHITE],
+  [/^deck-lane-lamp-/, -.126, 7.5, 1.26, .45, WHITE],
+  [/^deck-bank-light-/, -.133, 6.37, 1.19, .45, WHITE],
+  [/^(?:rd-h-path-light-|deck-wing-light$)/, -.1, 2.5, .54, .3, WARM],
+  [/^elsi-lamp-/, .05, 6.25, 1.2, .46, COOL],
+  [/^i8-street-lamp$/, 0, 8.34, 1.34, .58, COOL],
+  [/^i8-porch-light-/, -.047, 3.43, .45, .31, WHITE],
+  [/^w9-north-gallery-lamp$/, -.08, 7, 1.55, .46, WHITE],
+  [/^w1-porch-lamp-/, -.24, 4, .92, .36, WARM],
+  [/^hon-v-plamp-/, -.34, 5.5, 1.2, .28, WARM],
+  [/^hon-n-lamp$/, -.17, 3.75, .93, .38, WHITE],
+  [/^film-deck-light-/, -.11, 2.7, .55, .28, WHITE],
+  [/^walkfilm-shop-door-light-/, -.14, 2.7, .65, .32, COOL],
+  [/^(?:s8-lane-(?:lamp|service-light)|s7-lane-west-light)$/, -.119, 5.35, .97, .46, WHITE],
+  [/^stn(?:1f)?-koban-lamp/, -.21, 1.7, .95, .13, [255, 58, 32]],
+  [/^stn-plaza-light-/, -.34, 7.16, 1.46, .47, WHITE],
+];
+
+export function campusFixtures(features) {
+  const lamps = [];
+  for (const f of features) {
+    if(f.nomiLights||f.hillLamps)for(const {foot,heads,h=4.064} of f.nomiLights||f.hillLamps){
+      const [x,y]=toXY(foot);
+      for(const p of heads){
+        const [hx,hy]=toXY(p);
+        lamps.push({ fixed:true, ref:foot, x,y,hx,hy,dir:[1,0],h,
+          r:5.23,glow:.861,alpha:.336,rgb:WARM,fade:1 });
+      }
+    }
+    if (f.type !== "building" || !f.coords?.length || !Number.isFinite(f.height)) continue;
+    const profile = FIXTURES.find(([pattern]) => pattern.test(f.id));
+    if (!profile) continue;
+    const [, offset, r, glow, alpha, rgb] = profile;
+    const pts = f.coords.map(toXY);
+    const x = pts.reduce((n,p) => n+p[0],0) / pts.length;
+    const y = pts.reduce((n,p) => n+p[1],0) / pts.length;
+    const [hx,hy]=f.laneHead?toXY(f.laneHead):[x,y];
+    lamps.push({ fixed: true, ref: f.groundRef, x, y, hx, hy, dir: [1, 0],
+      h: f.honkanPendant ? pendantCentre : f.height + (f.libraryDisc ? -.067 : f.streetFixture==="deckSaucer" ? -.08 : offset),
+      pendant:f.honkanPendant, r, glow, alpha, rgb, fade: 1 });
+  }
+  return lamps;
+}
+
 // 街灯の柱の範囲 [西, 南, 東, 北]（標高を読んでおく）
 export function lampBounds(lamps) {
   if (!lamps.length) return null;
@@ -242,9 +295,22 @@ export function lampMesh(lamps, groundAt) {
   const solid = new Mesh();
   const glow = new GlowMesh();
   for (const l of lamps) {
-    const z0 = groundAt(toLngLat([l.x, l.y]));
+    const z0 = groundAt(l.ref || toLngLat([l.x, l.y]));
     if (!Number.isFinite(z0)) continue;
     const top = z0 + l.h;
+    if (l.fixed) {
+      const pos = [...worldOf([l.hx, l.hy]), top];
+      // The opal globe is already luminous. A second bright sprite
+      // washes out its bronze cross and pools across the adjacent lamps.
+      if(l.pendant){
+        glow.sprite(pos,.915,l.rgb.map(c=>c/2048),2.22,.29);
+        continue;
+      }
+      // A narrow luminous core inside the existing lens, with a fainter halo.
+      glow.sprite(pos, Math.min(.48, l.glow * .43), l.rgb.map(c => c / 225), 1.65, .29);
+      glow.sprite(pos, l.glow * 1.55, l.rgb.map(c => c / 640), 2.75, .3);
+      continue;
+    }
     box(solid, [l.x, l.y], l.dir, POLE / 2, POLE / 2, z0 - 0.3, top, POLE_COL);
     let lampZ;
     if (l.arm > 0.2) {

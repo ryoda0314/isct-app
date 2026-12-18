@@ -164,8 +164,11 @@ test("the second-floor aisles and both washroom routes are passable in either di
   const groundAt = () => 33.9, zf = groundAt() + site.find(f => f.id === "taki-int-2f").z;
   const world = walkWorld({ data: { buildings: [], water: [] }, features: view, groundAt });
   const routes = [
-    [[5.90,-19.51], [5.90,-15.26], [6.30,-15.26]],
-    [[18.08,-8.22], [17.87,-8.40], [1.75,-8.40]],
+    // The middle slab and its swivel chair now reach x=5.9. Follow
+    // the same aisle just west of them before returning to the shelf.
+    [[5.43,-19.51], [5.43,-17.48], [5.90,-17.17], [5.90,-15.26], [6.30,-15.26]],
+    // Pass between the gallery pairs and the long row of window seats.
+    [[18.08,-8.22], [15.80,-8.11], [10.96,-8.17], [6.74,-8.32], [1.75,-8.40]],
     [[18.08,-15.8], [18.08,-8.22], [21.29,-8.22], [21.29,-9.80], [21.80,-9.80], [21.80,-10.41]],
     [[18.08,-15.8], [18.08,-12.24], [19.97,-12.24], [19.97,-13.49], [21.88,-13.49], [21.88,-12.49]],
     ...[-8.31,-6.85,-5.87].map(y => [[21.8,-10.41], [21.8,-9.88], [23.4,-9.88], [23.4,y], [24.71,y]]),

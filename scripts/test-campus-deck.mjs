@@ -28,7 +28,7 @@ test("the raised lip carries the same plank course as the terrain", () => {
   assert.ok(Math.abs(origin[1] - uv(toLngLat([0, 1.44]))[1] - 1) < .01);
 });
 
-test("a tree well masks the boards and photo-textured boards emit no duplicate seams", () => {
+test("a tree well masks the boards and procedural boards emit no duplicate seams", () => {
   const ring = rect(2, 5);
   const seat = normalizeFeature({ id: "seat", type: "wall", coords: [...ring, ring[0]],
     kind: "bench", style: "treeSeat", height: .42, thickness: .32 });
@@ -65,6 +65,13 @@ test("the main deck stays level to its edges and meets the actual ramps and trea
     assert.ok(Math.abs(hitZ(p) - elev) < 0.015, `boards at ${s}, ${o}`);
   }
   assert.equal(hitZ(xy(98.15, -7.7)), null); // tree well
+  for (const s of [5.4,24,68,79,104,115.8]) {
+    approxPlank(s,0);
+    approxPlank(s,3.32);
+  }
+  function approxPlank(s,o) {
+    assert.ok(Math.abs(hitZ(xy(s,o)) - (elev+.006)) < .002, `plank course at ${s}, ${o}`);
+  }
   assert.equal(hitZ(xy(119, 11.3)), null); // road outside the fascia
   assert.equal(hitZ(xy(122, 0)), null); // concrete landing beyond the boards
 

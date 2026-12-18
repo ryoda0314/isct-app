@@ -129,7 +129,7 @@ function castArch(m, axes, P, f, p, palette) {
   // 列の両端では垂れ壁の小口も見える。連続するアーチの継ぎ目は開いたままつなぐ。
   for (const [point,sign] of [[profile[0],-1],[profile.at(-1),1]]) {
     const [s,z]=point;
-    if (z !== bottom || Math.min(Math.abs(s),Math.abs(axes.length-s))>.04) continue;
+    if (z !== bottom || (!p.courtEnd && Math.min(Math.abs(s),Math.abs(axes.length-s))>.04)) continue;
     const normal=[sign*axes.along[0],sign*axes.along[1],0];
     m.quad([P(s,inner-.012,z),P(s,outer+.016,z),P(s,outer+.016,f.base),P(s,inner-.012,f.base)],normal,palette.cement);
   }
@@ -237,5 +237,7 @@ export function addLectureArcade(m, f, g0, look, random) {
     for(const off of [-.30,0,.30]) stud(s+off,.30);
     start=s+.15;
   }
-  tiles(start,length-.60,lane);
+  // At entrance 8 the guiding strip turns east towards the circular
+  // steps, 4.27 m short of the end of the western slab.
+  tiles(start,length-(f.courtBend?4.27:.60),lane);
 }

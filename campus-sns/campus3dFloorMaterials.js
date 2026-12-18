@@ -1,6 +1,9 @@
 // 床の模様は床面の UV で繰り返す。各素材は同じ大きさの独立した画像なので、縮小しても隣の素材の色がにじまない。
 import { HERRING_K, herringboneBricks, pointInRing, toLngLat, toXY } from "./campus3dFeatures.js";
 import { ceilingMount, ceilingProfile } from "./campus3dCeiling.js";
+import { concourseLightPixels, concoursePixels } from "./campus3dConcourse.js";
+import { floorGrain } from "./campus3dTakiFinishes.js";
+import { shopLamp, shopContacts, paintShopLights, shopFinish } from "./campus3dTokyuIllumination.js";
 
 const finishes = {
   takiConcrete: ["concrete", "concrete", 1.5],
@@ -23,6 +26,7 @@ const finishes = {
   darkgravel: ["darkgravel"],
   rubber: ["rubber"],
   studdedRubber: ["studdedRubber"],
+  libraryCarpet: ["carpet","carpet",.5],
   deckwood: ["deckwood"],
   terraceBoards: ["deckwood"],
   terraceGrooves: ["deckwood"],
@@ -44,9 +48,9 @@ export function floorUV(finish, grid) {
   if (finish === "terraceBoards" || finish === "terraceGrooves") {
     width = finish === "terraceBoards" ? 3.6 : 1.6;
     height = 8 * (grid?.[1] ?? (finish === "terraceBoards" ? 0.14 : 0.08));
-  } else if (finish === "marketPlanks") {
+  } else if (finish === "marketPlanks" || finish === "paleoak") {
     width = 3.6;
-    height = 1.44;
+    height = finish === "paleoak" && grid?.[1] > 0 ? 8 * grid[1] : 1.44;
   } else if (finish === "marketVinyl") {
     width = height = 2.4;
   } else if (finish === "marketTile" || finish === "stationHallTile" || finish === "stationPlatformTile") {
@@ -72,6 +76,10 @@ export function floorUV(finish, grid) {
   }
   const rad = deg * Math.PI / 180;
   const cos = Math.cos(rad), sin = Math.sin(rad);
+  if (finish==="cvs" && grid?.length===4) {
+    const [, ,s,t]=grid;
+    return ([x,y])=>[(x*cos+y*sin-s)/width,(y*cos-x*sin-t)/height];
+  }
   return ([x, y]) => [(x * cos + y * sin) / width, (y * cos - x * sin) / height];
 }
 
@@ -170,10 +178,39 @@ function drawRubber(ctx, base, studded) {
   ctx.putImageData(pixels, 0, 0);
 }
 
+// Low loop pile at the B2 refresh counters, four quarter-turned tiles.
+// Build the fibre colours once, leaving the direction changes visible
+// at large distances through the ordinary mip chain.
+function carpetTiles(gl) {
+  const n=256,texture=new Uint8Array(n*n*4);
+  let seed=1976;
+  const grain=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>8)/16777216-.5;
+  const warp=Array.from({length:n},()=>grain()*11);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const k=4*(x+y*n),turn=(x^y)&128,u=turn?x:y,v=turn?y:x;
+    const stitch=((u+(v>>2))&1) ? 4:-5;
+    const t=warp[u]+stitch+grain()*41+(turn?0:-6)-((v%128===0||u%128===0)?10:0);
+    texture.set([141+t,136+t,123+t,255],k);
+  }
+  return uploadFloorTexture(gl,n,texture);
+}
+
 export function createFloorTexture(gl, name, palette) {
+  if(name==="libraryCarpet")return carpetTiles(gl);
+  if (name==="takiConcrete" || name==="takiRoofDeck" || name==="paleoak") {
+    const {size,data}=floorGrain(name);
+    return uploadFloorTexture(gl,size,data);
+  }
+  if(["stationHallTile","stationHallCeiling","stationPlatformTile","stationPlatformCeiling"].includes(name)) {
+    const {size,data}=concoursePixels(name.endsWith("Ceiling"),name.startsWith("stationPlatform"));
+    return uploadFloorTexture(gl,size,data);
+  }
   // The board and tile geometry supplies the joint depth and the colour of each piece.
-  if (name === "marketPlanks" || name === "marketVinyl" || name === "marketTile" || name === "stationHallTile" || name === "stationPlatformTile")
-    return uploadFloorTexture(gl, 1, new Uint8Array(name === "marketPlanks" ? [210,190,160,255] : [198,196,188,255]));
+  if (name === "marketPlanks" || name === "marketVinyl") {
+    const { size, data } = shopFinish(name === "marketPlanks");
+    return uploadFloorTexture(gl, size, data);
+  }
+  if (name === "marketTile") return uploadFloorTexture(gl, 1, new Uint8Array([198,196,188,255]));
   const canvas = document.createElement("canvas");
   const size = deck(name) || name === "pine" || name === "studdedRubber" || name === "cvs" ? 512 : SIZE;
   canvas.width = canvas.height = size;
@@ -265,7 +302,9 @@ export async function signPrintPixels(src) {
 
 // 実際の照明の平面配置を映り込みに使う。床ごとに、描画座標での矩形と発光面を保持する。
 export function ceilingLightPlan(floor, z, project) {
-  const lamps = (floor.items || []).filter(it => ["glow", "light", "dlight"].includes(it.kind) && it.z0 > 2);
+  const market = floor.id === "ts-sales-1f";
+  const lamps = (floor.items || []).filter(it => it.z0 > 2 &&
+    (["glow", "light", "dlight"].includes(it.kind) || (market && shopLamp(it))));
   if (!lamps.length) return null;
   const outline = floor.coords.map(project);
   const x = Math.min(...outline.map(p => p[0])), y = Math.min(...outline.map(p => p[1]));
@@ -307,11 +346,21 @@ export function ceilingLightPlan(floor, z, project) {
     } else add(ring,heights.reduce((a,b) => a+b,0)/heights.length);
   }
   return { x:x-(span-w)/2, y:y-(span-h)/2, span, z, ceiling, bands, outline, regions,
+    store:!!floor.ceiling.storeLights,
+    ...(market ? {market: shopContacts(floor.items, project)} : null),
+    reading:/^lib-int-(2f|3f|b1|b2)$/.test(floor.id),
+    stacks:floor.id==="lib-int-b1"||floor.id==="lib-int-b2",
     heights:sums.map((sum,i) => bands[i].length ? sum/bands[i].length : 0) };
 }
 
 export function insideLightPlan(plan, eye) {
   const [x,y,z] = eye, h = z-plan.z;
+  // Keep specular reflections stable across the opening to the square.
+  if (plan.hall) {
+    const d=6*plan.unit;
+    if(plan.limits && (x<plan.limits[0]-d || y<plan.limits[1]-d || x>plan.limits[2]+d || y>plan.limits[3]+d))return false;
+    return h>.05 && h<plan.ceiling+.42 && x>plan.x-d && x<plan.x+plan.span+d && y>plan.y-d && y<plan.y+plan.span+d;
+  }
   if (h <= .1 || h >= plan.ceiling || x < plan.x || x > plan.x+plan.span || y < plan.y || y > plan.y+plan.span) return false;
   if (!plan.regions.length) return pointInRing(x,y,plan.outline);
   return plan.regions.some(r => h < r.height+(x-r.a[0])*r.gradient[0]+(y-r.a[1])*r.gradient[1]
@@ -319,16 +368,28 @@ export function insideLightPlan(plan, eye) {
 }
 
 export function ceilingLightPixels(plan) {
-  const size = 512, canvas = document.createElement("canvas");
+  const size = plan.platform || plan.stacks || plan.store || plan.market ? 1024 : 512, canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d"), scale = size/plan.span;
   ctx.fillStyle = "#000";
   ctx.fillRect(0,0,size,size);
-  ctx.filter = "blur(1.5px)";
-  ctx.lineWidth = 1.8;
+  if(plan.hall)return concourseLightPixels(ctx,plan,size);
+  if(plan.market)return paintShopLights(ctx,plan,size);
+  ctx.filter = plan.reading ? "blur(2.65px)" : "blur(1.5px)";
+  ctx.lineWidth = plan.reading ? 2.17 : 1.8;
+  if(plan.store){
+    ctx.filter="blur(.84px)";
+    ctx.lineWidth=.73;
+  }
   ctx.globalCompositeOperation = "lighter";
   plan.bands.forEach((band,i) => {
     if (!band.length) return;
+    // Separate the two recessed lamps within each pair while keeping
+    // the high indirect strips soft in the adjoining ribbed ceiling.
+    if(plan.stacks){
+      ctx.filter=i===0?"blur(1.32px)":"blur(3.46px)";
+      ctx.lineWidth=i===0?1.19:2.01;
+    }
     ctx.beginPath();
     for (const ring of band) {
       ring.forEach(([x,y],j) => {

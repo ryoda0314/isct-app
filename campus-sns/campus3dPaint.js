@@ -12,11 +12,16 @@ import { roadInsetFootprint } from "./campus3dRoadInsets.js";
 
 // 路面の種類（塗る色は明るい地図・暗い地図それぞれ）
 export const SURFACE_KINDS = {
+  grove: {label:"木立の下草",light:"#79925c",dark:"#202d22"},
+  yard: {label:"構内の舗装",light:"#b4b2a9",dark:"#404349"},
+  pond: {label:"池の水面",light:"#254d40",dark:"#132b2a"},
+  court: {label:"テニスコート",light:"#597c95",dark:"#243a51"},
+  courtApron: {label:"コートの周囲",light:"#71947d",dark:"#224337"},
   // 地図の公園の緑と同じ色（まわりの芝生と境目なくつながる）。いちばん下に描くので、上に飛び石・道を重ねられる。
   // 芝生の下になった地図の通路の帯は隠れ、街灯も立てない（campus3dLamps.js）
   lawn: { label: "芝生", light: "#d3e8c5", dark: "#1c3024" },
   // 人工芝（グラウンド。2026-11-16、isct-45）：冬も枯れ色にしない（GROUND_OF は ground）。いちばん下の芝生のすぐ上に描き、土・線・トラックを上に重ねる
-  turf: { label: "人工芝", light: "#8fbf78", dark: "#25402a" },
+  turf: { label: "人工芝", light: "#6b926d", dark: "#25402a" },
   road: { label: "車道", light: "#808184", dark: "#383b3e" },
   darkAsphalt: { label: "黒いアスファルト", light: "#36383b", dark: "#202123" },
   walk: { label: "歩道", light: "#e6e8e3", dark: "#4a5058" },
@@ -38,7 +43,7 @@ export const SURFACE_KINDS = {
   // 植え込みの低木：地面は濃い緑、上にこんもりした低木の塊を並べる（campus3dMesh.js の addShrubs）
   shrubs: { label: "植え込み（こんもりした低木）", light: "#5f7a40", dark: "#1b2616" },
 };
-export const SURFACE_ORDER = ["lawn", "turf", "road", "zebra", "red", "plaza", "brick", "darkbrick", "redbrick", "tile", "blue", "deck", "wood", "walk", "gravel", "stones", "green", "shrubs", "soil", "slab"];
+export const SURFACE_ORDER = ["yard", "lawn", "grove", "turf", "courtApron", "court", "pond", "road", "zebra", "red", "plaza", "brick", "darkbrick", "redbrick", "tile", "blue", "deck", "wood", "walk", "gravel", "stones", "green", "shrubs", "soil", "slab"];
 // 白線の種類：幅（m）・色・破線
 export const MARKING_KINDS = {
   solid: { label: "白線", width: 0.15, color: "white" },
@@ -68,6 +73,7 @@ const PAINT = { white: { light: "#ffffff", dark: "#d9dde2" }, yellow: { light: "
 const TACTILE_FINISH = {
   stone: { base: { light: "#817b65", dark: "#454337" }, relief: { light: "#a09a80", dark: "#585642" } },
   ochre: { base: { light: "#cfb05d", dark: "#837238" }, relief: { light: "#e3ca85", dark: "#ab9756" } },
+  deckYellow: { base: { light: "#edc85c", dark: "#887544" }, relief: { light: "#ffe294", dark: "#bba569" } },
   sand: { base: { light: "#c3bba4", dark: "#656257" }, relief: { light: "#d7d0b9", dark: "#858171" } },
 };
 const FADED_PAINT = { yellow: { light: "#cbbb90", dark: "#87784f" }, white: { light: "#d5d5cf", dark: "#979996" } };
@@ -102,7 +108,10 @@ const INSET_COLORS = {
   grate: { light: "#45474a", dark: "#25282a" }, ironCover: { light: "#595853", dark: "#303032" },
   resurfacing: { light: "#505054", dark: "#292a2d" }, borderCourse: { light: "#686866", dark: "#343537" },
 };
-export const surfaceColor = f => INSET_COLORS[f.roadInset] ||
+export const surfaceColor = f => f.nomiTint || f.storePaving || (f.westLawn && {light:"#adc976",dark:"#303527"}) ||
+  (f.paving==="gateAshlar" && f.id==="ent-plaza" && {light:"#d9d7d2",dark:"#525252",ground:"paleStone"}) ||
+  (f.wornLane && {light:"#b1afab",dark:"#414343"}) ||
+  (f.laneStrip && {light:"#c8c1ad",dark:"#45423c"}) || INSET_COLORS[f.roadInset] ||
   (f.paving === "lightDeck" && f.kind === "slab" ? { light: "#d6cebc", dark: "#615d51" } :
     f.paving === "clayHerring" && f.kind === "redbrick" ? { light: "#98796a", dark: "#47362e" } :
     PAVING_COLORS[f.paving] || SURFACE_KINDS[f.kind] || SURFACE_KINDS.road);
@@ -242,6 +251,56 @@ export function lineBars(pts, w, dash) {
 
 // 路面の文字の字の形：幅 1・高さ 1 の升の中の折れ線の組み（x は右、y は上）
 const ROAD_GLYPHS = {
+  // IMG_1375, 346.933–361.300 s. Hand-drawn centre lines in the
+  // same local axes as the other asphalt strokes. At W9 these are
+  // stretched along the road, about 1.60 m tall and 0.94 m across.
+  "自": [
+    [[.31,.796],[.51,.995]],[[.15,.018],[.15,.807],[.857,.807],[.857,.018]],
+    [[.15,.565],[.857,.565]],[[.15,.322],[.857,.322]],[[.15,.078],[.857,.078]]
+  ],
+  "転": [
+    [[.037,.828],[.458,.828]],[[.253,.97],[.253,.018]],
+    [[.085,.669],[.418,.669],[.418,.347],[.085,.347],[.085,.669]],
+    [[.085,.508],[.418,.508]],[[.023,.19],[.474,.19]],
+    [[.539,.848],[.914,.848]],[[.494,.568],[.976,.568]],
+    [[.717,.568],[.527,.095],[.935,.181]],[[.813,.354],[.97,.044]]
+  ],
+  "車": [
+    [[.029,.857],[.965,.857]],[[.497,.995],[.497,.009]],
+    [[.163,.702],[.835,.702],[.835,.354],[.163,.354],[.163,.702]],
+    [[.163,.526],[.835,.526]],[[.018,.181],[.985,.181]]
+  ],
+  "両": [
+    [[.04,.934],[.957,.934]],[[.497,.91],[.497,.297]],
+    [[.108,.047],[.108,.713],[.91,.713],[.91,.065],[.777,.065]],
+    [[.279,.545],[.279,.295],[.714,.295],[.714,.545]]
+  ],
+  "通": [
+    [[.052,.942],[.205,.804]],[[.032,.575],[.18,.575],[.18,.199]],
+    [[.026,.058],[.18,.201],[.335,.098],[.493,.067],[.966,.067]],
+    [[.311,.955],[.904,.955],[.655,.773]],[[.459,.859],[.649,.74]],
+    [[.343,.196],[.343,.723],[.915,.723],[.915,.173],[.798,.173]],
+    [[.62,.707],[.62,.192]],[[.359,.54],[.906,.54]],[[.355,.365],[.901,.365]]
+  ],
+  "禁": [
+    [[.052,.828],[.433,.828]],[[.247,.992],[.247,.548]],
+    [[.237,.814],[.037,.575]],[[.262,.801],[.434,.65]],
+    [[.552,.828],[.929,.828]],[[.733,.992],[.733,.548]],
+    [[.728,.817],[.516,.586]],[[.747,.817],[.973,.588]],
+    [[.205,.461],[.826,.461]],[[.051,.319],[.947,.319]],
+    [[.509,.31],[.509,.046],[.376,.046]],[[.295,.205],[.094,.062]],[[.728,.215],[.929,.063]]
+  ],
+  "徐": [
+    [[.268,.972],[.161,.849],[.025,.747]],[[.282,.708],[.153,.553],[.028,.437]],
+    [[.176,.555],[.176,.024]],[[.308,.637],[.494,.783],[.655,.952],[.809,.791],[.99,.67]],
+    [[.443,.623],[.853,.623]],[[.336,.437],[.955,.437]],
+    [[.646,.617],[.646,.073],[.514,.075]],[[.482,.314],[.315,.103]],[[.79,.319],[.945,.104]]
+  ],
+  "行": [
+    [[.343,.97],[.219,.85],[.035,.74]],[[.367,.723],[.196,.556],[.018,.429]],
+    [[.217,.572],[.217,.018]],[[.476,.864],[.943,.864]],[[.401,.566],[.981,.566]],
+    [[.808,.566],[.808,.083],[.574,.083]]
+  ],
   "止": [[[0.47, 1], [0.47, 0.05]], [[0.47, 0.55], [0.88, 0.55]], [[0.2, 0.62], [0.2, 0.05]], [[0.04, 0.05], [0.96, 0.05]]],
   "ま": [[[0.14, 0.82], [0.86, 0.82]], [[0.14, 0.57], [0.86, 0.57]], [[0.5, 1], [0.5, 0.2], [0.34, 0.06], [0.16, 0.16], [0.3, 0.3], [0.6, 0.26], [0.88, 0.06]]],
   "れ": [[[0.26, 1], [0.26, 0]], [[0.06, 0.72], [0.42, 0.78], [0.08, 0.24]], [[0.26, 0.52], [0.56, 0.8], [0.7, 0.74], [0.7, 0.2], [0.8, 0.06], [0.96, 0.2]]],
@@ -558,7 +617,7 @@ export function crosswalkAcross(features, ll) {
 export function paintFeatures(features, dark = false, pc = null) {
   const tone0 = (k) => (typeof dark?.tone === "function" ? dark.tone(k.light, k.dark) : dark ? k.dark : k.light);
   // 見え方に地面の色（ground：濡れ・雪・芝生の季節。campus3dSky の lookFor）があれば、路面・白線はそれで
-  const GROUND_OF = { lawn: "lawn", green: "lawn", shrubs: "lawn", turf: "ground", soil: "ground", gravel: "ground", stones: "ground", paint: "paint" };
+  const GROUND_OF = { grove:"ground", courtApron:"ground",court:"ground",pond:"ground",lawn: "lawn", green: "lawn", shrubs: "lawn", turf: "ground", soil: "ground", gravel: "ground", stones: "ground", paint: "paint" };
   const tone = (k, kind) => (typeof dark?.ground === "function" && kind ? dark.ground(k, GROUND_OF[kind] || "road") : tone0(k));
   const layers = Object.fromEntries(SURFACE_ORDER.map((k) => [k, []]));
   const surveyedLawns = [];
@@ -577,17 +636,25 @@ export function paintFeatures(features, dark = false, pc = null) {
       const bed = treeBedRing(f.coords.slice(0, -1).map(toXY), f.thickness);
       layers.soil.push(poly(bed, { id: f.id, color: tone({ light: "#62583e", dark: "#29271d" }, "soil"), paving: "rootBed" }));
     }
-    if (f.type !== "surface") continue;
+    if (f.type !== "surface" || f.terrainOnly) continue;
     if (f.roadInset === "paverHatch") continue; // The steel frame retains the pavement inside it.
     const pts = roadInsetFootprint(f.coords.map(toXY), f.roadInset);
     if (pts.length < 3) continue;
-    const k = surfaceColor(f);
-    const paving = f.paving || ({ road: "asphalt", darkAsphalt: "asphalt", zebra: "asphalt", brick: "running", darkbrick: "running" })[f.kind];
-    const material = paving ? { paving, pavingBearing: f.pavingBearing } : {};
+    const gardenPath=f.kind==="gravel" && f.id?.startsWith("oky-land-");
+    const k = gardenPath ? {light:"#a59884",dark:"#433e38"} : surfaceColor(f);
+    const forecourt = f.id==="lib-promenade" ? "paleCourse" : f.id==="lib-plaza" ? "plazaField" : null;
+    const paving = f.wornLane ? "asphalt" : f.paving || forecourt || (gardenPath ? "gardenPath" :
+      ({ road: "asphalt", darkAsphalt: "asphalt", zebra: "asphalt", brick: "running", darkbrick: "running",
+        tile: "stoneCourse", gravel: "aggregate", redbrick:"clayHerring", walk:"apronConcrete", yard:"asphalt",
+        green:"groundcover", shrubs:"groundcover", soil:"rootBed", lawn:"grass",
+        grove:"forestFloor",turf:"artificialGrass",court:"courtSand",courtApron:"courtSand" })[f.kind]);
+    const material = paving ? { paving, pavingBearing: f.pavingBearing ?? (forecourt ? 97.6 : undefined) } : {};
     const texturedBoards = f.boards && isDeckPlank(paving);
     if (texturedBoards) [material.pavingBoardWidth, material.pavingBearing] = f.boards;
     if (f.pavingHoles?.length) material.pavingHoles = f.pavingHoles;
-    const props = { id: f.id, kind: f.kind, color: tone(k, paving === "groundcover" ? "soil" : f.kind), ...material };
+    if (f.westLawn) material.westLawn=f.westLawn;
+    const color=k.ground && typeof dark?.ground==="function" ? dark.ground(k,k.ground) : tone(k,paving==="groundcover" ? "soil" : f.kind);
+    const props = { id: f.id, kind: f.kind, color, ...material };
     if (f.stepping) {
       const stones = steppingStoneRings(pts, f.stepping);
       if (stones.length) layers.slab.push(multi(stones.map(closed), props));
@@ -596,6 +663,19 @@ export function paintFeatures(features, dark = false, pc = null) {
       surveyedLawns.push(poly(pts, props));
     } else {
       (layers[f.kind] || layers.road).push(poly(pts, props));
+    }
+    // Faint strips of alternating pile orientation on the main sports
+    // ground. Clip to the existing turf; the linework is a separate layer.
+    if(f.id==="gr-turf" && pc){
+      const [o,p]=pts, length=Math.hypot(o[0]-p[0],o[1]-p[1])||1;
+      const u=(p[0]-o[0])/length,v=(p[1]-o[1])/length;
+      const P=(x,y)=>[o[0]+x*u+y*v,o[1]+x*v-y*u];
+      const bands=Array.from({length:16},(_,i)=>{
+        const a=4.55+i*9.1,b=a+4.55;
+        return closed([P(-40,a),P(210,a),P(210,b),P(-40,b)]);
+      });
+      const stripes=clip(pc,"intersection",[closed(pts)],bands);
+      if(stripes.length) layers.turf.push(multi(stripes,{...props,id:"gr-pile",color:tone({light:"#658965",dark:"#233c28"},"turf")}));
     }
     if (f.boards && !texturedBoards) {
       const seam = tone({ light: darkHex(k.light, SEAM_DARK), dark: darkHex(k.dark, SEAM_DARK) });

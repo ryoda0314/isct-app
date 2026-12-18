@@ -39,7 +39,7 @@ export function collectInteract(features, groundAt) {
       const r = it.coords.map(toXY);
       if (it.kind === "drinks" || it.kind === "vending") machines.push({ kind: "vend", r, c: centroid(r), z0: zf + (it.z0 || 0), z1: zf + Math.max(it.z1 || 1.8, 1.2) });
       else if (it.kind === "tvm") machines.push({ kind: "tvm", r, c: centroid(r), z0: zf + (it.z0 || 0), z1: zf + Math.max(it.z1 || 1.6, 1.2) });
-      else if (it.kind === "gate" || it.kind === "flapgate") cabs.push({ r, ...frameOf(r), card: it.kind === "gate" ? "ic" : "student" });
+      else if (it.kind === "gate" || it.kind === "flapgate") cabs.push({ r, ...frameOf(r), bay:it.style==="portalReader"?it.bay:null, card: it.kind === "gate" ? "ic" : "student" });
     }
     // 向きのそろう隣の台とのあいだが通り道。駅の幅広改札は最大 1.45m。台ごとに両側のいちばん近い台
     const seen = new Set();
@@ -68,6 +68,7 @@ export function collectInteract(features, groundAt) {
           card: A.card === B.card ? A.card : "ic", floor: f.id, zf, m, u: A.u, n, half,
           a: [m[0] - n[0] * half, m[1] - n[1] * half], b: [m[0] + n[0] * half, m[1] + n[1] * half],
           cabs: [A.r, B.r],
+          ...(A.bay!=null && B.bay!=null ? {portal:Math.min(A.bay,B.bay)} : {}),
         });
       }
     });

@@ -1,0 +1,193 @@
+{
+  "slug": "science-tokyo-ookayama-openair",
+  "university": "東京科学大学",
+  "campus": "大岡山キャンパス",
+  "officialUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/",
+  "scope": "屋外の照合。桜並木と西芝生、正門から滝プラザ、西1号館と西9号館の段差、南2号館東側。ひょうたん池ほかは既存の経路の参照点。",
+  "map": [139.667938, 35.596982, 139.695289, 35.612316],
+  "terrain": [139.663519, 35.593377, 139.699708, 35.615921],
+  "surveyOrigin": [139.6835, 35.6048],
+  "terrainNote": "国土地理院の標高タイルを基に歩道、取付坂、階段の高さを補正。東京都の区部点群で路面、幹、段差、植え込みなどを補い、本人撮影の映像を優先。季節や遮蔽による欠測は field-notes.md に記録。",
+  "defaultAccess": "gate-main",
+  "streetStart": {
+    "id": "gate-main",
+    "yaw": 190.5
+  },
+  "shortcuts": {
+    "from": [
+      "gate-main",
+      "sakura",
+      "seven"
+    ],
+    "to": [
+      "w1",
+      "taki",
+      "s2"
+    ]
+  },
+  "credits": [
+    {
+      "label": "東京科学大学 アクセシビリティマップ 大岡山キャンパス",
+      "url": "https://www.ssc.titech.ac.jp/amap/home/ookayama/"
+    },
+    {
+      "label": "東京都 デジタルツイン実現プロジェクト 区部点群データを加工（CC BY 4.0）",
+      "url": "https://www.geospatial.jp/ckan/dataset/tokyopc-23ku-2024"
+    },
+    {
+      "label": "国土地理院の標高タイルを加工",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html"
+    },
+    {
+      "label": "© OpenStreetMap contributors（ODbL）",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ],
+  "navigationNote": "position は案内地図の代表点。entry はアプリ上で正門から向かったときの到着点（正門だけは桜並木からの到着点）。入口の選択や階段回避で道順が変わる。",
+  "places": [
+    {
+      "id": "gate-main",
+      "navId": "gate_main",
+      "name": "正門",
+      "path": [
+        "屋外",
+        "門"
+      ],
+      "position": [139.68505, 35.60688],
+      "entry": [139.68505, 35.60688],
+      "entryNode": "wp_mmaoabbl"
+    },
+    {
+      "id": "sakura",
+      "navId": "sakura",
+      "name": "桜並木と芝生",
+      "path": [
+        "屋外",
+        "並木と芝生"
+      ],
+      "position": [139.68407, 35.60568],
+      "entry": [139.68407, 35.60568],
+      "entryNode": "wp_mmaoeir3"
+    },
+    {
+      "id": "taki",
+      "navId": "taki",
+      "name": "Taki Plaza",
+      "path": [
+        "学内施設",
+        "東地区"
+      ],
+      "position": [139.6846, 35.6062],
+      "entry": [139.68484749, 35.60624804],
+      "entryNode": "ent_3"
+    },
+    {
+      "id": "lib",
+      "navId": "lib",
+      "name": "図書館",
+      "path": [
+        "学内施設",
+        "東地区"
+      ],
+      "position": [139.684, 35.60636],
+      "entry": [139.68405044, 35.60641298],
+      "entryNode": "ent_6"
+    },
+    {
+      "id": "main",
+      "navId": "main",
+      "name": "本館",
+      "path": [
+        "学内施設",
+        "東地区"
+      ],
+      "position": [139.68394, 35.60479],
+      "entry": [139.68394415, 35.60492708],
+      "entryNode": "ent_8"
+    },
+    {
+      "id": "70th",
+      "navId": "70th",
+      "name": "70周年記念講堂",
+      "path": [
+        "学内施設",
+        "西地区"
+      ],
+      "position": [139.68358, 35.60589],
+      "entry": [139.68379, 35.60593],
+      "entryNode": "ent_7"
+    },
+    {
+      "id": "w1",
+      "navId": "w1",
+      "name": "西1号館",
+      "path": [
+        "学内施設",
+        "西地区"
+      ],
+      "position": [139.68284, 35.60536],
+      "entry": [139.68301474, 35.60533997],
+      "entryNode": "ent_14"
+    },
+    {
+      "id": "w9",
+      "navId": "w9",
+      "name": "西9号館",
+      "path": [
+        "学内施設",
+        "西地区"
+      ],
+      "position": [139.68272, 35.60583],
+      "entry": [139.68319, 35.60573],
+      "entryNode": "ent_16"
+    },
+    {
+      "id": "s2",
+      "navId": "s2",
+      "name": "南2号館",
+      "path": [
+        "学内施設",
+        "南地区"
+      ],
+      "position": [139.68421, 35.60301],
+      "entry": [139.68435251, 35.60312772],
+      "entryNode": "ent_48"
+    },
+    {
+      "id": "s4",
+      "navId": "s4",
+      "name": "南4号館",
+      "path": [
+        "学内施設",
+        "南地区"
+      ],
+      "position": [139.68424, 35.60335],
+      "entry": [139.684188, 35.60339685],
+      "entryNode": "ent_47"
+    },
+    {
+      "id": "seven",
+      "navId": "seven",
+      "name": "セブン-イレブン（南4号館）",
+      "path": [
+        "学内施設",
+        "南地区"
+      ],
+      "position": [139.68426464484298, 35.603352356016224],
+      "entry": [139.68426464, 35.60335236],
+      "entryNode": "door_seven_e"
+    },
+    {
+      "id": "pond",
+      "navId": "pond",
+      "name": "ひょうたん池",
+      "path": [
+        "屋外",
+        "池"
+      ],
+      "position": [139.68136, 35.60686],
+      "entry": [139.68136, 35.60686],
+      "entryNode": "wp_mmbpbkvu"
+    }
+  ]
+}

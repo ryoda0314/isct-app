@@ -1,4 +1,5 @@
 import clip from "polygon-clipping";
+import { fanHeight } from "./campus3dLibraryVaultShape.js";
 import { pointInRing, toXY } from "./campus3dFeatures.js";
 
 const profiles = new WeakMap();
@@ -15,6 +16,9 @@ function ceilingSteps(patches, outer, inside, at, base) {
       const a=edge[i], b=edge[i+1], dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy);
       if (length < .002) continue;
       const u=[dx/length,dy/length], n=[u[1],-u[0]], stops=[0,length];
+      // Limit the chord error at a join between the sloping library
+      // soffit, the lightwell and the flat mezzanine.
+      if(patches.some(p=>p.curved))for(let n=1;n<length/.43;n++)stops.push(.43*n);
       for (const p of vertices) {
         const x=p[0]-a[0], y=p[1]-a[1], s=x*u[0]+y*u[1];
         if (s>0 && s<length && Math.abs(x*n[0]+y*n[1])<.0001) stops.push(s);
@@ -53,6 +57,11 @@ export function ceilingProfile(f) {
   const holes = [...(f.holes || []).filter(h => h.ceil !== false), ...(c.holes || [])].map(h => h.coords.map(toXY));
   const solid = holes.length ? clip.difference([ring], ...holes.map(h => [h])) : [[ring]];
   const sections = c.sections.map(s => {
+    if(f.readingHall && s.vault) {
+      const rise=s.finish==="frosted"?.34:0;
+      return {ring:s.coords.map(toXY),finish:s.finish,curved:true,
+        at:p=>fanHeight(p)+rise,normal:[0,.28,-.96]};
+    }
     const [a,b] = (s.slope || []).map(toXY);
     const dx = b ? b[0]-a[0] : 0, dy = b ? b[1]-a[1] : 0;
     const span2 = dx*dx+dy*dy;

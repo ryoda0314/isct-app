@@ -1,102 +1,61 @@
-import { useState, useMemo, useCallback } from 'react';
-import { SPOTS, SPOT_CATS, WAYPOINTS, ENTRANCES, EDGES } from './useLocationSharing.js';
+import { useState, useMemo, useCallback } from "react";
+import { ENTRANCES } from "./useLocationSharing.js";
+import { toXY } from "../campusCoordinates.js";
+import { footpaths, haversine, pointAt } from "../campusFootpaths.js";
+export { NAV_SPOTS } from "../campusFootpaths.js";
+export { SPOT_CATS } from "./useLocationSharing.js";
 
-// Haversine distance in meters
-function haversine(a, b) {
-  const R = 6371000;
-  const toRad = x => x * Math.PI / 180;
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const sinLat = Math.sin(dLat / 2);
-  const sinLng = Math.sin(dLng / 2);
-  const h = sinLat * sinLat + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
-  return R * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+let sharedGraph;
+export const navGraph = () => sharedGraph ??= footpaths();
+
+// A named place can have several doors. Start and finish at the best pair
+// of reachable doors, without treating a building centroid as a shortcut.
+export function entranceNodes(graph, spotId) {
+  const doors = graph.doors?.[spotId] ?? (graph.doors ? [] :
+    ENTRANCES.flatMap((ent, i) => ent.spot === spotId ? ["ent_" + i] : []));
+  const live = doors.filter(id => graph.adj[id]?.length);
+  return live.length || !graph.adj[spotId]?.length ? live : [spotId];
 }
 
-function buildGraph() {
-  const nodes = {};
-
-  SPOTS.forEach(s => {
-    if (!s.id || s.lat == null) return;
-    nodes[s.id] = { lat: s.lat, lng: s.lng };
-  });
-  WAYPOINTS.forEach(w => {
-    nodes[w.id] = { lat: w.lat, lng: w.lng };
-  });
-  ENTRANCES.forEach((ent, idx) => {
-    nodes[`ent_${idx}`] = { lat: ent.lat, lng: ent.lng };
-  });
-
-  const adj = {};
-  const ensure = id => { if (!adj[id]) adj[id] = []; };
-
-  EDGES.forEach(edge => {
-    const [a, b] = edge;
-    const isStairs = edge[2] === "stairs";
-    const na = nodes[a], nb = nodes[b];
-    if (!na || !nb) return;
-
-    const dist = haversine(na, nb);
-    const weight = isStairs ? dist * 1.5 : dist;
-
-    ensure(a); ensure(b);
-    adj[a].push({ to: b, dist, weight, stairs: isStairs });
-    adj[b].push({ to: a, dist, weight, stairs: isStairs });
-  });
-
-  // Find nearest connected waypoint for a coordinate
-  const wpIds = WAYPOINTS.map(w => w.id).filter(id => adj[id] && adj[id].length > 0);
-  const nearestWp = (lat, lng) => {
-    let bestId = null, bestDist = Infinity;
-    for (const wid of wpIds) {
-      const w = nodes[wid];
-      const d = haversine({ lat, lng }, w);
-      if (d < bestDist) { bestDist = d; bestId = wid; }
+function nearestLeg({ nodes, adj }, pos, avoidStairs) {
+  const p = toXY([pos.lng, pos.lat]);
+  if (!p.every(Number.isFinite)) return null;
+  let best = Infinity, match;
+  for (const a in adj) {
+    const [x, y] = toXY([nodes[a].lng, nodes[a].lat]);
+    for (const { to: b, stairs } of adj[a]) {
+      if (b < a || (avoidStairs && stairs)) continue;
+      const [u, v] = toXY([nodes[b].lng, nodes[b].lat]);
+      const dx = u - x, dy = v - y;
+      const dot = (p[0] - x) * dx + (p[1] - y) * dy;
+      const t = Math.max(0, Math.min(1, dot / (dx * dx + dy * dy || 1)));
+      const q = [x + dx * t, y + dy * t];
+      const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+      if (d < best) {
+        best = d;
+        match = { point: pointAt(q), ids: [a, b], stairs };
+      }
     }
-    return { id: bestId, dist: bestDist };
-  };
-  const link = (id, lat, lng) => {
-    const near = nearestWp(lat, lng);
-    if (!near.id) return;
-    ensure(id); ensure(near.id);
-    adj[id].push({ to: near.id, dist: near.dist, weight: near.dist, stairs: false });
-    adj[near.id].push({ to: id, dist: near.dist, weight: near.dist, stairs: false });
-  };
-
-  // Connect disconnected entrances to nearest waypoint
-  ENTRANCES.forEach((ent, idx) => {
-    const eid = `ent_${idx}`;
-    if (adj[eid] && adj[eid].length > 0) return;
-    link(eid, ent.lat, ent.lng);
-  });
-
-  // Connect spots that have no reachable entrances
-  SPOTS.forEach(s => {
-    if (!s.id || s.lat == null) return;
-    const hasConnected = ENTRANCES.some((ent, idx) => ent.spot === s.id && adj[`ent_${idx}`] && adj[`ent_${idx}`].length > 0);
-    if (hasConnected) return;
-    // No entrance with edges — connect the spot itself
-    link(s.id, s.lat, s.lng);
-  });
-
-  return { nodes, adj };
+  }
+  return match;
 }
 
-function dijkstra(adj, nodes, startIds, endIds) {
-  const dist = {};
-  const prev = {};
+// A small preference for the main portico breaks near ties when the user
+// has not chosen a door. An explicit door and the no-stairs setting win.
+const doorBias = (spot,id) => spot === "main" && id !== "ent_8" ? 35 : 0;
+
+function dijkstra({ adj, nodes }, starts, endIds, avoidStairs, destination) {
+  const dist = Object.create(null);
+  const prev = Object.create(null);
   const endSet = new Set(endIds);
-
-  // Priority queue (binary insert)
   const pq = [];
-  startIds.forEach(id => {
-    if (!nodes[id]) return;
-    dist[id] = 0;
+  for (const { id, d } of starts) {
+    if (!nodes[id]) continue;
+    dist[id] = d;
     prev[id] = null;
-    pq.push({ id, d: 0 });
-  });
+    pq.push({ id, d });
+  }
   pq.sort((a, b) => a.d - b.d);
-
   while (pq.length > 0) {
     const { id: u, d: du } = pq.shift();
     if (du > (dist[u] ?? Infinity)) continue;
@@ -105,12 +64,13 @@ function dijkstra(adj, nodes, startIds, endIds) {
       const path = [];
       let curr = u;
       while (curr !== null) { path.unshift(curr); curr = prev[curr]; }
-      return { path, distance: dist[u] };
+      return path;
     }
 
     const neighbors = adj[u] || [];
-    for (const { to: v, weight } of neighbors) {
-      const nd = du + weight;
+    for (const { to: v, weight, stairs } of neighbors) {
+      if (avoidStairs && stairs) continue;
+      const nd = du + weight + (endSet.has(v) ? doorBias(destination,v) : 0);
       if (nd < (dist[v] ?? Infinity)) {
         dist[v] = nd;
         prev[v] = u;
@@ -123,101 +83,73 @@ function dijkstra(adj, nodes, startIds, endIds) {
   return null;
 }
 
-// Navigable spots (have coordinates)
-export const NAV_SPOTS = SPOTS.filter(s => s.id && s.lat != null);
-export { SPOT_CATS };
-
-// 道の網を 1 回だけ作って使い回す（3D 地図の中のスマホのナビ＝CampusMap3D も、アプリのナビと同じ網・同じ引き方で経路を引く）
-let sharedGraph = null;
-export const navGraph = () => sharedGraph || (sharedGraph = buildGraph());
-
-// スポットの入口のうち、道の網につながっているもの（なければスポットの点そのもの）
-export function entranceNodes(graph, spotId) {
-  // Find entrance nodes that are actually connected in the graph
-  const ids = [];
-  ENTRANCES.forEach((ent, idx) => {
-    if (ent.spot === spotId) {
-      const eid = `ent_${idx}`;
-      if (graph.adj[eid] && graph.adj[eid].length > 0) ids.push(eid);
-    }
-  });
-  // Fallback: use spot node itself (connected via buildGraph's auto-link)
-  if (ids.length === 0 && graph.adj[spotId] && graph.adj[spotId].length > 0) ids.push(spotId);
-  return ids;
-}
-
-// 経路を引く。origin はスポットの id か "__gps__"（gpsOriginPos {lat, lng} から、いちばん近い網の点へまっすぐ）。
-// 返すもの：{ path（網の点の id）, coords [{lat, lng}], distance (m), minutes, hasStairs } か null
-export function computeRoute(graph, { origin, destination, gpsOriginPos }) {
-  const useGps = origin === "__gps__" && gpsOriginPos;
-  if (!useGps && (!origin || origin === destination)) return null;
-  if (!destination) return null;
-
-  let startNodes;
-  let gpsPrefixCoord = null;
-  let gpsPrefixDist = 0;
-
-  if (useGps) {
-    // GPS出発: 最寄りの接続済みノードを探す
-    const connectedIds = Object.keys(graph.adj).filter(id => graph.adj[id]?.length > 0);
-    let bestId = null, bestDist = Infinity;
-    for (const id of connectedIds) {
-      const n = graph.nodes[id];
-      if (!n) continue;
-      const d = haversine(gpsOriginPos, n);
-      if (d < bestDist) { bestDist = d; bestId = id; }
-    }
-    if (!bestId) return null;
-    startNodes = [bestId];
-    gpsPrefixCoord = { lat: gpsOriginPos.lat, lng: gpsOriginPos.lng };
-    gpsPrefixDist = bestDist;
+// The 1.5x effort for steps only affects route choice and the time estimate.
+// Distance is the length of the displayed line, including the GPS approach.
+export function computeRoute(graph, { origin, destination, gpsOriginPos, avoidStairs = false, entrance }) {
+  if (!origin || !destination || origin === destination) return null;
+  const { nodes, adj } = graph;
+  const ends = entranceNodes(graph, destination).filter(id => !entrance || entrance === id);
+  if (!ends.length) return null;
+  let startLeg = null;
+  let starts;
+  if (origin === "__gps__") {
+    if (!gpsOriginPos) return null;
+    startLeg = nearestLeg(graph, gpsOriginPos, avoidStairs);
+    if (!startLeg) return null;
+    const effort = startLeg.stairs ? 1.5 : 1;
+    starts = startLeg.ids.map(id => ({ id, d: haversine(startLeg.point, nodes[id]) * effort }));
   } else {
-    startNodes = entranceNodes(graph, origin);
+    starts = entranceNodes(graph, origin).map(id => ({ id, d: doorBias(origin,id) }));
   }
+  if (!starts.length) return null;
+  const path = dijkstra(graph, starts, ends, avoidStairs, destination);
+  if (!path) return null;
 
-  const endNodes = entranceNodes(graph, destination);
-  if (startNodes.length === 0 || endNodes.length === 0) return null;
-
-  const result = dijkstra(graph.adj, graph.nodes, startNodes, endNodes);
-  if (!result) return null;
-
-  let coords = result.path.map(id => graph.nodes[id]).filter(Boolean);
-  let totalDist = result.distance;
-
-  // GPS出発地を経路の先頭に追加
-  if (gpsPrefixCoord) {
-    coords = [gpsPrefixCoord, ...coords];
-    totalDist += gpsPrefixDist;
+  const coords = [], stairs = [];
+  let length = 0, effort = 0;
+  function add(p, steps = false) {
+    if (coords.length) {
+      const d = haversine(coords[coords.length - 1], p);
+      if (d < .005) return;
+      stairs.push(steps);
+      length += d;
+      effort += steps ? d * 1.5 : d;
+    }
+    coords.push(p);
   }
-
-  // Check if route includes stairs
-  let hasStairs = false;
-  for (let i = 0; i < result.path.length - 1; i++) {
-    const nbs = graph.adj[result.path[i]] || [];
-    const edge = nbs.find(e => e.to === result.path[i + 1]);
-    if (edge?.stairs) { hasStairs = true; break; }
+  if (startLeg) {
+    const { lat, lng, routeZ } = gpsOriginPos;
+    add(Number.isFinite(routeZ) ? { lat, lng, routeZ } : { lat, lng });
+    add(startLeg.point);
   }
-
-  // Walking speed: 80m/min
-  const minutes = Math.max(1, Math.ceil(totalDist / 80));
-
-  return { path: result.path, coords, distance: Math.round(totalDist), minutes, hasStairs };
+  add(nodes[path[0]], !!startLeg?.stairs);
+  for (let i = 1; i < path.length; i++) {
+    const edge = adj[path[i - 1]].find(e => e.to === path[i]);
+    add(nodes[path[i]], !!edge?.stairs);
+  }
+  return { path, coords, stairs, distance: Math.round(length),
+    minutes: Math.max(1, Math.ceil(effort / 80)), hasStairs: stairs.some(Boolean) };
 }
 
 export function useNavigation() {
   const [origin, setOrigin] = useState(null);
-  const [destination, setDestination] = useState(null);
+  const [destination, setTarget] = useState(null);
+  const [entrance, setEntrance] = useState(null);
+  const setDestination = useCallback(id => { setTarget(id); setEntrance(null); }, []);
   const [gpsOriginPos, setGpsOriginPos] = useState(null); // {lat, lng} — GPS由来の出発地座標
 
-  const graph = useMemo(() => buildGraph(), []);
+  const [avoidStairs, setAvoidStairs] = useState(false);
+  const graph = navGraph();
 
-  const route = useMemo(() => computeRoute(graph, { origin, destination, gpsOriginPos }), [origin, destination, gpsOriginPos, graph]);
+  const route = useMemo(() => computeRoute(graph, { origin, destination, gpsOriginPos, avoidStairs, entrance }),
+    [origin, destination, gpsOriginPos, avoidStairs, entrance, graph]);
 
   const swap = useCallback(() => {
     if (origin === "__gps__") return; // GPS出発地は入れ替え不可
     setOrigin(destination);
     setDestination(origin);
-  }, [origin, destination]);
+  }, [origin, destination, setDestination]);
 
-  return { origin, setOrigin, destination, setDestination, route, swap, graph, gpsOriginPos, setGpsOriginPos };
+  return { origin, setOrigin, destination, setDestination, route, swap, graph, gpsOriginPos, setGpsOriginPos,
+    avoidStairs, setAvoidStairs, entrance, setEntrance };
 }

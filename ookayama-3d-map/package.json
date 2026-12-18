@@ -1,0 +1,11 @@
+{
+  "name": "science-tokyo-ookayama-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "High-precision 3D Digital Twin & Architectural Map of Institute of Science Tokyo Ookayama Campus",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  }
+}

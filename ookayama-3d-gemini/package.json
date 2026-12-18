@@ -1,0 +1,20 @@
+{
+  "name": "science-tokyo-ookayama-3d-gemini",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "High-precision 3D Digital Twin & Architectural Map of Institute of Science Tokyo Ookayama Campus",
+  "scripts": {
+    "dev": "vite --port 5176 --host",
+    "build": "vite build",
+    "preview": "vite preview --port 5176 --host",
+    "fetch-geo": "node scripts/fetch-geo-data.mjs",
+    "build-data": "node scripts/process-geo-data.mjs"
+  },
+  "dependencies": {
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "vite": "^6.2.0"
+  }
+}

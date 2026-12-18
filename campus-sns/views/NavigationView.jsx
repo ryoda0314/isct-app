@@ -3,13 +3,20 @@ import { T } from "../theme.js";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { useLeaflet, useMapLibre, Loader } from "../shared.jsx";
-import { CAMPUS_CENTER, CAMPUS_ZOOM, CAMPUS_BOUNDARY, SPOTS, SPOT_CATS, ENTRANCES, AREAS, roomToSpot } from "../hooks/useLocationSharing.js";
-import { useNavigation, NAV_SPOTS } from "../hooks/useNavigation.js";
-import { getRecentDestinations as getRecent, rememberDestination as pushRecent } from "../navDestinations.js";
+import { CAMPUS_CENTER, CAMPUS_ZOOM, CAMPUS_BOUNDARY, SPOTS, SPOT_CATS, ENTRANCES, AREAS } from "../hooks/useLocationSharing.js";
+import { useNavigation, computeRoute, NAV_SPOTS } from "../hooks/useNavigation.js";
+import { destinationRoom, destinationScore, normalizeDestination as normQ, getRecentDestinations as getRecent, rememberDestination as pushRecent } from "../navDestinations.js";
 import { createCampusBasemap, isDarkColor } from "../campusBasemap.js";
 import { getNextClass } from "../todayClasses.js";
-import { CampusMap3D, DETAIL_ICON, LOOK_ICON, LOOK_LABEL, SLIP_ERAS, SLIP_ICON, WALK_ICON } from "../components/CampusMap3D.jsx";
-import { onWorldClock, slipDay, slipTo, worldLive } from "../campus3dClock.js";
+import { CampusMap3D, DETAIL_ICON, LOOK_ICON, LOOK_LABEL, SLIP_ERAS, WALK_ICON } from "../components/CampusMap3D.jsx";
+import { CampusDisplay } from "../components/CampusDisplay.jsx";
+import { linkedWeather } from "../campus3dEnv.js";
+import { onWorldClock, slipDay, slipTo, worldLive, worldClock, setWorldClock } from "../campus3dClock.js";
+import { TOURS, linkedTour, tourSpawn, tourView, overviewForStop } from "../campus3dScenery.js";
+import { ML_ZOOM_OFFSET } from "../campusMap3d.js";
+import { CampusTour } from "../components/CampusTour.jsx";
+import { tourLabel } from "../components/CampusTourText.js";
+import { PathChoices, RouteActions, RouteRetry } from "../components/CampusRoute.jsx";
 import { linkedStreetView } from "../campus3dStreetViews.js";
 import { LOOK_MODES } from "../campus3dSky.js";
 import { FEATURES_URL, parseFeatures } from "../campus3dFeatures.js";
@@ -61,6 +68,29 @@ const followTo=(map,latlng,zoom)=>{
   map.setView(latlng,zoom??map.getZoom(),{reset:true});
   if(map._rotate&&typeof map.setBearing==="function")map.setBearing(map.getBearing());
 };
+
+// With leaflet-rotate, ordinary fitBounds offsets refer to unrotated map
+// axes. Fit the projected route in screen space, also when returning from 3D.
+function frameRoute(map,line,mob,avoid,gps){
+  const {x:w,y:h}=map.getSize();
+  const left=mob?26:Math.min(474,w*.55),right=mob?26:78;
+  const top=mob?(avoid?253:210):65;
+  const bottom=mob?Math.max(50,Math.min(gps?290:219,h-top-76)):58;
+  const rad=(map.getBearing?.()||0)*Math.PI/180;
+  const sn=Math.sin(rad),cs=Math.cos(rad);
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  for (const ll of line){
+    const p=map.project(ll,18);
+    const a=cs*p.x-sn*p.y,b=sn*p.x+cs*p.y;
+    x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,b);y1=Math.max(y1,b);
+  }
+  const scale=Math.min(Math.max(82,w-left-right)/Math.max(1,x1-x0),
+    Math.max(76,h-top-bottom)/Math.max(1,y1-y0));
+  const zoom=Math.max(map.getMinZoom(),Math.min(19,18+Math.floor(4*Math.log2(scale))/4));
+  const f=map.getZoomScale(zoom,18);
+  const x=(x0+x1+(right-left)/f)/2,y=(y0+y1+(bottom-top)/f)/2;
+  followTo(map,map.unproject([cs*x+sn*y,cs*y-sn*x],18),zoom);
+}
 
 const NAV_QUICK_DEFAULT=["taki","eki","lib","main","coop","gym","w5"];
 // Returns raw IDs including cat: and grp: prefixes
@@ -132,28 +162,21 @@ const getGroupPrefix=(id)=>{const g=SPOT_GROUPS.find(g=>id.startsWith(g.prefix+"
 const isGroupableSpot=(s)=>(s.cat==="outdoor"||s.cat==="restaurant")&&getGroupPrefix(s.id)!=null;
 
 /* ── スポット選択シート（検索・出発地・目的地で共通） ── */
-const normQ=(s)=>String(s||"").normalize("NFKC").toLowerCase().replace(/\s+/g,"");
 const catLabelOf=(id)=>SPOT_CATS.find(c=>c.id===id)?.label||"";
 const fmtDist=(m)=>m<1000?`${Math.max(10,Math.round(m/10)*10)}m`:`${(m/1000).toFixed(1)}km`;
-// 教室番号（W9-311 / S2-203 / WL1-301 / 西9号館311 など）から建物を引く
+// The phone and the planner share aliases, kana folding and room parsing.
 const roomHit=(q)=>{
   const raw=String(q||"").normalize("NFKC").trim().toUpperCase();
-  if(raw.length<3||!/\d/.test(raw)||!/-|号館/.test(raw))return null;
-  const sp=roomToSpot(raw);
+  if(!/\d{2}/.test(raw))return null;
+  const sp=destinationRoom(raw);
   const s=sp&&NAV_SPOTS.find(x=>x.id===sp.id);
   return s?{s,room:raw}:null;
 };
-// 略称・名前・IDの一致度で並べる（「W9」「図書」「taki」など）
 const rankSpots=(q)=>{
   const nq=normQ(q);
   if(!nq)return [];
-  const scored=[];
-  NAV_SPOTS.forEach(s=>{
-    const label=normQ(s.label),short=normQ(s.short),id=s.id.toLowerCase();
-    const score=short===nq||id===nq?100:label.startsWith(nq)?80:short.startsWith(nq)?70:label.includes(nq)?60:id.includes(nq)?40:-1;
-    if(score>=0)scored.push({s,score});
-  });
-  return scored.sort((a,b)=>b.score-a.score||a.s.label.length-b.s.label.length).map(x=>x.s);
+  return NAV_SPOTS.map(s=>({s,score:destinationScore(s,nq)})).filter(r=>r.score>=0)
+    .sort((a,b)=>b.score-a.score||a.s.label.length-b.s.label.length).map(x=>x.s);
 };
 
 const SpotBadge=({s,size=36,on})=>(
@@ -407,13 +430,51 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const [outOfRegion,setOutOfRegion]=useState(false);
   // 3D表示（MapLibre GL。イラスト地図と同じデータで建物を立ち上げる）。使えない端末では 2D のまま
   const [streetView] = useState(() => typeof window !== "undefined" && linkedStreetView(window.location.search));
-  const [view3d,setView3d]=useState(()=>{try{return (streetView || localStorage.getItem("navView3d")==="1")&&hasWebGL();}catch{return false;}});
-  const map3dKey = `${isDarkColor(T.bg)?"d":"l"}${T.accent}`;
+  const [tourLink] = useState(() => typeof window !== "undefined" && !streetView && !initialDest ? linkedTour(window.location.search) : null);
+  const [view3d,setView3d]=useState(()=>{try{return !!(tourLink || streetView || localStorage.getItem("navView3d")==="1")&&hasWebGL();}catch{return false;}});
+  const [tour,setTour] = useState(tourLink?.tour || null);
+  const [walking3d,setWalking3d] = useState(false);
+  const [renderStage,setRenderStage] = useState("stage");
+  const [mapAttempt,setMapAttempt] = useState(0);
+  const [nameMode,setNameMode] = useState(()=>{
+    try { const mode=localStorage.getItem("cb3Names"); if (["auto","landmarks","all","off"].includes(mode)) return mode; }
+    catch { /* private window */ }
+    return "auto";
+  });
+  const pickNames = mode => {
+    setNameMode(mode);
+    try { localStorage.setItem("cb3Names",mode); } catch { /* private window */ }
+  };
+  const [trainXray,setTrainXray]=useState(()=>{
+    try{return localStorage.getItem("cb3TrainXray")==="1";}catch{return false;}
+  });
+  const pickXray=on=>{
+    setTrainXray(on);
+    try {localStorage.setItem("cb3TrainXray",on?"1":"0");} catch { /* private window */ }
+  };
+  const linkOpened=useRef(!!tourLink);
+  const map3dKey = `${isDarkColor(T.bg)?"d":"l"}${T.accent}/${mapAttempt}`;
   const [readyMapKey,setReadyMapKey]=useState(null);
-  useEffect(()=>{if(!view3d)setReadyMapKey(null);},[view3d]);
+  useEffect(()=>{
+    setRenderStage("stage");
+    setWalking3d(false);
+    if (!view3d) {setReadyMapKey(null);setTour(null);setSlipOpen(false);}
+  },[view3d,map3dKey]);
+  useEffect(()=>{
+    if (!tourLink || tourLink.time == null || !view3d) return;
+    const prev=worldClock();
+    setWorldClock({time:tourLink.time,speed:1});
+    return ()=>{
+      if (worldClock().mode!=="set") return;
+      if (prev.mode==="slip") slipTo(prev.day);
+      else if (prev.mode==="set") setWorldClock(prev);
+      else worldLive();
+    };
+  },[tourLink,view3d]);
   // 3D の見え方：時刻に合わせる（auto）・昼・夕方・夜。いまの昼・夕方・夜はアイコンに出す
   const [look3d,setLook3d]=useState(()=>{if(streetView?.shop)return "day";try{const v=localStorage.getItem("cb3Look");return LOOK_MODES.includes(v)?v:"auto";}catch{return "auto";}});
   const [lookPhase3d,setLookPhase3d]=useState("day");
+  const [weather3d,setWeather3d]=useState(()=>typeof window==="undefined"?"":linkedWeather(window.location.search));
   // 3D の詳細モード（建物の中を見る。階のある建物だけ）
   const [detail3d,setDetail3d]=useState(()=>{try{return localStorage.getItem("cb3Detail")==="1";}catch{return false;}});
   const toggleDetail3d=()=>{const n=!detail3d;setDetail3d(n);try{localStorage.setItem("cb3Detail",n?"1":"0");}catch{}};
@@ -421,6 +482,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const lookNoteTimer=useRef(0);
   // 見え方を選ぶ（2026-11-25 整理：「表示」の枠の中のボタン。前は押すたびに順に変わるボタン）
   const pickLook3d=(next)=>{
+    if (worldClock().mode==="set") worldLive();
     setLook3d(next);
     try{localStorage.setItem("cb3Look",next);}catch{}
     clearTimeout(lookNoteTimer.current);
@@ -456,7 +518,10 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const animatedDestRef=useRef(null);
   const gpsMarkerRef=useRef(null);
   const gpsCircleRef=useRef(null);
-  const {origin,setOrigin,destination,setDestination,route,swap,gpsOriginPos,setGpsOriginPos}=useNavigation();
+  const {origin,setOrigin,destination,setDestination,route,graph,swap,gpsOriginPos,setGpsOriginPos,
+    avoidStairs,setAvoidStairs,entrance,setEntrance}=useNavigation();
+  const [previewFor,setPreviewFor]=useState(null);
+  const [visitPlace,setVisitPlace]=useState(null);
   const [selectMode,setSelectMode]=useState(null);
   const [panelMin,setPanelMin]=useState(false);
   const [searchMin,setSearchMin]=useState(true);
@@ -564,7 +629,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         const {lat,lng}=fuseGps(rawLat,rawLng,accuracy);
         setGpsPos({lat,lng,accuracy});
         // 初回GPS取得時にマップを現在地へ移動（イラスト地図で描いていない場所なら、キャンパスの表示のまま）
-        if(!gpsCenteredRef.current&&mapInst.current){
+        if(!gpsCenteredRef.current&&mapInst.current&&!linkOpened.current&&navPhaseRef.current==="search"){
           gpsCenteredRef.current=true;
           if(basemapModeRef.current!=="illust"||inCampusArea(lat,lng))mapInst.current.flyTo([lat,lng],CAMPUS_ZOOM,{duration:0.6});
           if(inCampusArea(lat,lng))map3dRef.current?.flyTo(lat,lng,CAMPUS_ZOOM);
@@ -755,7 +820,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       setPanelMin(true);
       startWatch();
       // 出発地点を固定保存（マーカー表示用、案内中に動かない）
-      const origSpot=origin==="__gps__"&&gpsOriginPos?{lat:gpsOriginPos.lat,lng:gpsOriginPos.lng}:NAV_SPOTS.find(s=>s.id===origin);
+      const origSpot=routeCoordsRef.current?.[0] || (origin==="__gps__"?gpsOriginPos:NAV_SPOTS.find(s=>s.id===origin));
       if(origSpot)guidingOriginRef.current={lat:origSpot.lat,lng:origSpot.lng};
       // 向きのデータが来るまでは「最初に歩く方向」（ルートの先頭から約20m先）を上にする
       const rc=routeCoordsRef.current;
@@ -868,23 +933,25 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         setOrigin(initialOrig);
         setNavPhase("route");
       } else {
-        // GPS で現在地を取得して出発地に設定
-        if(navigator.geolocation){
+        setNavPhase("route");
+        if(locConsent==="granted"&&navigator.geolocation){
           setGpsLoading(true);
           navigator.geolocation.getCurrentPosition(
             pos=>{
-              const {latitude:rawLat,longitude:rawLng,accuracy}=pos.coords;
-              const {lat,lng}=fuseGps(rawLat,rawLng,accuracy);
+              const {latitude,longitude,accuracy}=pos.coords;
+              const {lat,lng}=fuseGps(latitude,longitude,accuracy);
               setGpsPos({lat,lng,accuracy});
               const ns=findNearestNavSpot(lat,lng);
-              if(ns&&ns.distance<1500){setOrigin("__gps__");setGpsOriginPos({lat,lng});setOriginFromGps(true);}
-              setGpsLoading(false);setNavPhase("route");
+              if(ns&&ns.distance<1500&&!originRef.current&&navPhaseRef.current==="route"){
+                setOrigin("__gps__");setGpsOriginPos({lat,lng});setOriginFromGps(true);
+              }
+              setGpsLoading(false);
             },
-            ()=>{setGpsLoading(false);setNavPhase("route");},
+            ()=>setGpsLoading(false),
             {enableHighAccuracy:true,timeout:10000,maximumAge:30000}
           );
-        } else {
-          setNavPhase("route");
+        }else{
+          setOrigin(initialDest==="eki"?"gate_main":"eki");setGpsOriginPos(null);setOriginFromGps(false);
         }
       }
       setDestination(initialDest);
@@ -940,7 +1007,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   },[view3d,features3d]);
 
   // 3D表示の切り替えを覚えておく。読み込みに失敗したら 2D に戻してお知らせする
-  useEffect(()=>{view3dRef.current=view3d;try{localStorage.setItem("navView3d",view3d?"1":"0");}catch{}},[view3d]);
+  useEffect(()=>{view3dRef.current=view3d;if(linkOpened.current)return;try{localStorage.setItem("navView3d",view3d?"1":"0");}catch{}},[view3d]);
   useEffect(()=>{if(mapLibre.failed&&view3dRef.current){setView3d(false);setNotice3d(true);}},[mapLibre.failed]);
   useEffect(()=>{
     if(!notice3d)return;
@@ -948,6 +1015,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     return()=>clearTimeout(id);
   },[notice3d]);
   const toggle3d=()=>{
+    linkOpened.current=false;
     if(!view3d){
       if(!hasWebGL()){setNotice3d(true);return;}
       setView3d(true);
@@ -960,6 +1028,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     if(v&&map){
       followTo(map,[v.lat,v.lng],v.zoom);
       if(!guidingRef.current&&typeof map.setBearing==="function")map.setBearing(-v.bearing);
+      if(!guidingRef.current&&route)fittedRouteRef.current=null;
     }
     syncCompass(map?.getBearing?.()||0);
     setView3d(false);
@@ -1107,14 +1176,14 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         if(fittedRouteRef.current!==route){
           fittedRouteRef.current=route;
           // 上の出発地/目的地カードと下の到着予測カードに隠れないよう余白を取る（PCはカードが左側）
-          map.fitBounds(lines[1].getBounds(),{paddingTopLeft:[mob?24:480,mob?150:40],paddingBottomRight:[mob?24:60,mob?260:60],maxZoom:19});
+          if(!view3d)frameRoute(map,latlngs,mob,avoidStairs,originFromGps);
           drawRouteIn(map,lines.slice(0,2));
         }
       }
     }
 
     // Origin marker — 白丸（中心アンカー）、案内中はguidingOriginRefの固定位置を使用
-    const originPos=guiding&&guidingOriginRef.current?guidingOriginRef.current:originSpot;
+    const originPos=guiding&&guidingOriginRef.current?guidingOriginRef.current:route?.coords[0]||originSpot;
     if(originPos){
       const icon=L.divIcon({className:"",html:`<div style="width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid #ccc;box-shadow:0 2px 6px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center"><div style="width:6px;height:6px;border-radius:50%;background:#aaa"></div></div>`,iconSize:[18,18],iconAnchor:[9,9]});
       const m=L.marker([originPos.lat,originPos.lng],{icon,zIndexOffset:1000}).addTo(map);
@@ -1128,7 +1197,8 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       const drop=animatedDestRef.current!==destSpot.id;
       animatedDestRef.current=destSpot.id;
       const icon=L.divIcon({className:"",html:`<div class="nav-pin"><div class="nav-pin-shadow"></div><div class="${drop?"nav-pin-body nav-pin-drop":"nav-pin-body"}">${PIN_SVG(T.accent)}</div></div>`,iconSize:[36,46],iconAnchor:[18,44]});
-      const m=L.marker([destSpot.lat,destSpot.lng],{icon,zIndexOffset:1000}).addTo(map);
+      const goal=route?.coords.at(-1)||destSpot;
+      const m=L.marker([goal.lat,goal.lng],{icon,zIndexOffset:1000}).addTo(map);
       m.bindTooltip(t("navi.destLabel",{name:destSpot.label}),{direction:"top",offset:[0,-46],className:"nav-tip"});
       layersRef.current.push(m);
     }else{
@@ -1147,7 +1217,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     }
     if(route||(!destSpot&&!originSpot))fittedDetailRef.current=null;
     if(!route)fittedRouteRef.current=null;
-  },[leafletReady,origin,destination,route,gpsPos,gpsOriginPos,guiding,navPhase,spotGroup,bmVersion]);
+  },[leafletReady,origin,destination,route,gpsPos,gpsOriginPos,guiding,navPhase,spotGroup,bmVersion,view3d,mob,avoidStairs,originFromGps]);
 
   // 目的地の建物を塗る（イラスト地図）
   useEffect(()=>{basemapRef.current?.setHighlight(destination||null);},[destination,bmVersion]);
@@ -1187,14 +1257,89 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const [pickerFor,setPickerFor]=useState(null); // ルート画面で開いている選択シート: "origin" | "destination" | null
   const [tipsOpen,setTipsOpen]=useState(false);
 
+  useEffect(()=>{
+    if (!previewFor) return;
+    if (!view3d || !route || route!==previewFor || navPhase!=="route" || walking3d || guiding || panelMin) {
+      setPreviewFor(null);return;
+    }
+    if (renderStage==="error" || features3d?.length===0) {
+      setPreviewFor(null);setNotice3d(true);return;
+    }
+    if (readyMapKey!==map3dKey || renderStage!=="ready") return;
+    setPreviewFor(null);
+    map3dRef.current?.previewRoute()?.catch(()=>setNotice3d(true));
+  },[previewFor,route,view3d,navPhase,walking3d,guiding,panelMin,renderStage,features3d,readyMapKey,map3dKey]);
+
+  // Open a free walk from the selected point of interest without asking
+  // for GPS. This also works from the compact 2D map and from room search.
+  useEffect(()=>{
+    if(!visitPlace)return;
+    if(!view3d || visitPlace.id!==destination || navPhase!=="detail" || walking3d || guiding) {
+      setVisitPlace(null);return;
+    }
+    if(renderStage==="error" || features3d?.length===0) {
+      setVisitPlace(null);setNotice3d(true);return;
+    }
+    if(readyMapKey!==map3dKey || renderStage!=="ready" || !map3dRef.current)return;
+    const path=computeRoute(graph,{origin:destination==="eki"?"gate_main":"eki",destination});
+    setVisitPlace(null);
+    if(!path?.coords?.length) {setNotice3d(true);return;}
+    map3dRef.current.startWalkAt({approach:path.coords,place:visitPlace})
+      .then(ok=>{if(ok===false)setNotice3d(true);}).catch(()=>setNotice3d(true));
+  },[visitPlace,view3d,destination,navPhase,walking3d,guiding,renderStage,features3d,readyMapKey,map3dKey,graph]);
+
   if(!leafletReady)return <div style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center"}}><Loader msg={t("navi.loadingMap")} size="md"/></div>;
 
   const tipStyle=`.nav-tip{background:${T.bg2}!important;color:${T.txH}!important;border:1px solid ${T.bdL}!important;border-radius:8px!important;font-size:11px!important;font-weight:600!important;padding:4px 10px!important;box-shadow:0 4px 16px rgba(0,0,0,.45)!important;font-family:inherit!important}.nav-tip::before{display:none!important}`;
 
   const hasRoute=!!route;
   // 3D表示を開いたときの視点は 2D から引き継ぐ（MapLibre の方位は leaflet-rotate と逆向き）
+  const scenicView = t => {
+    const box=mapRef.current;
+    return tourView(t,box?.clientWidth || (mob?390:1152),box?.clientHeight || 755);
+  };
+  const visitTour = t => {
+    setTour(t);
+    setSlipOpen(false);
+    map3dRef.current?.visit(scenicView(t));
+  };
+  const walkFromMap = () => {
+    // A bird's-eye composition can be centred inside a solid wall.
+    // Keep both walk buttons aligned while the surveyed view is centred.
+    // Once the user pans away, the normal centre picker takes over.
+    const map=map3dRef.current;
+    if (!map) return;
+    if (!guiding && !hasRoute && navPhase==="search" && (tour?.id==="main" || tour?.floor || tour?.facade || tour?.parent)) {
+      const here=map.getView(), target=scenicView(tour);
+      if (here && haversineNav(here.lat,here.lng,target.lat,target.lng)<3)
+        return map.startWalkAt(tourSpawn(tour));
+    }
+    return map.startWalk();
+  };
+  // Share the same starting point policy between place search and the tour.
+  // Until the user opts in, a preview only uses public places on the map.
+  const tourDirections = id => {
+    setDestination(id);
+    setSpotGroup(null);
+    setNavPhase("route");
+    setPanelMin(false);
+    setTour(null);
+    if (origin && origin!==id) return;
+    if (locConsent==="granted" && gpsPos && inCampusArea(gpsPos.lat,gpsPos.lng)) {
+      setOrigin("__gps__"); setGpsOriginPos(gpsPos); setOriginFromGps(true);
+    } else {
+      setOrigin(id==="eki" ? "gate_main" : "eki"); setGpsOriginPos(null); setOriginFromGps(false);
+    }
+  };
   const leafletView=()=>{
     const m=mapInst.current;
+    const point=m?.getCenter();
+    const untouched=!m || (Math.abs(point.lat-CAMPUS_CENTER.lat)<.00002 && Math.abs(point.lng-CAMPUS_CENTER.lng)<.00002 &&
+      Math.abs(m.getZoom()-CAMPUS_ZOOM)<.01 && Math.abs(m.getBearing?.()||0)<.01);
+    if ((tour || untouched) && !streetView && !destination && !guiding && navPhase==="search") {
+      const v=scenicView(tour || TOURS[0]);
+      return {...v,zoom:v.zoom-ML_ZOOM_OFFSET};
+    }
     if(!m)return {lat:CAMPUS_CENTER.lat,lng:CAMPUS_CENTER.lng,zoom:CAMPUS_ZOOM,bearing:0};
     const c=m.getCenter();
     return {lat:c.lat,lng:c.lng,zoom:m.getZoom(),bearing:-(m.getBearing?.()||0)};
@@ -1202,29 +1347,29 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   // 案内中のルートの進み具合（3D表示で、通ったところを塗り分ける）
   const pr3=progressRef.current;
   const split3d=guiding&&gpsPos&&route?(pr3.meta&&pr3.meta.coords===route.coords?{idx:pr3.idx,t:pr3.t}:{idx:0,t:0}):null;
+  // A route can be previewed without granting access to the device's GPS.
+  const previewRoute=()=>{
+    if(previewFor){setPreviewFor(null);return;}
+    if(!view3d){
+      if (!hasWebGL()) {setNotice3d(true);return;}
+      setView3d(true);
+    }
+    setPreviewFor(route);
+  };
+  const showManeuver=({lat,lng,bearing})=>{
+    if(view3d) map3dRef.current?.visit({lat,lng,bearing,zoom:19.35,pitch:46});
+    else if(mapInst.current)mapInst.current.flyTo([lat,lng],19,{duration:.6});
+  };
   const noRoute=origin&&destination&&origin!==destination&&!route;
   const liveDist=guiding&&progress?Math.round(progress.remaining):route?.distance;
   const liveMin=guiding&&progress?Math.max(1,Math.ceil(progress.remaining/WALK_M_PER_MIN)):route?.minutes;
   const etaText=liveMin!=null?fmtClock(new Date(Date.now()+liveMin*60000)):"";
 
-  // 目的地を決めてルート表示へ（出発地は現在地）
-  const navigateTo=(destId)=>{
-    if(destId){setDestination(destId);setSpotGroup(null);}
-    setNavPhase("route");
-    if(navigator.geolocation){
-      setGpsLoading(true);
-      navigator.geolocation.getCurrentPosition(
-        pos=>{
-          const {latitude:rawLat,longitude:rawLng,accuracy}=pos.coords;
-          const {lat,lng}=fuseGps(rawLat,rawLng,accuracy);
-          setGpsPos({lat,lng,accuracy});
-          setOrigin("__gps__");setGpsOriginPos({lat,lng});setOriginFromGps(true);
-          setGpsLoading(false);
-        },
-        ()=>setGpsLoading(false),
-        {enableHighAccuracy:true,timeout:10000,maximumAge:30000}
-      );
-    }
+  const navigateTo=(id)=>tourDirections(id||destination);
+  const exitRoute=()=>{
+    setPreviewFor(null);setOrigin(null);setDestination(null);setGpsOriginPos(null);setOriginFromGps(false);
+    setPickerFor(null);setSelectMode(null);setSpotGroup(null);setPanelMin(false);setSearchMin(true);
+    setNavPhase("search");
   };
   // 今日の次の授業（時間割と学年暦から）。目的地カードと検索画面のショートカットに使う
   const nextCls=getNextClass(qDataAll);
@@ -1233,6 +1378,14 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
 
   /* ── helper: destination / origin spot ── */
   const destSpotInfo=NAV_SPOTS.find(s=>s.id===destination);
+  const walkNearby=()=>{
+    if(visitPlace){setVisitPlace(null);return;}
+    if(!view3d) {
+      if(!hasWebGL()){setNotice3d(true);return;}
+      setView3d(true);
+    }
+    setVisitPlace(destSpotInfo);
+  };
   const originSpotInfo=origin&&origin!=="__gps__"?NAV_SPOTS.find(s=>s.id===origin):null;
 
   /* ── Floating search card ── */
@@ -1271,7 +1424,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     </div>
   :navPhase==="detail"?
     /* ── Phase 2: Spot detail + navigate button ── */
-    <div style={{...cardBase,top:"auto",bottom:mob?10:14}}>
+    <div data-campus-place={destination} style={{...cardBase,top:"auto",bottom:mob?10:14}}>
       <div style={{padding:14}}>
         {destSpotInfo&&<>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:destSpotInfo.meta?8:12}}>
@@ -1284,7 +1437,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
               <div style={{fontSize:15,fontWeight:700,color:T.txH,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{destSpotInfo.label}</div>
               <div style={{fontSize:11,color:T.txD,marginTop:1}}>{SPOT_CATS.find(c=>c.id===destSpotInfo.cat)?.label||""}</div>
             </div>
-            <button onClick={()=>{setDestination(null);setOrigin(null);setNavPhase("search");}} style={{display:"flex",alignItems:"center",justifyContent:"center",width:28,height:28,borderRadius:"50%",border:`1px solid ${T.bd}`,background:"transparent",cursor:"pointer",color:T.txD,flexShrink:0}}>{I.x}</button>
+            <button aria-label={tourLabel("close")} onClick={()=>{setDestination(null);setOrigin(null);setNavPhase("search");}} style={{display:"flex",alignItems:"center",justifyContent:"center",width:32,height:32,borderRadius:"50%",border:`1px solid ${T.bd}`,background:"transparent",cursor:"pointer",color:T.txD,flexShrink:0}}>{I.x}</button>
           </div>
           {/* ── Restaurant meta info ── */}
           {destSpotInfo.meta&&<div style={{marginBottom:12,padding:"10px 12px",borderRadius:10,background:T.bg3,display:"flex",flexDirection:"column",gap:6}}>
@@ -1318,10 +1471,16 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
               </a>)}
             </div>}
           </div>}
-          <button onClick={()=>navigateTo()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,width:"100%",padding:"11px 0",borderRadius:12,border:"none",background:"linear-gradient(135deg,#4de8b0,#34a853)",cursor:"pointer",transition:"opacity .15s"}} onMouseEnter={e=>e.currentTarget.style.opacity=".85"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+          <div style={{display:"flex",gap:8}}>
+          <button onClick={()=>navigateTo()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:1.18,minHeight:44,padding:"8px 3px",borderRadius:12,border:"none",background:"#0a725d",cursor:"pointer",transition:"opacity .15s"}} onMouseEnter={e=>e.currentTarget.style.opacity=".85"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             <span style={{fontSize:14,fontWeight:700,color:"#fff"}}>{t("navi.navigateHere")}</span>
           </button>
+          <button type="button" data-walk-near="" aria-busy={!!visitPlace} onClick={walkNearby}
+            style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,flex:1,minHeight:44,padding:"8px 3px",borderRadius:12,border:`1px solid ${T.bd}`,background:T.bg3,color:T.txH,fontSize:13,fontWeight:700,cursor:"pointer"}}>
+            {WALK_ICON}{tourLabel(visitPlace?"preparingWalk":"nearby")}
+          </button>
+          </div>
           {/* 学外から向かうとき用: いつもの地図アプリで開く */}
           {destSpotInfo.lat!=null&&destSpotInfo.lng!=null&&<div style={{display:"flex",gap:6,marginTop:8}}>
             {[
@@ -1347,12 +1506,16 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         onPickOnMap={()=>{setSelectMode(pickerFor);setPickerFor(null);}}
         onClear={()=>{
           if(pickerFor==="origin"){setOrigin(null);setGpsOriginPos(null);setOriginFromGps(false);}
-          else{setDestination(null);setOrigin(null);setNavPhase("search");}
+          else exitRoute();
           setPickerFor(null);
         }}
         onClose={()=>setPickerFor(null)}/>
     :<div style={cardBase}>
       <div style={{display:"flex",alignItems:"stretch",padding:"6px 8px 6px 4px"}}>
+        <button className="cr-close" type="button" title={t("common.close")} aria-label={t("common.close")} onClick={exitRoute}
+          style={{display:"grid",placeItems:"center",background:"none",border:0,color:T.txH,cursor:"pointer",width:36,flexShrink:0,padding:0}}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H4m6-6-6 6 6 6"/></svg>
+        </button>
         <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",width:34,flexShrink:0,padding:"14px 0"}}>
           {origin==="__gps__"
             ?<div style={{width:12,height:12,borderRadius:"50%",background:ROUTE_COL,border:"2.5px solid #fff",boxShadow:`0 0 0 1.5px ${ROUTE_COL}55`,flexShrink:0}}/>
@@ -1377,6 +1540,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
           </button>
         </div>
       </div>
+      {destination&&!guiding&&<PathChoices {...{destination,entrance,setEntrance,avoidStairs,setAvoidStairs}}/>}
       {selectMode&&<div style={{padding:"0 12px 12px"}}>
         <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 8px 8px 12px",borderRadius:12,background:`${T.accent}12`,border:`1px solid ${T.accent}35`}}>
           <span style={{display:"flex",color:T.accent}}>{I.tgt}</span>
@@ -1387,7 +1551,8 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     </div>;
 
   /* ── Floating route info card (bottom) ── */
-  const routeCard=hasRoute&&!panelMin&&<div style={{
+  const routeCard=hasRoute&&!panelMin&&<div className="cr-summary" style={{
+    maxHeight:guiding?"78%":`max(122px,calc(100% - ${avoidStairs?238:183}px))`,overflowY:"auto",overscrollBehavior:"contain",
     position:"absolute",
     bottom:mob?12:20,
     left:mob?12:14,
@@ -1422,6 +1587,9 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         </div>
       </div>
     </div>
+    {!guiding&&<RouteActions key={`${origin}/${destination}/${entrance}/${avoidStairs}`} origin={origin} destination={destination} goal={destSpotInfo?.label} route={route}
+      onPoint={showManeuver} onPreview={origin!=="__gps__"||gpsOriginPos&&inCampusArea(gpsOriginPos.lat,gpsOriginPos.lng)?previewRoute:null}
+      pending={previewFor===route}/>}
     {/* 目的地が今日の次の授業の建物なら、その授業を出す */}
     {destIsNextCls&&<div style={{display:"flex",alignItems:"center",gap:8,marginTop:12,padding:"9px 12px",borderRadius:12,background:T.bg3,fontSize:12.5,color:T.tx,minWidth:0}}>
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={T.accent} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{flexShrink:0}}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1484,12 +1652,13 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     </div>
     <div>
       <div style={{fontSize:13,fontWeight:600,color:T.txH}}>{t("navi.noRoute")}</div>
-      <div style={{fontSize:11,color:T.txD,marginTop:2}}>{t("navi.noRouteHint")}</div>
+      {avoidStairs||entrance?<RouteRetry reset={()=>{setAvoidStairs(false);setEntrance(null);}}/>:
+        <div style={{fontSize:11,color:T.txD,marginTop:2}}>{t("navi.noRouteHint")}</div>}
     </div>
   </div>;
 
   // 下からのカードが出ている間、スマホでは地図切り替えボタンを隠す（重なるため）
-  const locPromptShown=!guiding&&navPhase==="search"&&((locConsent==null&&!locDenied)||locDeniedMsg)&&!!navigator.geolocation;
+  const locPromptShown=!guiding&&navPhase==="search"&&((locConsent==null&&!locDenied&&!view3d)||locDeniedMsg)&&!!navigator.geolocation;
   const bottomCardShown=(hasRoute&&!panelMin)||noRoute||navPhase==="detail"||locPromptShown;
   const pickerOpen=!!pickerFor||(navPhase==="search"&&!searchMin);
   const showMapToggle=!guiding&&!(mob&&bottomCardShown)&&!(mob&&pickerOpen);
@@ -1525,7 +1694,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const tileName={fontSize:10.5,fontWeight:800,lineHeight:1,whiteSpace:"nowrap"};
   const tileSep=<div style={{height:1,background:T.bdL,flex:"none"}}/>;
   // 歩いて見る（目の高さで。歩いているあいだは 3D の地図が画面の上に出る）：いちばん下に、色のついた文字のボタン
-  if(view3d&&!loading3d&&(showMapToggle||guiding)&&!pickerOpen)btnStack.push(<button key="walk" onClick={()=>map3dRef.current?.startWalk()} title={t("navi.stroll")} aria-label={t("navi.stroll")} style={{height:44,padding:"0 16px 0 12px",borderRadius:22,display:"flex",alignItems:"center",gap:6,border:"none",background:T.accent,color:"#fff",fontSize:13.5,fontWeight:800,boxShadow:"0 6px 16px -6px rgba(0,0,0,.45)",cursor:"pointer",whiteSpace:"nowrap",flex:"none"}}>{WALK_ICON}{t("navi.stroll")}</button>);
+  if(view3d&&!loading3d&&(showMapToggle||guiding)&&!pickerOpen)btnStack.push(<button key="walk" onClick={walkFromMap} title={t("navi.stroll")} aria-label={t("navi.stroll")} style={{height:44,padding:"0 16px 0 12px",borderRadius:22,display:"flex",alignItems:"center",gap:6,border:"none",background:T.accent,color:"#fff",fontSize:13.5,fontWeight:800,boxShadow:"0 6px 16px -6px rgba(0,0,0,.45)",cursor:"pointer",whiteSpace:"nowrap",flex:"none"}}>{WALK_ICON}{t("navi.stroll")}</button>);
   // 見せ方のカード：3D／建物の中（階のある建物があるときだけ。階を選ぶボタンはカードの左に出る）／表示（見え方・タイムスリップ。
   // 押すと左に選ぶ枠。アイコンはいまの見え方で、時刻に合わせるときは小さく A、過去にいるあいだは年の下 2 けた）
   if((showMapToggle||guiding)&&!pickerOpen){
@@ -1541,7 +1710,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         <span style={tileName}>{t("navi.tileInside")}</span>
       </button>}
       {view3d&&tileSep}
-      {view3d&&<button onClick={()=>setSlipOpen(v=>!v)} title={t("navi.viewMenu")} aria-label={t("navi.viewMenu")} aria-expanded={slipOpen} aria-pressed={!!slip3d} style={tileBtn(slipOpen||!!slip3d)}>
+      {view3d&&<button type="button" data-cb-toggle="" onClick={()=>setSlipOpen(v=>!v)} title={t("navi.viewMenu")} aria-label={t("navi.viewMenu")} aria-expanded={!!slipOpen} aria-pressed={!!slip3d} style={tileBtn(slipOpen||!!slip3d)}>
         <span style={{position:"relative",display:"flex"}}>
           {LOOK_ICON[look3d==="auto"?lookPhase3d:look3d]}
           {slip3d?<span style={{position:"absolute",right:-13,bottom:-2,fontSize:8.5,fontWeight:800,lineHeight:1}}>{`'${slip3d.slice(2,4)}`}</span>:look3d==="auto"&&<span style={{position:"absolute",right:-8,bottom:-2,fontSize:8,fontWeight:800,lineHeight:1,opacity:.7}}>A</span>}
@@ -1576,7 +1745,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     {t("navi.recenter")}
   </button>);
   // wrap-reverse で横の向きが入れかわるので、flex-start が右端（幅のちがうカードと「歩いて見る」を右端でそろえる）
-  const mapButtons=btnStack.length>0&&<div style={{position:"absolute",right:10,bottom:mob?118:122,zIndex:999,display:"flex",flexDirection:"column-reverse",flexWrap:"wrap-reverse",alignItems:"flex-start",alignContent:"flex-start",gap:10,maxHeight:`calc(100% - ${(mob?118:122)+(mob?120:14)}px)`,minHeight:44}}>{btnStack}</div>;
+  const mapButtons=btnStack.length>0&&<div className="nav-map-tools" style={{position:"absolute",right:10,bottom:mob?118:122,zIndex:999,display:"flex",flexDirection:"column-reverse",flexWrap:"wrap-reverse",alignItems:"flex-start",alignContent:"flex-start",gap:10,maxHeight:`calc(100% - ${(mob?118:122)+(mob?120:14)}px)`,minHeight:44}}>{btnStack}</div>;
   const outOfRegionChip=basemap==="illust"&&!view3d&&(outOfRegion||(gpsPos&&!inCampusArea(gpsPos.lat,gpsPos.lng)))&&!guiding&&!bottomCardShown&&!pickerOpen&&<div style={{position:"absolute",left:mob?10:0,right:mob?64:0,bottom:mob?18:24,zIndex:999,display:"flex",justifyContent:mob?"flex-start":"center",pointerEvents:"none"}}>
     <div style={{display:"flex",alignItems:"center",gap:10,padding:"8px 8px 8px 14px",borderRadius:20,background:T.bg2,border:`1px solid ${T.bdL}`,boxShadow:"0 6px 16px -6px rgba(0,0,0,.4)",whiteSpace:"nowrap",animation:"navSlideUp .2s ease-out",pointerEvents:"auto"}}>
       <span style={{fontSize:12,color:T.tx}}>{t("navi.illustAreaOnly")}</span>
@@ -1600,6 +1769,8 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
 @keyframes navPinDot{0%{transform:scale(.5)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
 @keyframes locPulse{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:1;transform:scale(1.5)}}
 @keyframes nav3dLoad{0%,100%{opacity:1}50%{opacity:.45}}
+.nav-map-tools{pointer-events:none}
+.nav-map-tools>*{pointer-events:auto}
 .gps-smooth{transition:transform .3s ease-out!important}
 @keyframes navHalo{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.9);opacity:0}}
 @keyframes navPickerIn{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
@@ -1629,20 +1800,29 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       trains
       features={features3d}
       streetView={streetView}
+      nameMode={nameMode}
+      trainXray={trainXray}
+      onWalkMode={setWalking3d}
+      roomPreview={!guiding && !hasRoute && navPhase==="search" ? tour : null}
+      onWalkVisit={stop=>setTour(overviewForStop(stop))}
+      onRenderStage={setRenderStage}
       dark={isDarkColor(T.bg)}
       accent={T.accent}
       initialView={leafletView()}
       spots={NAV_SPOTS}
-      origin={guiding&&guidingOriginRef.current?guidingOriginRef.current:origin==="__gps__"?gpsOriginPos:originSpotInfo}
-      dest={destSpotInfo||null}
+      origin={guiding&&guidingOriginRef.current?guidingOriginRef.current:route?.coords[0]||(origin==="__gps__"?gpsOriginPos:originSpotInfo)}
+      dest={destSpotInfo && route ? {...destSpotInfo,...route.coords.at(-1),entry:true} : destSpotInfo||null}
       route={route?.coords||null}
+      routeStairs={route?.stairs}
+      routeEntrance={entrance}
+      avoidStairs={avoidStairs}
       split={split3d}
       gps={gpsPos}
       guiding={guiding}
       follow={following}
       northUp={northUp}
       group={navPhase==="group"&&spotGroup?{prefix:spotGroup,col:SPOT_GROUPS.find(g=>g.prefix===spotGroup)?.col}:null}
-      fitPad={{top:mob?150:40,bottom:mob?260:60,left:mob?24:480,right:mob?24:60}}
+      fitPad={{top:mob?(avoidStairs?223:179):40,bottom:mob?(originFromGps?297:218):60,left:mob?24:466,right:mob?24:76}}
       onSpotTap={(id)=>spotTapRef.current?.(id)}
       onGroupTap={(id)=>{setDestination(id);setSpotGroup(null);setNavPhase("detail");}}
       onMapClick={()=>{if(navPhaseRef.current==="search")setSearchMin(true);}}
@@ -1651,32 +1831,24 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       onLoad={()=>{setReadyMapKey(map3dKey);scheduleView();}}
       onError={()=>{setView3d(false);setNotice3d(true);}}
       lookMode={look3d}
+      weather={weather3d} onWeather={setWeather3d}
       onLookPhase={setLookPhase3d}
       detail={detail3d}
       floorsStyle={{right:74,bottom:(mob?118:122)+54,maxHeight:`calc(100% - ${(mob?118:122)+54+(mob?120:20)}px)`,overflowY:"auto",padding:"2px 2px 2px 0"}}
       zoomWidth={56}
     />}
-    {/* タイムスリップの行き先（ボタンの列の左）。いまいる時代の枠に色 */}
-    {slipOpen&&view3d&&<div role="dialog" aria-label={t("navi.viewMenu")} style={{position:"absolute",right:74,bottom:(mob?118:122)+54,zIndex:1002,width:mob?"min(272px, calc(100% - 82px))":292,maxHeight:`calc(100% - ${(mob?118:122)+54+(mob?120:20)}px)`,overflowY:"auto",boxSizing:"border-box",background:T.bg2,border:`1px solid ${T.bdL}`,borderRadius:14,boxShadow:"0 10px 28px -10px rgba(0,0,0,.5)",padding:"10px 10px 9px",animation:"navSlideUp .18s ease-out"}}>
-      <div style={{display:"flex",alignItems:"center",gap:7,margin:"0 2px 8px",color:T.txH,fontSize:13.5,fontWeight:800}}>
-        {t("navi.viewLook")}
-        <button type="button" onClick={()=>setSlipOpen(false)} aria-label={t("navi.slipClose")} style={{marginLeft:"auto",border:"none",background:"none",color:T.txD,fontSize:18,lineHeight:1,cursor:"pointer",padding:"0 4px"}}>×</button>
-      </div>
-      {/* 見え方：時刻に合わせる・昼・夕方・夜（2026-11-25 整理：前は押すたびに順に変わるボタン） */}
-      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,margin:"0 0 10px"}}>
-        {LOOK_MODES.map(m=>{const on=look3d===m;return <button type="button" key={m} onClick={()=>pickLook3d(m)} aria-pressed={on} style={{display:"flex",alignItems:"center",gap:6,padding:"8px 9px",borderRadius:10,border:`1.5px solid ${on?T.accent:T.bdL}`,background:on?`${T.accent}14`:"transparent",color:T.txH,cursor:"pointer",font:"inherit",fontSize:12.5,fontWeight:700,textAlign:"left"}}>
-          <span style={{display:"flex",flex:"none"}}>{LOOK_ICON[m==="auto"?lookPhase3d:m]}</span>{t(LOOK_LABEL[m])}
-        </button>;})}
-      </div>
-      {!loading3d&&(hasEras3d||slip3d)&&<div style={{display:"flex",alignItems:"center",gap:7,margin:"0 2px 8px",color:T.txH,fontSize:13.5,fontWeight:800}}>
-        <span style={{display:"flex",color:T.accent}}>{SLIP_ICON}</span>{t("navi.slip")}
-      </div>}
-      {!loading3d&&(hasEras3d||slip3d)&&SLIP_ERAS.map(era=>{const on=(era.day||null)===(slip3d||null);return <button type="button" key={era.id} onClick={()=>pickSlip(era)} aria-pressed={on} style={{display:"block",width:"100%",boxSizing:"border-box",textAlign:"left",margin:"0 0 7px",padding:"9px 11px",borderRadius:10,border:`1.5px solid ${on?T.accent:T.bdL}`,background:on?`${T.accent}14`:"transparent",color:T.txH,cursor:"pointer",font:"inherit"}}>
-        <div style={{fontSize:13,fontWeight:800}}>{t(era.label)}</div>
-        <div style={{fontSize:11.5,color:T.txD,marginTop:2,lineHeight:1.4}}>{t(era.sub)}</div>
-      </button>;})}
-      {!loading3d&&(hasEras3d||slip3d)&&<div style={{fontSize:11,color:T.txD,lineHeight:1.5,margin:"1px 2px 0"}}>{t("navi.slipNote")}</div>}
-    </div>}
+    {view3d&&!walking3d&&!guiding&&!pickerOpen&&!bottomCardShown&&!slipOpen&&navPhase==="search"&&
+      <CampusTour dark={isDarkColor(T.bg)} selected={tour} onVisit={visitTour} onClose={()=>setTour(null)}
+        stage={features3d?.length===0?"error":loading3d?"stage":renderStage}
+        onRetry={()=>{setFeatures3d(null);setMapAttempt(v=>v+1);}}
+        onWalk={t=>map3dRef.current?.startWalkAt(tourSpawn(t))} onRoute={tourDirections}/>}
+    {view3d&&!walking3d&&<CampusDisplay open={slipOpen} close={()=>setSlipOpen(false)}
+      showBadge={!pickerOpen&&!bottomCardShown&&!guiding&&!nextClsCard&&navPhase==="search"}
+      openClock={()=>setSlipOpen("clock")} mode={look3d} phase={lookPhase3d}
+      weather={weather3d} pickWeather={setWeather3d}
+      names={nameMode} pickNames={pickNames} pickLook={pickLook3d}
+      xray={trainXray} pickXray={pickXray}
+      slipDay={slip3d} pickEra={pickSlip} eras={!loading3d&&(hasEras3d||!!slip3d)} />}
     {slipNote&&view3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?18:24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
       <div style={{padding:"8px 14px",borderRadius:16,background:"rgba(14,32,48,.88)",color:"#fff",fontSize:12.5,fontWeight:700,boxShadow:"0 6px 16px -6px rgba(0,0,0,.5)",animation:"navSlideUp .2s ease-out"}}>{slipNote==="now"?t("navi.slipBackNote"):t("navi.slipToNote",{era:t(SLIP_ERAS.find(e=>e.id===slipNote)?.label||"navi.slip")})}</div>
     </div>}

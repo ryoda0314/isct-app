@@ -1,10 +1,10 @@
 // 大岡山駅のホームドアの戸（2026-11-11、ユーザー「駅の中も含めて作ってほしい。すでに走ってる電車も併せて、うまく組み合うように」）：
 // buildMesh が集めた戸の口（res.psd：{ a, b（口の両端。平面 m）, z0, z1, n, style（"mg" / "om"）, track（線路 track の id） }）を、
-// その線路に止まって扉を開けている電車（campus3dTrains の trainsAt の open）に合わせて開く。電車の車体の長さの中にある口だけ開く
-// （5 両の電車なら 6 両目より先の口は閉じたまま）。形は campus3dInterior の psdLeaves、描くのは campus3dLayer の createDoorsLayer
+// 同じ線路上の車両の扉が来た口だけ開く。戸の形は campus3dInterior の psdLeaves、描画は campus3dLayer の createDoorsLayer。
 import { psdLeaves } from "./campus3dInterior.js";
 import { Mesh } from "./campus3dMesh.js";
-import { projectOnRoute, trainLength } from "./campus3dTrains.js";
+import { projectOnRoute } from "./campus3dTrains.js";
+import { doorDistance } from "./campus3dRailDoors.js";
 
 export const PSD_LAYER_ID = "cb-psd";
 
@@ -23,22 +23,22 @@ export function preparePsd(list, prep, tracks) {
         const ri = prep.routes.findIndex((r) => r.key === key);
         if (ri < 0) return null;
         const pr = projectOnRoute(prep.routes[ri], c);
-        return pr.d < 6 ? { ri, s: pr.s } : null;
+        const radius=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])*.5;
+        return pr.d < 6 ? { ri, s: pr.s, radius } : null;
       })
       .filter(Boolean);
     return { d, on };
   });
 }
 
-// いまの戸の開き具合（0〜1）：その線路に止まって扉を開けている電車の車体の長さの中に口のまん中があれば、電車の扉と同じ
+// 大井町線は5両と7両、どちらも4扉。乗降口に重なるものだけ開く。
 export function psdOpen(P, trains) {
   return P.map(({ on }) => {
     let o = 0;
     if (!on.length) return 0;
     for (const t of trains || []) {
       if (!(t.open > 0)) continue;
-      const half = trainLength(t.cars, t.carLen) / 2 - 0.3;
-      for (const q of on) if (q.ri === t.route && Math.abs(q.s - t.s) < half) o = Math.max(o, t.open);
+      for (const q of on) if (q.ri === t.route && Math.abs(doorDistance(t,q.s)) < q.radius) o = Math.max(o, t.open);
     }
     return o;
   });

@@ -159,7 +159,10 @@ test("the whole hillside road, curb crossing and arcade approach are walkable in
     groundAt: ll => terrain.at(...toXY(ll), 23.6),
   });
   const routes = [
-    { maxStep: .025, points: [[-57, -36], [-40, -24.65], [-25, -14.3], [-12, -6.5], [0, -4.4], [30, -5.1], [52, -5.9], [58, -7.2], [64, -10.8]] },
+    // Pass on the carriageway side of the tree at the toe of the
+    // west steps and of the low bank light (IMG_1375 346.933–355.033).
+    { maxStep: .025, points: [[-57, -36], [-40, -24.65], [-25, -14.3], [-16.99, -8.25],
+      [-12, -6.5], [-5.63, -4.2], [0, -4.4], [30, -5.1], [52, -5.9], [58, -7.2], [64, -10.8]] },
     { maxStep: .085, points: [[5, -6.5], [5, -8.36], [5, -9.45]] },
     { maxStep: .075, points: [[40, -1.1], [43.5, -1.14], [45.5, -1.28], [47.7, -1.3]] },
     { maxStep: .06, points: [[4.12, -4.55], [4.12, -.4], [4.12, 1.75], [4.12, 6.77]] },

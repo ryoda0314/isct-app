@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>滝プラザの座席図 ｜ 大岡山の歩ける3Dマップ</title>
+<style>
+:root{--ink:#132f36;--leaf:#08645c;--dim:#516d73;--line:#dbe5e3;--bg:#eff4f2;--soft:#e5f3ed;--ochre:#96531e;--paper:#fff;--blue:#2c5489}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.65 "Yu Gothic UI","Hiragino Kaku Gothic ProN",Meiryo,sans-serif}
+button,input,select{font:inherit;color:inherit}button,select{appearance:none;cursor:pointer;background:none;border:0;padding:0;border-radius:8px}button:hover{background:#eff5f2}button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #4287a9;outline-offset:2px}
+header{display:flex;gap:20px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--paper)}
+h1,h2,h3,p{margin:0}h1{font-size:20px;letter-spacing:.03em}h2{font-size:18px;line-height:1.45}h3{font-size:14px}strong,b,button,h1,h2,h3{font-weight:650}.eyebrow{font-size:10.5px;letter-spacing:.13em;color:var(--dim);font-weight:650;line-height:1.5}
+nav,#filters{display:flex;gap:4px;background:#edf2f1;border-radius:10px;padding:3px}
+nav{margin:auto;flex-shrink:0}nav button{font-size:14px;min-width:54px;padding:7px 10px;color:var(--dim);line-height:1.4}
+nav button[aria-pressed=true],.grid button[aria-pressed=true]{color:white;background:var(--leaf)}
+.border{border:1px solid var(--line);padding:7px 13px;background:white}.csv{display:flex;align-items:center;font-size:12px;gap:9px;white-space:nowrap}
+main{display:grid;grid-template-columns:236px minmax(320px,1fr) 287px;gap:12px;margin:14px auto 0;padding:0 16px;height:calc(100dvh - 144px);min-height:548px;max-width:1750px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;min-width:0}.pane{overflow:auto;scrollbar-width:thin;padding:17px}.column{display:flex;flex-direction:column;gap:15px}
+.hint{font-size:12px;line-height:1.75;color:var(--dim)}.subtle{font-size:12px;color:var(--dim);font-weight:600}
+hr{margin:14px 0;border:none;border-top:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:13px}.stats>div{background:#f3f7f5;border-radius:9px;padding:8px 10px}
+.stats strong{display:block;font-size:24px;line-height:1.26;font-variant-numeric:tabular-nums}
+.stats label{font-size:11px}.stats>div:first-child{background:var(--soft);color:var(--leaf)}
+.amber{color:var(--ochre)}.pills{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px}
+#zones{margin:0 -6px}#zones button{display:flex;align-items:center;width:100%;justify-content:space-between;text-align:left;padding:7px 9px;gap:4px;font-size:13px}
+#zones button span{font-variant-numeric:tabular-nums;font-size:12px}#zones button[aria-pressed=true]{background:var(--soft);color:var(--leaf)}#zones .store{color:#735d44}#zones .old{color:#647481}#zones .area{color:var(--blue)}
+#fitAll{color:var(--leaf);font-size:12px;padding:4px 6px}
+.map{position:relative;display:flex;flex-direction:column;overflow:hidden;background:#f9fbfa}
+.bar{display:flex;align-items:center;padding:11px 14px;background:var(--paper);border-bottom:1px solid var(--line);justify-content:space-between;gap:6px;flex-wrap:wrap}
+#maplabel{font-size:14px;font-weight:700}#maplabel em{font-style:normal;font-size:12px;margin-left:8px;color:var(--leaf)}
+#filters button{padding:4px 9px;color:var(--dim);font-size:12px}
+#filters button[aria-pressed=true]{background:white;color:var(--ink);box-shadow:0 1px 3px #122a3021}
+#map{display:block;flex:auto;width:100%;min-height:0;touch-action:none;user-select:none;cursor:grab}
+#map.drag{cursor:grabbing}.plot{color:#233a41;cursor:pointer;outline:none}
+.plot:hover .mark,.plot:focus .mark,.plot.selected .mark{stroke:#007a60;stroke-width:2.5px;vector-effect:non-scaling-stroke}
+.plot:hover .hit,.plot:focus .hit{fill:#62b99a45}.plot.selected .hit{fill:#109f7350}.plot:hover{opacity:1}.faint{opacity:.28}.filtered{opacity:.1;pointer-events:none}.scale{position:absolute;left:16px;bottom:54px;padding:4px 7px;border-radius:4px;background:#ffffffed;font-size:11px;font-weight:650;text-align:center;pointer-events:none}
+#rule{height:5px;border:solid var(--dim);border-width:0 1px 2px}
+#zoom{position:absolute;right:13px;bottom:58px;background:white;border:1px solid var(--line);border-radius:10px;box-shadow:0 2px 8px #132f3610;display:flex;flex-direction:column}
+#zoom button{font-family:Arial,sans-serif;font-size:20px;line-height:1.1;width:36px;height:35px;display:grid;place-items:center}
+#compass{position:absolute;top:74px;left:12px;pointer-events:none;text-align:center;font:600 11px Arial;color:#2f464b;background:#ffffffcb;border-radius:16px;padding:6px}
+.legend{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:5px 15px;border-top:1px solid var(--line);background:white;padding:10px 8px;color:var(--dim);font-size:11px;font-weight:650}.legend span{display:flex;gap:5px;align-items:center}.legend i{height:11px;width:11px;border-radius:3px;display:inline-block;background:#dcf2e8;border:1.5px solid #147965}.legend .approx{border:1.5px dashed #bc681a;background:#ffdfab}.legend .place{background:#c5d6eb;border-color:#4876a7}.legend .stack{background:#eee2d4;border-color:#866f53}.legend .legacy{background:#e3e7eb;border-color:#798991}
+#details p{margin-top:9px;font-size:13px}#details .excerpt{color:var(--dim);font-size:12px;overflow-wrap:anywhere}#details .src{display:block;font-weight:700;font-size:11px;color:var(--dim);margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0}
+.grid button{display:flex;align-items:center;flex-direction:column;background:#f3f6f5;line-height:1.35;color:var(--ink);padding:6px 0}
+.grid button span{font-size:10px;font-weight:500}.grid button:hover,.seatlink:hover{background:var(--soft)}
+#list{margin-top:9px}.seatlink{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500;padding:5px 4px;width:100%;text-align:left}.seatlink[aria-pressed=true]{background:var(--soft);color:var(--leaf)}
+.seatlink b{font-size:11px;min-width:27px;font-variant-numeric:tabular-nums}.seatlink small{margin-left:auto;white-space:nowrap}
+.dot{flex:none;height:12px;width:12px;border:1px solid #0002;border-radius:50%}.detail{padding:13px;background:#f1f7f5;border-radius:10px;margin-top:12px}.detail h3{font-size:14px}
+.detail #pos{font-size:11px;color:#48656b;margin-top:7px;font-variant-numeric:tabular-nums}.note{font-size:12px;color:var(--dim);line-height:1.7}footer{margin:0 auto;max-width:1750px;padding:10px 24px 17px;font-size:11.8px;color:var(--dim)}
+@media(min-width:1400px){main{grid-template-columns:270px minmax(420px,1fr) 312px;gap:16px}.pane{padding:20px}.stats label{font-size:12px}}
+@media(max-width:1080px){main{grid-template-columns:203px minmax(270px,1fr) 247px;gap:8px;padding:0 9px}.pane{padding:13px}#zones button{font-size:12px}.bar{padding:10px}.legend{gap:4px 8px}.scale{bottom:72px}#zoom{bottom:76px}}
+@media(max-width:876px){
+ header{gap:8px;padding:12px 15px;flex-wrap:wrap}h1{font-size:18px}.csv{margin-left:auto}nav{width:100%;order:3}nav button{flex:1}
+ main{display:flex;flex-direction:column;height:auto;padding:0 10px;margin:9px auto;max-width:700px}.map{order:2;height:clamp(480px,72dvh,720px)}.pane{overflow:visible}.right{order:3}
+ .map.wedge{height:clamp(352px,91vw,480px)}
+ .library #zoom{position:static;align-self:flex-end;flex-direction:row;margin:4px 12px 9px}
+ .library .scale{bottom:45px}.library #compass{top:79px}
+ .library #zoom button{width:43px;height:38px}
+ .map.targetSeat{height:clamp(375px,55dvh,540px);scroll-margin-top:8px}
+ #zones{display:flex;overflow:auto;gap:5px;margin:0 -4px;padding:1px 3px 7px;scrollbar-width:thin}#zones button{width:auto;background:#f5f7f6;white-space:nowrap;gap:8px}
+ .stats{grid-template-columns:repeat(4,1fr);padding-top:7px}.stats>div{padding:5px 7px}.stats strong{font-size:20px}
+ .left hr,.left .hint,.left .eyebrow{display:none}.left .pills{margin:8px 0 4px}.left{padding:10px 13px 6px}.left h2{font-size:16px}.stats label{font-size:10px}
+ #compass{top:97px}.bar{padding:9px 12px}#filters button{padding:3px 7px}.grid button{padding:8px}.legend{gap:5px 12px;padding:8px;font-size:10.5px}
+ #list{max-height:330px;overflow:auto}.seatlink{padding:8px;font-size:13px}.right{padding:15px}.right #details p{font-size:14px}footer{padding:8px 16px 21px}
+}
+@media print{body{background:white}main{display:grid;grid-template-columns:155px 1fr 185px;min-height:0;height:165mm;padding:0}.card{overflow:clip}.bar,#zoom,#filters,.csv,#list,.right .note{display:none}#zones button{padding:3px}.stats{display:none}#details p{font-size:11px}#details .excerpt{font-size:10px}@page{size:landscape;margin:8mm}}
+</style>
+<header>
+  <div><div class="eyebrow">大岡山　/　3Dマップ資料</div><h1>滝プラザの座席図</h1></div>
+  <nav aria-label="階を選ぶ" id="floors"></nav>
+  <button class="border csv" id="csv"><svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 1v10m-4-4 4 4 4-4M1 11v3h12v-3"/></svg>この階のCSV</button>
+</header>
+<main>
+  <section class="card pane left">
+    <div class="eyebrow" id="level"></div><h2 id="headline"></h2>
+    <div id="stats" class="stats"></div>
+    <hr>
+    <div class="pills"><h3>場所から探す</h3><button id="fitAll">階全体を表示</button></div>
+    <div id="zones"></div><hr>
+    <p class="hint" id="countnote">ソファ・造作席は家具や座面ごとに数えています。ベンチ上の位置や畳の辺、収納、未照合は別集計です。</p>
+  </section>
+  <section class="card map">
+    <div class="bar">
+      <div id="maplabel" aria-live="polite"></div>
+      <div id="filters" role="group" aria-label="図の表示">
+        <button data-mode="checks">照合状況</button>
+        <button data-mode="colour">座面色</button>
+        <button data-mode="guess">推定のみ</button>
+      </div>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" id="map" aria-label="座席と机の平面図。ドラッグで移動、拡大できます"></svg>
+    <div id="compass">N<br><svg width="19" height="24" viewBox="-11 -13 22 26"><path d="M0-12 7 10 0 6-7 10Z" transform="rotate(-6.63)" fill="#355358"/></svg></div>
+    <div class="scale"><span id="metres"></span><div id="rule"></div></div>
+    <div id="zoom"><button id="plus" aria-label="拡大">+</button><button id="reset" aria-label="表示を戻す"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m6 0h4v-4"/></svg></button><button id="minus" aria-label="縮小">−</button></div>
+    <div class="legend" id="legend"></div>
+  </section>
+  <aside class="card pane right" id="context">
+    <div id="details" aria-live="polite"></div>
+    <div id="tables"></div>
+    <div id="list"></div>
+  </aside>
+</main>
+<footer>撮影時の配置を再現した3Dモデルの照合用です。現在の空席や定員は示していません。向きは着席時の正面、A・Bは建物の軸に沿った概算位置（m）です。動画名は識別番号、時刻は冒頭からの秒数です。</footer>
+<script>
+"use strict";
+const {floors,zone,tableView,site}=/* plan data */;
+const $=id=>document.getElementById(id), svg=$("map");
+let level=floors[0],area=site?.start??"event",focus=null,group=null,mode="checks",box=null;
+const library=site?.key==="library";
+if(library){
+  document.body.classList.add("library");
+  document.title=site.name+"の座席図 ｜ 大岡山の歩ける3Dマップ";
+  document.querySelector("h1").textContent=site.name+"の座席図";
+  $("countnote").textContent=site.note;
+}
+const sum=rows=>rows.reduce((n,s)=>n+(s.quantity||1),0);
+const subset=()=>level.entries.filter(s=>(!area||s.area===area)&&(!group||s.group===group));
+const status=s=>s.status==="store"?(s.estimated?"収納・数は推定":"収納"):s.status==="old"?"未照合":s.status==="area"?"着席範囲":s.estimated?"推定あり":"映像等で照合";
+const badge=s=>s.status==="store"?s.quantity+"脚":s.status==="area"?"位置":s.status==="old"?"未照合":s.estimated?"推定":"";
+const entries=()=>mode==="guess"?subset().filter(s=>s.estimated):subset();
+const press=b=>b?' aria-pressed="true"':' aria-pressed="false"';
+const points=poly=>poly.map(([x,y])=>x+","+-y).join(" ");
+const svgPoly=(p,a)=>'<polygon points="'+points(p)+'" '+a+'/>';
+const dots={"pick":["#d4efe6","#1e7966"],"estimate":["#ffe1ac","#af5c0a"],"area":["#dce8f8","#406f9a"],"old":["#e0e5e9","#81929a"],"store":["#ede1d1","#90704e"]};
+function layer(s){
+  const [bg,line]=dots[s.estimated && s.status==="pick"?"estimate":s.status];
+  const fill=mode==="colour"?(s.colour||"#eef2f1"):bg;
+  const faded=(area&&s.area!==area)||(group&&s.group!==group);
+  const hide=mode==="guess"&&!s.estimated;
+  const klass=hide?" filtered":focus===s?" selected":faded?" faint":"";
+  const detail=zone[s.area][0]+"　"+s.tag+"　"+s.label+"・"+status(s);
+  let html='<g data-id="'+s.id+'" role="button" aria-label="'+detail+'" tabindex="'+(hide||faded?-1:0)+'" class="plot'+klass+'"><title>'+detail+'</title>';
+  html+='<circle class="hit" cx="'+s.x+'" cy="'+(-s.y)+'" r=".32" fill="transparent"/>';
+  const pattern=s.estimated?' stroke-dasharray=".079 .046"':"";
+  html+=svgPoly(s.ring,'class="mark" fill="'+fill+'" stroke="'+line+'" stroke-width=".037" stroke-linejoin="round"'+pattern);
+  const content=s.status==="store"?s.quantity:s.status==="old"?"":(mode==="colour"?s.tintGuess:s.estimated)?"?":"";
+  if(content)html+='<text x="'+s.x+'" y="'+(-s.y+.084)+'" fill="'+(mode==="colour"?"#fff":line)+'" stroke="'+(mode==="colour"?"#1b353b":bg)+'" stroke-width=".027" paint-order="stroke" font-size=".259" text-anchor="middle" font-weight="bold">'+content+'</text>';
+  if(s.dir!==null && s.status!=="old"){
+    html+='<path d="M-.071 -.247 0 -.338 .071 -.247Z" transform="translate('+s.x+' '+(-s.y)+')rotate('+s.dir+')" fill="'+line+'" stroke="white" stroke-width=".013"/>';
+  }
+  if(focus===s)html+='<circle cx="'+s.x+'" cy="'+(-s.y)+'" r=".425" fill="none" stroke="#087964" stroke-width=".044"/>';
+  return html+"</g>";
+}
+function draw(){
+  const f=level;
+  const ink={platform:"#e0e9da",pier:"#90a4a4",table:"#ead9bc",case:"#d4dddb"};
+  const lines={stair:["#c0ccc9",.042],wall:["#73898b",.114],glass:["#78acbe",.072]};
+  let body=svgPoly(f.outline,'fill="#fffefa" stroke="#9eafae" stroke-width=".115"');
+  for(const p of f.gaps)body+=svgPoly(p,'fill="#e8efee" stroke="#b4c1c2" stroke-width=".064"');
+  for(const [kind,p,q] of f.lines){
+    body+='<polyline points="'+points([p,q])+'" stroke="'+lines[kind][0]+'" stroke-width="'+lines[kind][1]+'"/>';
+  }
+  for(const [kind,p,name] of f.surfaces){
+    body+=svgPoly(p,'fill="'+ink[kind]+'" stroke="'+(kind==="table"?"#baaa91":"#adbcb8")+'" stroke-width=".022"');
+    if(name){
+      const [x,y]=p.reduce(([a,b],[u,v])=>[a+u/p.length,b+v/p.length],[0,0]);
+      body+='<text x="'+x+'" y="'+(-y+.101)+'" font-family="Arial" font-weight="bold" text-anchor="middle" fill="#675639" font-size=".31">'+name+'</text>';
+    }
+  }
+  const sorted=f.entries.slice().sort((a,b)=>Number(a===focus)-Number(b===focus));
+  svg.innerHTML=body+sorted.map(layer).join("");
+  const text=mode==="colour"?"座面の近似色　？は色が不明瞭　白は色情報なし":"";
+  $("legend").innerHTML=text||(library?'<span><i></i>照合</span><span><i class="approx"></i>推定</span><span><i class="place"></i>ベンチ</span><span><i class="legacy"></i>未照合</span>':'<span><i></i>照合</span><span><i class="approx"></i>推定</span><span><i class="place"></i>ベンチ・畳</span><span><i class="stack"></i>収納</span><span><i class="legacy"></i>未照合</span>');
+}
+function allUnit(area){
+  if(["mat","garden","kotatsu","bench"].includes(area))return "か所";
+  if(["rest","lounge","world","nook","legacy"].includes(area))return "点";
+  return "脚";
+}
+function labels(){
+  $("floors").innerHTML=floors.map(f=>'<button data-floor="'+f.id+'" '+press(f===level)+'>'+f.id+'</button>').join("");
+  $("level").textContent=level.floor;
+  if(library)$("compass").querySelector("path").setAttribute("transform","rotate("+level.north+")");
+  $("headline").textContent=level.title;
+  const n=k=>sum(level.entries.filter(s=>s.status===k));
+  const guess=level.entries.filter(s=>s.status==="pick"&&s.estimated).length;
+  $("stats").innerHTML=[[n("pick")+(library?n("old"):0),library?"椅子・ソファ":"座面・家具"],[guess,"うち推定"],[n("area"),library?"ベンチ":"ベンチ・畳"],[n("old"),"未照合"]].map(([num,name],j)=>'<div'+(j===1?' class="amber"':'')+'><strong>'+num+'</strong><label>'+name+'</label></div>').join("");
+  const places=Object.keys(zone).filter(k=>level.entries.some(s=>s.area===k));
+  $("zones").innerHTML=places.map(k=>{
+    const v=level.entries.filter(s=>s.area===k);
+    const unit=allUnit(k);
+    return '<button data-area="'+k+'" class="'+v[0].status+'"'+press(area===k)+'>'+zone[k][0]+'<span>'+sum(v)+unit+'</span></button>';
+  }).join("");
+  const counter=!area?"件":allUnit(area);
+  const first=focus?focus.tag+"　"+focus.label:(area?zone[area][0]:level.floor+"全体")+(group?"　"+group+"卓":"");
+  $("maplabel").innerHTML=first+'<em>'+(focus?status(focus):mode==="guess"?entries().length+"件の推定":sum(entries())+counter)+'</em>';
+  document.querySelectorAll("[data-mode]").forEach(btn=>btn.setAttribute("aria-pressed",btn.dataset.mode===mode));
+}
+function info(){
+  const [title,desc,src]=zone[area]||[level.floor+"の全体図",library?level.summary:"左の場所名か座席の記号を選ぶと、照合した録画と数え方を表示します。収納の数字はその位置にある脚数です。",""];
+  const all=subset(),est=all.filter(s=>s.estimated).length;
+  let top='<div class="eyebrow">'+level.id+'　/　'+(focus?"座席の照合":"配置の根拠")+'</div>';
+  top+='<h2>'+(group?group+" 卓　"+all.length+"脚":title)+'</h2>';
+  if(focus){
+    const s=focus;
+    top+='<div class="detail"><h3>'+s.tag+'　'+s.label+'</h3><div class="'+(s.estimated?"amber":"subtle")+'">'+status(s)+(s.quantity?"　"+s.quantity+"脚":"")+'</div>';
+    if(s.tintGuess)top+='<div class="note">座面の色は推定です。</div>';
+    top+='<p id="pos">A '+s.x.toFixed(2)+'　B '+s.y.toFixed(2)+(s.dir==null?"":"　向き "+Math.round(s.dir)%360+"°")+'</p></div>';
+  }
+  if(area && all[0]?.status==="pick"){
+    const unit=allUnit(area);
+    top+='<p class="note">計 '+all.length+unit+'　／　うち推定 '+est+unit+'</p>';
+  }
+  if(!group||!focus)top+='<p>'+desc+'</p>';
+  if(focus?.explain)top+='<p class="note">'+focus.explain+'</p>';
+  if(src)top+='<span class="src">'+(library?"資料・動画の秒数":"参照した録画・秒")+'</span><div class="excerpt">'+(focus?.source||(group?"1462 · "+tableView[group]:src))+'</div>';
+  if(!entries().length)top+='<p class="amber">この範囲に推定印はありません。</p>';
+  $("details").innerHTML=top;
+  if(area==="event"){
+    const tableButtons=Object.keys(tableView).map(k=>{
+      const rows=level.entries.filter(s=>s.group===k);
+      return '<button data-table="'+k+'" '+press(group===k)+'>'+k+'<span>'+rows.length+'脚'+(rows.some(s=>s.estimated)?"*":"")+'</span></button>';
+    }).join("");
+    $("tables").innerHTML='<hr><div class="pills"><h3>卓を選ぶ</h3><button class="subtle" data-area="event">24卓に戻る</button></div><div class="grid">'+tableButtons+'</div><div class="note">＊ 推定を含む卓。記号は照合用です。</div>';
+  }else $("tables").innerHTML="";
+  $("list").innerHTML=!area?"":entries().map(s=>'<button class="seatlink" data-index="'+s.id+'" '+press(s===focus)+'><span class="dot" style="background:'+(s.colour||"#e7edea")+'"></span><b>'+s.tag+'</b>'+s.label+'<small class="'+(s.estimated?"amber":"subtle")+'">'+badge(s)+'</small></button>').join("");
+}
+function setBox(v){
+  box=v;
+  svg.setAttribute("viewBox",box.join(" "));
+  const unit=Math.min(svg.clientWidth/box[2],svg.clientHeight/box[3]);
+  const metres=[.2,.5,1,2,5,10,20].find(q=>q*unit>=40)||20;
+  $("rule").style.width=unit*metres+"px";$("metres").textContent=metres+" m";
+}
+function fit(){
+  const pts=area?subset().flatMap(s=>s.ring):level.outline;
+  const x=pts.map(p=>p[0]),y=pts.map(p=>-p[1]);
+  const left=Math.min(...x),right=Math.max(...x),top=Math.min(...y),bottom=Math.max(...y);
+  const pad=group ? .66 : area ? 1.17 : 1.35;
+  setBox([left-pad,top-pad,right-left+2*pad,bottom-top+2*pad]);
+}
+function render(reset=true){
+  const card=svg.closest(".map");
+  card.classList.toggle("wedge",!!library && (level.id==="2F" || level.id==="3F") && !focus);
+  card.classList.toggle("targetSeat",!!library && !!focus);
+  draw();labels();info();
+  if(reset)fit();
+}
+function selectZone(k){
+  area=k;group=focus=null;mode=mode==="guess"?"checks":mode;
+  $("context").scrollTop=0;
+  render();
+}
+function selectSeat(id,keep=false){
+  const s=level.entries[id];
+  focus=s;area=s.area;group=s.group||null;
+  render(false);
+  if(!keep){
+    if(group)fit();
+    else setBox([s.x-2.3,-s.y-2,4.6,4]);
+  }
+  $("context").scrollTop=0;
+  if(library && !keep && matchMedia("(max-width:876px)").matches)
+    svg.closest(".map").scrollIntoView({block:"start"});
+}
+$("floors").onclick=e=>{
+  const b=e.target.closest("[data-floor]");if(!b)return;
+  level=floors.find(f=>f.id===b.dataset.floor);$("zones").scrollLeft=0;
+  selectZone(null);
+};
+$("fitAll").onclick=()=>selectZone(null);
+$("filters").onclick=e=>{
+  if(!e.target.dataset.mode)return;
+  mode=e.target.dataset.mode;
+  if(mode==="guess"){focus=group=null}
+  render(mode==="guess");
+};
+document.querySelector("main").addEventListener("click",e=>{
+  const btn=e.target.closest("button");if(!btn)return;
+  const {area:k,table,index}=btn.dataset;
+  if(k)selectZone(k);
+  if(table){
+    focus=null;group=table===group?null:table;
+    if(group && mode==="guess"&&!entries().length)mode="checks";
+    render();$("context").scrollTop=0;
+  }
+  if(index!=null)selectSeat(+index);
+});
+function world(x,y){
+  const p=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse());
+  return [p.x,p.y];
+}
+function zoom(k,x=box[0]+box[2]*.5,y=box[1]+box[3]*.5){
+  if(box[2]*k<1.42 || Math.max(box[2],box[3])*k>112)return;
+  setBox([x+(box[0]-x)*k,y+(box[1]-y)*k,box[2]*k,box[3]*k]);
+}
+$("reset").onclick=fit;$("plus").onclick=()=>zoom(.72);$("minus").onclick=()=>zoom(1/.72);
+svg.addEventListener("wheel",e=>{
+  e.preventDefault();zoom(Math.exp(Math.max(-.31,Math.min(.31,e.deltaY*.002))),...world(e.clientX,e.clientY));
+},{passive:false});
+const fingers=new Map();
+let moved=false;
+function pinch(){
+  const [a,b]=fingers.values();
+  return b?[(a.x+b.x)/2,(a.y+b.y)/2,Math.hypot(a.x-b.x,a.y-b.y)]:[a.x,a.y,0];
+}
+svg.onpointerdown=e=>{
+  const x=e.clientX,y=e.clientY;
+  moved=fingers.size>0;fingers.set(e.pointerId,{x,y,startX:x,startY:y,id:e.target.closest("[data-id]")?.dataset.id});
+  svg.setPointerCapture(e.pointerId);
+};
+svg.onpointermove=e=>{
+  const f=fingers.get(e.pointerId);if(!f)return;
+  const [x,y,d]=pinch(),from=world(x,y);
+  f.x=e.clientX;f.y=e.clientY;
+  moved=moved||Math.hypot(f.x-f.startX,f.y-f.startY)>4;
+  if(!moved)return;
+  svg.classList.add("drag");
+  const [u,v,next]=pinch(),to=world(u,v);
+  setBox([box[0]+from[0]-to[0],box[1]+from[1]-to[1],box[2],box[3]]);
+  if(d>2 && next>2)zoom(d/next,...from);
+};
+svg.onpointerup=e=>{
+  const f=fingers.get(e.pointerId);fingers.delete(e.pointerId);
+  if(!fingers.size)svg.classList.remove("drag");
+  if(f && !moved && f.id!=null)selectSeat(+f.id);
+};
+svg.onpointercancel=svg.onlostpointercapture=e=>{
+  fingers.delete(e.pointerId);if(!fingers.size)svg.classList.remove("drag");
+};
+svg.onkeydown=e=>{
+  if(e.key==="Enter"||e.key===" "){
+    const id=e.target.closest("[data-id]")?.dataset.id;
+    if(id!=null){e.preventDefault();selectSeat(+id);svg.querySelector('[data-id="'+id+'"]').focus()}
+  }
+};
+window.addEventListener("keydown",e=>{
+  if(e.key==="Escape")selectZone(focus||group?area:null);
+});
+new ResizeObserver(()=>{if(box)setBox(box)}).observe(svg);
+$("csv").onclick=()=>{
+  const header=["階","区画","記号","種類","状態","脚数または点数","A(m)","B(m)","方位（B軸から時計回り）","座面色（近似）","色推定","参照（録画番号・秒）"];
+  const rows=level.entries.map(s=>[level.id,zone[s.area][0],s.tag,s.label,status(s),s.quantity||1,s.x.toFixed(2),s.y.toFixed(2),
+    s.dir==null?"":Math.round(s.dir)%360,s.colour||"",s.tintGuess?"推定":"",s.source||(s.group?"1462 · "+tableView[s.group]:zone[s.area][2])]);
+  const data=[header,...rows].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n");
+  const link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff",data],{type:"text/csv;charset=utf-8"}));
+  link.download=(site?.key||"taki")+"-"+level.id+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+};
+render();
+</script>
+</html>

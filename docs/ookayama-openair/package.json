@@ -1,0 +1,9 @@
+{
+  "name": "ookayama-openair-qa",
+  "private": true,
+  "scripts": {
+    "test": "cd ../.. && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 scripts/test-campus-openair.mjs scripts/test-campus-openair-loading.mjs scripts/test-campus-openair-routes.mjs scripts/test-campus-pavement-colors.mjs scripts/test-campus-avenue.mjs scripts/test-campus-plants.mjs scripts/test-campus-deck.mjs scripts/test-campus-rain.mjs scripts/test-campus-stars.mjs scripts/test-campus-rendering.mjs scripts/test-campus-sky-motion.mjs scripts/test-campus-moon.mjs scripts/test-campus-star-guide.mjs scripts/test-campus-south-stair.mjs scripts/test-campus-south-workshop.mjs scripts/test-campus-west-lane.mjs scripts/test-campus-west9.mjs scripts/test-campus-west-paths.mjs scripts/test-campus-ookayama-gate.mjs scripts/test-campus-gate-garden.mjs scripts/test-campus-ookayama-taki.mjs scripts/test-campus-wayfinding.mjs scripts/test-taki-exterior.mjs",
+    "build": "node build-preview.mjs",
+    "start": "node build-preview.mjs start"
+  }
+}

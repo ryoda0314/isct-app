@@ -6,12 +6,59 @@
 // （手すり）、平地の段差のふち（柵）からは落ちない。どこからでも歩きはじめられるよう、画面で指したところの立てる面も出す（pick）。
 // ここは位置・速さ・向きの計算と、目の位置から MapLibre のカメラ（中心・ズーム・中心の標高）を出す計算。DOM も MapLibre も使わない
 import { squareGrade } from "./campus3dStreetPavement.js";
+import { townBlocks, townTrees, blockRoof } from "./campus3dTown.js";
+import { guideway } from "./campus3dGuideway.js";
+import { addNorthGarden } from "./campus3dGarden.js";
+import { prepareHonkanRoofs, honkanRooftop } from "./campus3dHonkanRoofs.js";
+import { terraceRails } from "./campus3dTakiRails.js";
+import { bankEdges } from "./campus3dLibraryBankPlan.js";
+import { guardPosts, guardSpans } from "./campus3dWestLaneMetal.js";
+import { bridgeRails } from "./campus3dWestBridgePlan.js";
+import { frontRails } from "./campus3dFrontPlan.js";
+import { passageRails } from "./campus3dWestPassagePlan.js";
+import { fieldEdges } from "./campus3dWestFieldPlan.js";
+import { spiralWalk } from "./campus3dLibrarySpiralPlan.js";
+import { hillRailEdges } from "./campus3dLibraryHillPlan.js";
+import { entranceRailEdges } from "./campus3dLibraryApproach.js";
+import { labEdges } from "./campus3dSouthDistrictPlan.js";
+import { steelWalk } from "./campus3dSouthCircleFirePlan.js";
+import { exteriorStairWalk } from "./campus3dSouthSevenSteelPlan.js";
+import { southSixShell, southSixRoof } from "./campus3dSouthSix.js";
+import { labCabinets } from "./campus3dSouthLab.js";
+import { projectHall } from "./campus3dMidorigaoka.js";
+import { midoriBuildings } from "./campus3dRidgeBuildings.js";
+import { northBuildings } from "./campus3dNorthBuildings.js";
+import { arenaGuard } from "./campus3dSchool.js";
+import { i3PorchPosts, i3Contacts } from "./campus3dIshikawadaiThree.js";
+import { cherryBed } from "./campus3dIshikawadaiCherryBed.js";
+import { supports } from "./campus3dVergePits.js";
+import { braceEdges } from "./campus3dCherryBrace.js";
+import { fitsI1, i1Flight, i1Obstacles } from "./campus3dIshikawadaiPlan.js";
+import { ishikawadaiNine } from "./campus3dIshikawadaiNine.js";
+import { residences } from "./campus3dIshikawadaiResidences.js";
+import { familyId, singleId } from "./campus3dIshikawadaiResidencePlan.js";
+import { fiveExterior } from "./campus3dIshikawadaiFive.js";
+import { eightWalk } from "./campus3dIshikawadaiEightFront.js";
+import { eightSteps } from "./campus3dIshikawadaiEightSteps.js";
+import { sevenBuilding } from "./campus3dIshikawadaiSeven.js";
+import { southLecture } from "./campus3dSouthLecture.js";
+import { southFive } from "./campus3dSouthFive.js";
+import { internationalHouse } from "./campus3dIshikawadaiHouse.js";
+import { labExterior } from "./campus3dIshikawadaiLab.js";
+import { exteriorPalette as labPalette } from "./campus3dEntrance.js";
+import { eastTwo, upperPorch } from "./campus3dIshikawadaiCourt.js";
+import { ishikawadaiRoof } from "./campus3dIshikawadaiRoof.js";
+import { ishikawadaiFour } from "./campus3dIshikawadaiFour.js";
+import { serviceOne } from "./campus3dIshikawadaiRoad.js";
 import { streetShopObstacles } from "./campus3dStreetLayout.js";
 import { shoppingStreetSupports, streetRoute } from "./campus3dShoppingStreet.js";
-import { BOARD_T, STAIRS_CLEAR, WALL_IN, WALL_T, basementRegions, buildingOpenings, buildingRoof, buildingSoffit, clearGlassFace, cumulative, densify, edgeOpen, inBasement, isOpenStairs, curbWidth, offsetLine, overLids, panelSlices, pointInRing, prepareBridge, preparePaving, prepareSurveyGround, pavingSubgrade, railGround, signFrame, ringArea, stairsOpening, stripDistance, terraceLid, toLngLat, toXY, vertexShifts, vertexWidths, withAutoOpenStairs } from "./campus3dFeatures.js";
+import { porch, porchFittings, porchFootprint } from "./campus3dHonkanPorchPlan.js";
+import { BOARD_T, STAIRS_CLEAR, WALL_IN, WALL_T, courtFillBase, basementRegions, buildingOpenings, buildingRoof, buildingSoffit, clearGlassFace, cumulative, densify, edgeOpen, inBasement, isOpenStairs, curbWidth, offsetLine, overLids, panelSlices, pointInRing, prepareBridge, preparePaving, prepareSurveyGround, pavingSubgrade, railGround, signFrame, ringArea, stairsOpening, stripDistance, terraceLid, toLngLat, toXY, vertexShifts, vertexWidths, withAutoOpenStairs } from "./campus3dFeatures.js";
 import { carveSurfaces, reachOut, trunkRadius } from "./campus3dMesh.js";
+import { sixPorch } from "./campus3dIshikawadaiSix.js";
 import { lecturePostFootprints } from "./campus3dLectureArcade.js";
-import { cutFloorRegions, digWalk, floorG0, floorWalk } from "./campus3dInterior.js";
+import { courtEight } from "./campus3dHonkanCourt.js";
+import { cutFloorRegions, digWalk, floorG0, floorWalk, stairGeom } from "./campus3dInterior.js";
 import { AIR_STEP, APEX, BODY, DROP_OFF, PROBE, STEP, TURN, angDiff, angle } from "./campus3dWalkCore.js";
 // 体の動きの芯は campus3dWalkCore.js（横浜・湯島の地図と同じもの。2026-11-26）。ここから外へも出す
 export { EYE, GRAVITY, JUMP, PITCH, SPEED, SPRINT_FOV, TURN, WALK_FOV, angDiff, stepBody, stepWalkView } from "./campus3dWalkCore.js";
@@ -27,7 +74,9 @@ const AUTO_DOOR_H = 2.3; // 平地の面の自動ドアの口の高さ（面の�
 const ll2xy = ([lat, lng]) => toXY([lng, lat]);
 const deckFoot = (d, s) => d.treadAt ? d.treadAt(s) : d.deckAt(s) - (d.step ? STAIRS_CLEAR : 0);
 
-// 升目の索引（campus3dLamps.js と同じ作り）
+// 升目の索引（campus3dLamps.js と同じ作り）。升目の鍵は数（i, j は ±32768 まで。升目 8 m でも ±260 km）：
+// 歩くあいだ毎フレーム何十回も引くので、文字列の鍵を作らない（2026-11-28 スマホのメモリ）
+const cellKey = (i, j) => (i + 32768) * 65536 + (j + 32768);
 class Grid {
   constructor(cell) {
     this.cell = cell;
@@ -38,7 +87,7 @@ class Grid {
     const c = this.cell;
     for (let i = Math.floor(box[0] / c); i <= Math.floor(box[2] / c); i++) {
       for (let j = Math.floor(box[1] / c); j <= Math.floor(box[3] / c); j++) {
-        const k = `${i},${j}`;
+        const k = cellKey(i, j);
         const a = this.m.get(k);
         if (a) a.push(item);
         else this.m.set(k, [item]);
@@ -50,7 +99,7 @@ class Grid {
     const c = this.cell;
     for (let i = Math.floor((x - r) / c); i <= Math.floor((x + r) / c); i++) {
       for (let j = Math.floor((y - r) / c); j <= Math.floor((y + r) / c); j++) {
-        const a = this.m.get(`${i},${j}`);
+        const a = this.m.get(cellKey(i, j));
         if (a && a.some(fn)) return true;
       }
     }
@@ -69,7 +118,9 @@ const segDist = (x, y, a, b) => {
   const dy = b[1] - a[1];
   const L2 = dx * dx + dy * dy || 1e-9;
   const t = Math.min(1, Math.max(0, ((x - a[0]) * dx + (y - a[1]) * dy) / L2));
-  return Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t);
+  // Math.hypot は呼ぶたびに引数の配列を作る（V8）。歩くあいだ壁ごとに毎フレーム呼ぶので平方根で（2026-11-28）
+  const ex = x - a[0] - dx * t, ey = y - a[1] - dy * t;
+  return Math.sqrt(ex * ex + ey * ey);
 };
 
 /**
@@ -82,7 +133,9 @@ const segDist = (x, y, a, b) => {
  * @returns { surfacesAt, floorBelow, blocked, move, freeNear, pick }（x, y は平面の m）
  */
 // surfaceAt は足もとの地面（詳細モードで地下の階の下を掘った地面。なければ groundAt）、digs はその掘ったもの（dem.digs）
-export function walkWorld({ data, features = [], cut = null, replaced = null, heights = null, decks = [], posts = [], bounds = null, groundAt, surfaceAt = null, digs = [] }) {
+export function walkWorld({ data, features = [], cut = null, replaced = null, heights = null, decks = [], posts = [], bounds = null, groundAt, surfaceAt = null, digs = [], town = false }) {
+  const hallDeck=prepareHonkanRoofs(features);
+  const passages=features.filter(f=>f.type==="passage");
   const solids = new Grid(40);
   // 動く床（エスカレーターの段の帯。2026-11-12）：{ ring, box, at(x, y) → { z（足場の標高）, v（[東, 北] m/s） } }
   const belts = [];
@@ -99,11 +152,25 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
       stairEnds.add(boxOf([a, b], .06), { a, b, z: g.slope(s), riser: g.riser });
     }
   }
+  // Use actual nosings at both library stair landings, including the
+  // 6–7 cm stringers on the glass stair and the central skew landing.
+  for(const f of features)if(f.type==="floor" && f.stairs?.length) {
+    for(const s of f.stairs)if(s.journalFlight || s.castFlight || s.coreFlight || s.northFlight || s.southFlight) {
+      const z=floorG0(f,groundAt)+f.z;
+      if(!Number.isFinite(z))continue;
+      const g=stairGeom(s,z);
+      for(const u of [0,g.L]) {
+        const a=g.P(u,-g.hw-.08),b=g.P(u,g.hw+.08);
+        stairEnds.add(boxOf([a,b],.06),{a,b,z:g.zA+(u?g.R:0),riser:g.riser});
+      }
+    }
+  }
   const ground = (x, y) => groundAt(toLngLat([x, y]));
   const terrain = surfaceAt ? (x, y) => surfaceAt(toLngLat([x, y])) : ground;
   const paving = new Grid(10);
-  const plates = features.filter(f => f.grade).map(preparePaving).filter(Boolean);
-  const surveyGround = prepareSurveyGround(plates);
+  const surveyed = features.filter(f => f.grade).map(preparePaving).filter(Boolean);
+  const surveyGround = prepareSurveyGround(surveyed);
+  const plates = surveyed.filter(p => !p.f.terrainOnly);
   for (const plate of plates) paving.add(plate.box, plate);
   const plazaGrade=squareGrade(features.find(f=>f.shopfronts?.some(s=>s.shop==="shibata")),groundAt);
   const pavedHeight = (x, y) => {
@@ -125,7 +192,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
   };
   // 立体：外の輪と穴（中庭）。spans(x, y) はその点の埋まっている区間。ふちから BODY m も入れない（ふちの区間は少し内側で測る。
   // piece m ごと：場所で区間が変わる手で足した建物は細かく）
-  const addSolid = (outer, holes, spans, piece = 2) => {
+  const addSolid = (outer, holes, spans, piece = 2, contact = BODY) => {
     if (outer.length < 3) return;
     const hs = holes.filter((h) => h.length > 2);
     const box = boxOf(outer);
@@ -155,7 +222,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
           const meetsFlight = stairEnds.m.size && stairEnds.some(m[0], m[1], .06, lip =>
             segDist(...p, lip.a, lip.b) < .06 && segDist(...q, lip.a, lip.b) < .06 &&
             band.some(([, hi]) => Math.abs(hi - lip.z) <= lip.riser + .01));
-          addEdge(p, q, meetsFlight ? .01 : BODY, band, solid);
+          addEdge(p, q, meetsFlight ? .01 : contact, band, solid);
         }
       }
     }
@@ -201,10 +268,43 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     const span = [[-Infinity, top]];
     addSolid(rings[0], rings.slice(1), (x, y) => (overStation(x, y) && Number.isFinite(g) ? [[g - UNDER_SLAB, top]] : span));
   });
-  (data.water || []).forEach((w) => addSolid(w.map(ll2xy), [], () => ALL));
+  const pool=features.find(f=>f.id==="oky-land-hyotan" && f.kind==="pond");
+  (data.water || []).forEach((w,i) => addSolid(i===1 && pool ? pool.coords.map(toXY) : w.map(ll2xy), [], () => ALL));
+  // Routes remain on the road underneath. Only the walking world also
+  // needs to see the elevated rail slabs, pillars and tunnel clearances.
+  const railDecks=[];
+  for(const f of features) if(f.id?.startsWith("oky-rail-")) {
+    const d=guideway(f,groundAt,null,0,null,(xy,lo,hi)=>addSolid(xy,[],()=>[[lo,hi]]));
+    if(!d||f.surface!=="rail") continue;
+    if(!decks.some(b=>b.f?.id===f.id))railDecks.push(d);
+    for(let i=1;i<d.xy.length;i++){
+      const a=d.xy[i-1],b=d.xy[i],u=b[0]-a[0],v=b[1]-a[1],L=Math.hypot(u,v)||1;
+      const w=f.width/(2*L),side=(p,k)=>[p[0]-v*w*k,p[1]+u*w*k];
+      addSolid([side(a,1),side(b,1),side(b,-1),side(a,-1)],[],(x,y)=>{
+        const t=Math.min(1,Math.max(0,((x-a[0])*u+(y-a[1])*v)/(L*L)));
+        const z=d.elev[i-1]+(d.elev[i]-d.elev[i-1])*t;
+        return [[z-f.thickness,z]];
+      },16);
+    }
+  }
+  if (railDecks.length)decks=[...decks,...railDecks];
+  if (town) {
+    // Use the same pitched caps as the visible layer and register the trunk,
+    // never the extent of a crown, in the existing spatial index.
+    for(const b of townBlocks()) {
+      const {g,at}=blockRoof(b,ground);
+      addSolid(b.xy,[],(x,y)=>[[overStation(x,y)?g-UNDER_SLAB:-Infinity,at(x,y)]],32);
+    }
+    for(const t of townTrees()) {
+      const p=[t.x,t.y],g=ground(t.x,t.y);
+      if(Number.isFinite(g)) addEdge(p,p,BODY+Math.min(.37,t.h*.021),[[g,g+t.h*.65]],null,false);
+    }
+  }
   // 壁・柵の足もと：天井のある平地のふたの上では、ふたの上（焼き込んだ地面は下の部屋の床）
   const wallGround = overLids(groundAt, features.filter((f) => f.type === "terrace" && f.ceiling > 0 && !(f.side > 0) && f.coords?.length > 2).map((f) => terraceLid(f, f.coords.map(toXY), f.elev, ground)).filter(Boolean));
-  for (const f of features) {
+  for (let f of features) {
+    if(f.id==="i1-stair-e" || f.id==="i1-stair-w")f=i1Flight(f);
+    if (f.id?.startsWith("oky-land-")) addNorthGarden(null,null,f,ground,0,null,(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]));
     if (f.shoppingStreet) {
       for (const { post, radius, dim } of shoppingStreetSupports(streetRoute(f.coords))) {
         const z = ground(...post);
@@ -219,21 +319,141 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
       const ref = f.groundRef ? toXY(f.groundRef) : mean; // 高さを測る地面の点（描くのと同じ）
       const g0 = ground(ref[0], ref[1]);
       if (!Number.isFinite(g0)) continue;
+      if(f.westPiece==="six" || f.westPiece==="clubStair")fieldEdges(f,g0,
+        (a,b,lo,hi)=>addEdge(a,b,BODY+.022,[[lo,hi]],null,false));
+      if(f.court8){
+        courtEight(null,f,g0,(ring,lo,hi,contact=BODY)=>{
+          const spans=typeof hi==="function"?(x,y)=>[[lo,hi(x,y)]]:
+            typeof lo==="function"?(x,y)=>[[lo(x,y),hi]]:()=>[[lo,hi]];
+          if(contact===false){
+            // The stone collar is a narrow rim with soil inside. Keep
+            // the cap for landings but never snap a passing foot up
+            // to the rim while still one body radius outside it.
+            for(let j=0;j<ring.length;j++)
+              addEdge(ring[j],ring[(j+1)%ring.length],BODY,[[lo,hi]],null,false);
+            addSolid(ring,[],spans,.451,0);
+          }else addSolid(ring,[],spans,.451,contact);
+        });
+        continue;
+      }
+      // The low domed bollards have a round footprint and no flat
+      // tread. A standard building top let every normal step mount one.
+      if (f.streetFixture==="lanePost" || f.streetFixture==="lanePicket") {
+        const radius=f.streetFixture==="lanePost" ? .155 : .0865;
+        addEdge(ref,ref,BODY+radius,[[g0-.05,g0+f.height]],null,false);
+        continue;
+      }
       if (f.shopfronts) streetShopObstacles(f, toXY, (ring, h) => addSolid(ring, [], () => [[g0, g0 + h]]));
-      const roofOf = buildingRoof(f);
+      const shell=f.id==="s6-main" ? southSixShell(f,g0) : hallDeck(f);
+      if(f.id?.startsWith("i1-")){
+        const solid=(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]);
+        if(f.gallery){
+          solid(ring,g0+f.base,g0+f.height);
+          solid(f.gallery.well,g0-2,g0+3.7);
+          continue;
+        }
+        if(ishikawadaiRoof(null,f,ring,g0,0,solid))continue;
+        if(fitsI1(f)){
+          i1Obstacles(f,g0,solid);
+          if(f.id==="i1-bay")continue; // i1Obstacles supplies the glazing and the inner threshold.
+          if(f.id==="i1-base"){
+            serviceOne(null,0,{solid,groundAt,wells:f.i1Wells});
+            f={...f,panels:null};
+          }
+        }
+      }
+      if(f.id==="i3-main")i3Contacts(f,ring,g0,(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]));
+      if(f.id==="i3-canopy-w")for(const {p,r} of i3PorchPosts(f,ring))
+        addEdge(p,p,BODY+r,[[g0-.1,g0+f.base]],null,false);
+      if(f.id==="i2-lab1" && f.labCourt)labExterior(null,f,ring,g0,labPalette(0),{
+        solid:(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]])});
+      if(f.id==="se2-main")labCabinets(null,f,ring,g0,0,(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]));
+      if(shell.southSix)southSixRoof(null,shell,ring,g0,0,(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]));
+      if(f.id==="oky-b-m5")projectHall(null,f,ring,g0,null,(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]));
+      if(f.schoolSite==="arena")arenaGuard(null,ring,g0,{hit:(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]],.116,.128)});
+      if(f.northSite)northBuildings(null,f,ring,g0,null,{hit:(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]],.13,.138)});
+      if(f.ridgeSite)midoriBuildings(null,f,ring,g0,null,{hit:(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]],.13,.138)});
+      if(f.fiveDeck||f.streetFixture==="laboratoryEntry"){
+        addSolid(ring,[],()=>[[g0+3.36,g0+f.height]]);
+        continue;
+      }
+      if(f.southFive){
+        southFive(null,f,0,{solid:(p,lo,hi,contact)=>{
+          const grade=typeof hi==="function";
+          const z=grade?(x,y)=>[[lo,hi(x,y)]]:()=>[[lo,hi]];
+          const toe=grade || hi<=31.924 && lo<30.93;
+          addSolid(p,[],z,grade?.15:1.45,contact??(toe?.023:BODY));
+        }});
+        continue;
+      }
+      if(f.lectureFront){
+        southLecture(null,f,0,{solid:(p,lo,hi,contact)=>typeof hi==="function"
+          ?addSolid(p,[],(x,y)=>[[lo,hi(x,y)]],.144,contact)
+          // Keep the camera on the street when the body meets a
+          // handrail. Foot contact begins at the curb or tile nosing.
+          :addSolid(p,[],()=>[[lo,hi]],.48,hi<31.31?.023:BODY)});
+        continue;
+      }
+      if(f.seven && sevenBuilding(null,f,ring,g0,0,{
+        solid:(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]),groundAt}))continue;
+      if(f.sevenSteel||f.labSteel||f.oneSteel){
+        exteriorStairWalk(g0,addSolid,addEdge,BODY,f);
+        continue;
+      }
+      if(f.circleSteel){
+        steelWalk(g0,addSolid,addEdge,BODY,f.steelCut);
+        continue;
+      }
+      if(f.eastFlight){
+        eightSteps(null,g0,0,{solid:(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]])});
+        continue;
+      }
+      if(f.elsi && (f.id==="i8-porch" || f.id==="i8-porch-step"))continue;
+      if(f.id===familyId || f.id===singleId || f.id==="oky-b-i4" || f.id==="oky-b-i9" || f.id==="oky-b-kokusai" || eastTwo(f,ring) || (f.sixCourt && f.id==="i6-main") ||
+          (f.five==="shell" && f.id==="i5-e") || (f.elsi && f.id==="i8-main")){
+        const solid=(p,lo,hi,contact)=>typeof hi==="function"
+          ? addSolid(p,[],(x,y)=>[[lo,hi(x,y)]],.12,contact)
+          : addSolid(p,[],()=>[[lo,hi]]);
+        if(f.elsi)eightWalk(g0,solid,f.eastBank);
+        else if(f.five)fiveExterior(null,f,ring,g0,0,{solid});
+        else if(f.id==="i2-main")upperPorch(null,ring,g0,null,{solid},f.labLink,f.labCourt,f.twoCourt);
+        else if(f.sixCourt)sixPorch(null,g0,null,{solid});
+        else if(f.id===familyId || f.id===singleId ? residences(null,f,ring,0,{solid})
+                               : f.id==="oky-b-i4" ? ishikawadaiFour(null,f,ring,g0,0,{solid,groundAt})
+                               : f.id==="oky-b-i9" ? ishikawadaiNine(null,f,ring,g0,0,{solid})
+                              : internationalHouse(null,f,ring,0,{solid}))continue;
+      }
+      if(shell.honRims)honkanRooftop(null,shell,ring,g0,null,0,(p,lo,hi)=>addSolid(p,[],()=>[[lo,hi]]));
+      const roofOf = buildingRoof(shell);
+      // The steep edge of the I6 glazed hall is only a thin roof pan.
+      // A 1.4 m solid below the boards closed the sides of the top floor.
+      const roofDepth=f.sixCourt && f.id==="i6-bay-n" ? .164 : roofOf.boards.list.length ? 1.4 : .6;
+      const terrace=f.boardStyle==="openFrame" ? terraceRails(f,roofOf.boards,g0) : [];
+      for (const {points} of terrace) {
+        for (let j=1; j<points.length; j++) {
+          const a=points[j-1], b=points[j];
+          addEdge(a.p,b.p,BODY+.023,[[Math.min(a.bottom,b.bottom),Math.max(a.top,b.top)]],null,false);
+        }
+      }
       const hAt = roofOf.hAt;
-      const carves = buildingOpenings(f, features).map((cv) => {
-        const cr = reachOut(cv.coords.map(toXY), ring);
+      const carves = buildingOpenings(f, passages).map((cv) => {
+        const cr = cv.fiveHall || cv.southNiche ? cv.coords.map(toXY) : reachOut(cv.coords.map(toXY), ring);
         return { cv, ring: cr, ...carveSurfaces(cr, cv) };
       });
       // 屋根の板のうち、建物の形の外へ張り出しているもの・くり抜き（屋上テラスなど）の上にかかるもの：厚さ BOARD_T の板（上に立てて、下はくぐれる）
       const overCarve = (b) => carves.some((c) => [...b.ring, b.ring.reduce((a, p) => [a[0] + p[0] / b.ring.length, a[1] + p[1] / b.ring.length], [0, 0])].some((p) => pointInRing(p[0], p[1], c.ring)) || c.ring.some((p) => pointInRing(p[0], p[1], b.ring)));
       for (const b of roofOf.boards.list) {
         if (b.ring.every((p) => pointInRing(p[0], p[1], ring)) && !overCarve(b)) continue;
+        // On the garden stairs, expanding an overhanging board by a
+        // body radius hides adjacent 15 cm risers inside the footprint.
+        // The seven low treads need 12 cm for the toe to reach the last
+        // one before touching the fence. The upper flight is narrower.
+        const gardenStep=f.id==="bmvj4e1wfjq0s" && f.boardStyle==="openFrame" &&
+          b.kind==="deck" && b.top<=3.85;
         addSolid(b.ring, [], (x, y) => {
           const z = g0 + b.zAt([x, y]);
           return [[z - BOARD_T, z]];
-        });
+        },2,gardenStep ? (b.top<=1.08 ? .12 : .055) : BODY);
       }
       // 宙に浮いた建物（base）は、下の面（船底）より上だけ。詳細モードで歩いて見るときの殻（detailShell）は屋根の厚さだけ
       // （中は階の床・壁で歩く。くり抜き＝テラスは床の厚さ）
@@ -251,7 +471,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
         const roof = g0 + hAt([x, y]);
         const c = carves.find((cv) => pointInRing(x, y, cv.ring));
         if (f.detailShell) {
-          if (!c) return sitOn.some((o) => Math.abs(o.zb - roof) < 0.1 && pointInRing(x, y, o.ring)) ? [] : [[roof - (roofOf.boards.list.length ? 1.4 : 0.6), roof]];
+          if (!c) return sitOn.some((o) => Math.abs(o.zb - roof) < 0.1 && pointInRing(x, y, o.ring)) ? [] : [[roof - roofDepth, roof]];
           const fl = g0 + Math.max(0, c.floorAt([x, y]));
           return fl > g0 + 0.3 ? [[fl - 0.35, fl]] : [];
         }
@@ -266,13 +486,37 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
         if (ce < roof - 0.05) out.push([ce, roof]);
         return out;
       };
-      const solid = addSolid(ring, [], spans, 0.5);
+      // A half-metre sample at the narrow I5 service door closed one
+      // jamb across the centreline where the two shells meet.
+      // Keep the 283 mm treads on both sides of the W5 ramp. Expanding
+      // an entire tread by BODY would also raise a straight ramp walk.
+      const contact = f.libraryPlatform || f.tsubamePlatform || f.westFan!=null ? .023 : BODY;
+      const solid = addSolid(ring, [], spans, f.five==="shell" ? .113 : .5, contact);
       if (f.lectureArcade) for (const post of lecturePostFootprints(f)) {
         const span = [[g0 + post.zs[0], g0 + post.zs[1]]];
         addSolid(post.ring, [], () => span);
       }
+      if(f.archPorch)for(const it of porchFittings){
+        const h=g0+porch.level;
+        const span=[[h+(it.kind==="guard"?.247:0),h+it.h]];
+        addSolid(porchFootprint(it),[],()=>span);
+      }
       // 立った板（V 字の柱など）：板のある高さの区間だけ（厚さの半分と体の半径まで近づけない。上には立たない）
       for (const p of f.panels || []) {
+        if (terrace.some(r=>r.panels?.includes(p))) continue;
+        // A capsule around the centreline of a metre-deep stone pier
+        // protrudes half a metre past each jamb. The first two vertices
+        // of these panels are the actual ends of the rectangular foot.
+        if(f.archPorch && p.kind==="ashlar" && p.zs[0]<0 && p.zs[1]<0){
+          const [a,b]=p.coords.slice(0,2).map(toXY);
+          const dx=b[0]-a[0],dy=b[1]-a[1],k=p.thickness/(2*Math.hypot(dx,dy));
+          const at=(q,s)=>[q[0]-dy*k*s,q[1]+dx*k*s];
+          const stone=[[g0+p.zs[0],g0+f.base]];
+          addSolid([at(a,-1),at(b,-1),at(b,1),at(a,1)],[],()=>stone);
+          for(const sl of panelSlices(p,.12))for(const [lo,hi] of sl.spans)
+            if(lo>0)addEdge(sl.a,sl.b,p.thickness/2+BODY,[[g0+lo,g0+hi]],null,false);
+          continue;
+        }
         for (const sl of panelSlices(p)) addEdge(sl.a, sl.b, p.thickness / 2 + BODY, sl.spans.map(([lo, hi]) => [g0 + lo, g0 + hi]), null, false);
       }
       // くり抜きの奥の壁（くり抜きのふちのうち建物の中）：くり抜きの外側（建物の中）の区間で、BODY m 手前で止まる
@@ -317,25 +561,77 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     } else if (f.type === "floor") {
       // 詳細モードの建物の階：床・壁・ガラス・手すり・家具・階段（campus3dInterior.js）
       floorWalk(f, groundAt, { solid: addSolid, edge: (a, b, half, spans, stand) => addEdge(a, b, half, spans, null, stand), belt: (ring, at) => belts.push({ ring, box: boxOf(ring), at }) }, BODY);
+    } else if(f.librarySpiral) {
+      spiralWalk(addSolid,(a,b,h,k,r)=>addEdge(a,b,BODY+r,[[h,k]],null,false));
+    } else if(f.libraryBank) {
+      bankEdges(f.libraryBank,(a,b,z0,z1,r)=>addEdge(a,b,BODY+r,[[z0,z1]],null,false));
     } else if (f.type === "tree") {
-      // 木：幹だけ（葉の下はくぐれる）。地下の駅の上では地面から上だけ（下のホームを歩ける）
+      // 木：幹と、実測した低い横枝・支え。葉の下と地下の駅はくぐれる。
       const p = toXY(f.coords[0]);
       addEdge(p, p, trunkRadius(f) + BODY, aboveStation(p), null, false);
+      if (f.promenade?.braced) {
+        const z=ground(...p);
+        if (Number.isFinite(z)) braceEdges(p,z,(a,b,r,low,high)=>addEdge(a,b,BODY+r,[[low,high]],null,false));
+      }
+      if(f.sapling) {
+        const z=ground(...p);
+        if(Number.isFinite(z)) for(const [foot,tip] of supports(p,f.stakeSide))
+          addEdge(foot,tip,BODY+(f.sapling==="replacement" ? .044 : .033),[[z,z+1.14]],null,false);
+      }
+      if(f.approachBranch){
+        const bed=cherryBed(f,p,ground(...p));
+        if(bed)addSolid(bed.ring,[],()=>[[bed.top-.28,bed.top]],2,.016);
+      }
     } else if (f.type === "signal") {
       // 信号機：柱だけ（腕と灯の下はくぐれる）
       const p = toXY(f.coords[0]);
       addEdge(p, p, 0.11 + BODY, aboveStation(p), null, false);
+    } else if (f.type === "sign" && f.w5Caution) {
+      const fr=signFrame(f);
+      const foot=i=>fr.at(f.width/2+i*.372,0,-.108)[0];
+      addEdge(foot(-1),foot(1),BODY+.163,[[f.elev-.042,f.elev+.646]],null,false);
     } else if (f.type === "sign" && f.legs > 0) {
       // 立て看板：板の真下（倒した板の奥行きの中ほど）の線。板の上の端まで（柵などに付けた板は、付けたものがふさぐ）
       const g = ground(...toXY(f.coords[0]));
       const fr = signFrame(f);
-      const reach = Math.max(f.thickness, f.height * Math.abs(fr.ey[0])) / 2;
-      const [a] = fr.at(0, f.height / 2, -f.thickness / 2);
-      const [b] = fr.at(f.width, f.height / 2, -f.thickness / 2);
+      const reach = f.courtStand ? (f.courtStand==="bike"?.234:.272) :
+        Math.max(f.thickness, f.height * Math.abs(fr.ey[0])) / 2;
+      const depth=f.courtStand ? (f.courtStand==="bike"?-.067:-.123) : -f.thickness / 2;
+      const [a] = fr.at(0, f.height / 2, depth);
+      const [b] = fr.at(f.width, f.height / 2, depth);
       addEdge(a, b, reach + BODY, [[-Infinity, Number.isFinite(g) ? g + f.z + f.height * fr.ey[1] : Infinity]], null, false);
+    } else if (f.cafeGarden) {
+      // This is a filled bed on the plaza, above a basement. The plant
+      // outline itself is the limit. addSolid supplies the walking radius.
+      addSolid(f.coords.map(toXY),[],(x,y)=>{
+        const ground=wallGround(toLngLat([x,y]));
+        return Number.isFinite(ground)?[[ground-UNDER_SLAB,ground+f.height]]:[];
+      });
+    } else if (f.type === "wall" && f.w5Gabion) {
+      // The ends of the timber are square. Extending an entire bench
+      // radius past each end used to lift a walker on the next tread.
+      const [a,b]=f.coords.map(toXY);
+      const k=f.thickness*.5/Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const u=(a[1]-b[1])*k,v=(b[0]-a[0])*k;
+      const side=(p,d)=>[p[0]+u*d,p[1]+v*d];
+      const band=[[f.crest-f.height-.032,f.crest]];
+      addSolid([side(a,-1),side(b,-1),side(b,1),side(a,1)],[],()=>band);
+    } else if(f.type==="wall" && f.laneGuard) {
+      const at=({p,n})=>[p[0]+.052*n[0],p[1]+.052*n[1]];
+      guardSpans(guardPosts(f,wallGround,railGround),(a,b)=>{
+        addEdge(at(a),at(b),BODY+.103,[[Math.min(a.z,b.z)-.147,Math.max(a.z,b.z)+f.height]],null,false);
+      });
+    } else if (f.type==="wall" && f.westStairSide) {
+      const line=f.coords.map(toXY);
+      for(let i=1;i<line.length;i++)
+        addEdge(line[i-1],line[i],BODY+f.thickness/2,[[23.5,29.17]],null,false);
+    } else if (f.type === "wall" && f.w5Guard) {
+      const p=f.coords.map(toXY);
+      for(let i=1;i<p.length;i++)
+        addEdge(p[i-1],p[i],BODY+f.thickness*.5,[[23.16,f.crest]],null,false);
     } else if (f.type === "wall" && f.kind === "bollards") {
-      for (const ll of f.coords) {
-        const p = toXY(ll), z = wallGround(ll);
+      for (const [j,ll] of f.coords.entries()) {
+        const p = toXY(ll), z = f.gateZ?.[j] ?? f.w5Root ?? wallGround(ll);
         if (Number.isFinite(z)) addEdge(p, p, BODY + f.thickness / 2, [[z - 0.04, z + f.height]], null, false);
       }
     } else if (f.type === "wall") {
@@ -354,9 +650,12 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
         // 足もとから上だけ（下の段は平地のふちの帯と柵がふさぐ。明かり取りのふちの金網の真下の地下 2 階の自動ドアをくぐれるように。2026-11-09）
         const raised = Number.isFinite(g) && (f.base > 0 || f.rim || g > footAt(groundAt) + 0.3);
         // 地下の駅の上（広場・交差点の柵・ベンチ）は、地面の少し下から上だけ（下のホームを歩ける）
-        const lo = raised ? g + (f.base || 0) - 0.05 : overStation(mid[0], mid[1]) && Number.isFinite(g) ? g - UNDER_SLAB : -Infinity;
+        // 地上の植え込みの下端も地面を基準にする。滝プラザと図書館を結ぶ
+        // 地下通路の真上にある生け垣を地下まで続く擁壁として扱わない。
+        const surfaceOnly = f.kind === "hedge" || overStation(mid[0], mid[1]);
+        const lo = raised ? g + (f.base || 0) - 0.05 : surfaceOnly && Number.isFinite(g) ? g - UNDER_SLAB : -Infinity;
         const top = f.crest ?? (Number.isFinite(g) ? g + (f.base || 0) + (f.height || 1.2) : Infinity);
-        addEdge(pts[i - 1], pts[i], t / 2 + BODY, [[lo, top]]);
+        addEdge(pts[i - 1], pts[i], t / 2 + BODY, [[lo, top]],null,!f.laneBed);
       }
     }
   }
@@ -366,7 +665,20 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
   // 斜めに切ったふち（side > 0）は、段差のいちばん急なところに柵。坂道・階段・橋が横切るところは、その通り道の幅だけあける
   // 壁なしの階段（平地のふちに沿う階段。地面の標高と同じく withAutoOpenStairs で決める）は、ふちを横切るところだけあける（描くのと同じ edgeOpen）
   const paths = withAutoOpenStairs(features.filter((f) => f.type === "terrace" || ((f.type === "slope" || f.type === "stairs" || f.type === "bridge") && f.coords?.length > 1)));
+  labEdges(decks,(a,b,r,span)=>addEdge(a,b,BODY+r,[span],null,false));
+  if (paths.some(f=>f.hillStair)) {
+    hillRailEdges((a,b,z0,z1,r)=>addEdge(a,b,BODY+r,[[z0,z1]],null,false));
+  }
+  if (paths.some(f=>f.libraryStair)) {
+    entranceRailEdges((a,b,z0,z1)=>addEdge(a,b,BODY+.025,[[z0,z1]],null,false));
+  }
   const opens = paths.filter(isOpenStairs).map(stairsOpening);
+  for (const f of paths) {
+    if(f.longWestStair)passageRails(f,(a,b,l,h)=>addEdge(a,b,BODY+.029,[[l,h]],null,false));
+    if (!f.avenueSteps || f.rails?.length!==1 || f.rails[0]!==.5 || f.fences?.length) continue;
+    const [a,b]=f.coords.map(toXY);
+    addEdge(a,b,BODY+.023,[[30.55,32.68]],null,false);
+  }
   const crossFeats = paths.filter((f) => f.type !== "terrace" && !isOpenStairs(f));
   const crossings = crossFeats.map((f) => {
     // 通り道の帯。両端は 2m 延ばす（端がふちの少し手前・先にあっても、壁の外の面まであける。横へは広げない）
@@ -388,6 +700,21 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
   const bridgeStrips = crossFeats.map((f, i) => {
     if (f.type !== "bridge") return null;
     const pb = prepareBridge(f, groundAt);
+    if(pb && f.frontDeck)for(const [a,b] of frontRails()){
+      addEdge(a,b,BODY+.055,[[pb.elev[0]-.05,pb.elev[0]+1.22]],null,false);
+    }
+    if(pb && f.westCrossing)for(const {a,b,z0,z1} of bridgeRails(pb,f)){
+      addEdge(a,b,BODY+.048,[[Math.min(z0,z1)-.04,Math.max(z0,z1)+1.12]],null,false);
+    }
+    // W5. Use the same mitres as the visible guard, including the two
+    // sides of the landing. Leave the ends open for level access.
+    if(pb && f.railing && f.flatBars)for(const side of [-1,1]){
+      const edge=offsetLine(pb.xy,side*(pb.hw-.052));
+      for(let j=1;j<edge.length;j++){
+        const lo=Math.min(pb.elev[j-1],pb.elev[j]),hi=Math.max(pb.elev[j-1],pb.elev[j]);
+        addEdge(edge[j-1],edge[j],BODY+.029,[[lo-.03,hi+1.177]],null,false);
+      }
+    }
     if (pb?.flight) {
       const g = pb.flight, L = g.length, w = pb.hw;
       addSolid([g.at(0,w), g.at(0,-w), g.at(L,-w), g.at(L,w)], [], (x,y) => {
@@ -435,7 +762,8 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     .filter((f) => f.type === "floor" && f.host && f.z > -0.5 && f.coords?.length > 2)
     .map((f) => {
       const g0 = groundAt(f.groundRef || f.coords[0]);
-      return Number.isFinite(g0) ? { ring: f.coords.map(toXY), holes: (f.holes || []).map((h) => h.coords.map(toXY)), top: g0 + f.z } : null;
+      return Number.isFinite(g0) ? { ring: f.coords.map(toXY), holes: (f.holes || []).map((h) => h.coords.map(toXY)),
+        top: g0 + f.z, under: g0 + f.z - f.slab, aboveTerrace: f.aboveTerrace } : null;
     })
     .filter(Boolean);
   const sameLevelFloor = (p, z) => Math.abs((pavedHeight(...p) ?? Infinity) - z) < 0.35 || levelFloors.some((L) => Math.abs(L.top - z) < 0.35 && pointInRing(p[0], p[1], L.ring) && !L.holes.some((h) => pointInRing(p[0], p[1], h)));
@@ -494,7 +822,13 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
   });
   // 地下の階（中の見える建物。basements）：掘り下げのふちの外がここなら、壁は薄く（WALL_IN）、透明なガラスの面ならガラスの上から上だけ（描くのと同じ）
   for (const f of features) {
-    if (f.type !== "terrace" || !(f.coords?.length > 2)) continue;
+    // These catchments are wider than the finished stairs. The solid
+    // curb and the guards are in southWells, inset from the raster edge.
+    if (f.type !== "terrace" || !(f.coords?.length > 2) || f.i1ServiceCut) continue;
+    // A floor spanning a sloping garden edge can be metres above the
+    // sampled ground. Keep the drop guard up to the underside of the
+    // slab, not through it (south gallery of the anniversary hall).
+    const overhead=f.id ? levelFloors.filter(p=>p.aboveTerrace===f.id && Number.isFinite(p.under)) : [];
     const ring = f.coords.map(toXY);
     const N = ring.length;
     const out = ringArea(ring) > 0 ? 1 : -1; // 左回りなら外は辺の右
@@ -532,9 +866,13 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
         if (!prof.every(Number.isFinite)) continue;
         const hi = Math.max(...prof);
         if (hi - Math.min(...prof) <= STEP) continue;
-        const lowIn = prof.slice(0, 10).reduce((x, y) => x + y) < prof.slice(11).reduce((x, y) => x + y);
+        // On the 35 cm return at the north corner of the light court
+        // the DEM kernel reaches beyond both ends of the edge. Use the
+        // pit elevation to resolve which side is lower.
+        const lowIn = f.id==="taki-pit" && hi>f.elev+STEP ||
+          prof.slice(0, 10).reduce((x, y) => x + y) < prof.slice(11).reduce((x, y) => x + y);
         // 板の張り出しは辺ごとに異なる。車寄せの石床に突き合わせる辺では 0。
-        const rimFraction = cut && !lowIn ? (f.deckRim?.[i] ?? WALL_T) / WALL_T : 1;
+        const rimFraction = cut && !lowIn ? (f.faces?.[i]?.returnDepth ?? f.deckRim?.[i] ?? WALL_T) / WALL_T : 1;
         // 平地のほうが高くても、外が階段の床（踊り場）で高さがそろっていれば、ふちはない（踊り場から入る地下の玄関の穴など）
         if (!lowIn && deckFlush(m[0] + nx * 0.6, m[1] + ny * 0.6, hi)) continue;
         // 外のとなりの平地のほうが高ければ、そちらの壁（描くときと同じ）。ふちを斜めにした平地（side > 0）は壁を立てないので、こちらで。
@@ -558,7 +896,8 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
             if (d > steep) { steep = d; w = ((j + 0.5 - 10) * 0.15) / WALL_T; }
           }
         } else w = lowIn ? 0 : rimFraction;
-        const top = [[-Infinity, f.deckRim && !lowIn ? (f.elev ?? hi) : hi + 0.05]];
+        const base = courtFillBase(f);
+        const top = [[base, f.deckRim && !lowIn ? (f.elev ?? hi) : hi + 0.05]];
         // 外（壁の帯の側）が地下の階：帯は WALL_IN の薄い壁。透明なガラスの面なら、帯はガラスの上の端から上だけ（ガラスの線は下の柵で止まる）
         const inB = cut && lowIn && basements.length > 0 && inBasement(basements, [m[0] + nx * 0.6, m[1] + ny * 0.6]);
         const fcA = f.faces?.[i];
@@ -567,7 +906,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
         const fcI = f.faces?.[i];
         const bandTop = inB && clearGlassFace(fcI) ? [[Math.min(...prof) + fcI.glass, hi + 0.05]] : top;
         // ふちに沿って地面が下がっていくところで、走って跳んでも越えない高さ。天井のある平地のふちは天井まで（上のふたを歩ける）
-        const rail = lids.has(f) ? [[-Infinity, lids.get(f).under]] : [[-Infinity, hi + 3]];
+        const rail = lids.has(f) ? [[base, lids.get(f).under]] : [[base, hi + 3]];
         // 自動ドア（面の auto の扉の口）：外が地下の階なら、口のところの帯と柵は扉の上から上だけ（くぐって地下の階へ入る。2026-11-09）
         const doorTop = inBDoor && fcI?.auto && fcI.doors?.length ? Math.min(...prof) + (fcI.base || 0) + AUTO_DOOR_H : null;
         const inDoor = (t) => doorTop != null && fcI.doors.some(([d0, d1]) => t >= d0 && t <= d1);
@@ -600,7 +939,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
             const qm = at((ra + rb) / 2, 0), gm = at((ra + rb) / 2, w);
             const level = (levelFloors.length || paving.m.size) && [0.6, 1.0, 1.5].map((d) => [qm[0] + nx * d, qm[1] + ny * d]).concat([[gm[0] + nx * 0.3, gm[1] + ny * 0.3], gm, [gm[0] - nx * 0.3, gm[1] - ny * 0.3]]).some((p) => sameLevelFloor(p, hi));
             if (!inner && !level) {
-              let spans = overCut(cap == null ? rail : [[-Infinity, Math.min(cap, rail[0][1])]], pc);
+              let spans = overCut(cap == null ? rail : [[base, Math.min(cap, rail[0][1])]], pc);
               if (run.underDoor) {
                 const { sill, top } = run.underDoor;
                 spans = spans.flatMap(([lo, hi]) => [[lo, Math.min(hi, sill)], [Math.max(lo, top), hi]].filter(([a, b]) => a < b));
@@ -614,8 +953,13 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
           const t = t0 + ((t1 - t0) * j) / sub;
           const c = at(t, 0.5);
           const open = inStrip(crossPaths, c[0], c[1]) || (opens.length > 0 && edgeOpen(opens, at(t), dir));
-          const br = open ? null : underBridge(c[0], c[1]);
           const rp = at(t, w);
+          let br = open ? null : underBridge(c[0], c[1]);
+          if(!open && !cut)for(const slab of overhead){
+            if(slab.top<=hi || slab.under>=rail[0][1] || (br && br.z<=slab.under))continue;
+            if(pointInRing(rp[0],rp[1],slab.ring) && !inRings(rp[0],rp[1],slab.holes))
+              br={id:slab,z:slab.under};
+          }
           const mouth = open || !mouths.length ? null : mouthAt(rp[0], rp[1]);
           const door = !open && !mouth && inDoor(t);
           const underDoor = !cut && !open && terraceDoors.find(d => hi > d.top && segDist(rp[0], rp[1], d.a, d.b) < BODY + 0.05);
@@ -642,14 +986,21 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
   for (const d of digs) digWalk(d, digs, digGround, { solid: addSolid }, cutDigs);
 
   // 体（足 z の 0.1m 上〜1.8m 上）が区間にかかるか
-  const hits = (spans, z) => spans.some(([lo, hi]) => lo < z + 1.8 && hi > z + 0.1);
+  // （区間を分割代入・コールバックで読まない：歩くあいだ毎フレーム何百回も呼ぶ。2026-11-28 スマホのメモリ）
+  const hits = (spans, z) => {
+    for (let i = 0; i < spans.length; i++) if (spans[i][0] < z + 1.8 && spans[i][1] > z + 0.1) return true;
+    return false;
+  };
   const outOfBounds = (x, y) => !!bounds && (x < bounds[0] || y < bounds[1] || x > bounds[2] || y > bounds[3]);
   const solidAt = (x, y, fn) => solids.some(x, y, 0, (s) => x >= s.box[0] && x <= s.box[2] && y >= s.box[1] && y <= s.box[3] && pointInRing(x, y, s.outer) && !inRings(x, y, s.holes) && fn(s));
   // 動く壁（エレベーターの閉まった扉など。setDyn で渡す。点と足の高さ → ふさぐか）
   let dyn = null;
   const blocked = (x, y, z) => outOfBounds(x, y) || solidAt(x, y, (s) => hits(s.spans(x, y), z)) || edges.some(x, y, 0, (e) => segDist(x, y, e.a, e.b) < e.half && hits(e.spans, z)) || (dyn !== null && dyn(x, y, z));
   // 体の高さのかわりに、高さの区間 [lo, hi]（標高）で（乗り物・ドローンの体。campus3dVehicles。2026-11-17）
-  const spanHits = (spans, lo, hi) => spans.some(([a, b]) => a < hi && b > lo);
+  const spanHits = (spans, lo, hi) => {
+    for (let i = 0; i < spans.length; i++) if (spans[i][0] < hi && spans[i][1] > lo) return true;
+    return false;
+  };
   const blockedSpan = (x, y, lo, hi) => outOfBounds(x, y) || solidAt(x, y, (s) => spanHits(s.spans(x, y), lo, hi)) || edges.some(x, y, 0, (e) => segDist(x, y, e.a, e.b) < e.half && spanHits(e.spans, lo, hi)) || (dyn !== null && dyn(x, y, lo - 0.1));
   // ぶつかっているもの（立体・壁の owner。地図の外は bounds）
   const blockers = (x, y, z) => {
@@ -851,7 +1202,17 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     }
     return null;
   };
-  return { surfacesAt, pavedHeight, floorBelow, blocked, blockedSpan, move, freeNear, pick, setDyn, setDynFloor, coverAt, beltAt };
+  // Follow the floor at an entrance, even when a street and a walkway
+  // cross at different elevations. A routeZ is only a hint to select an
+  // existing floor. In a different era the walkway may not exist yet.
+  const routeFloor = (x,y,hint) => {
+    if (Number.isFinite(hint)) {
+      const found = floorBelow(x,y,hint+.26);
+      if (found && Math.abs(found.z-hint)<.7) return found;
+    }
+    return floorBelow(x,y,surface(x,y)+.26);
+  };
+  return { surfacesAt, pavedHeight, floorBelow, routeFloor, blocked, blockedSpan, move, freeNear, pick, setDyn, setDynFloor, coverAt, beltAt };
 }
 
 // ── 飛ぶ（Minecraft のクリエイティブ）：重力なし。前後左右は地面と同じ入力、up / down で上下（Space・Shift）、sprint で速く。
@@ -968,36 +1329,105 @@ export function routePath(latlngs) {
     }
     return bs;
   };
-  return { xy, cum, len, at, heading, nearest };
+  // Continue along the same floor when replaying, resuming or seeking on
+  // a route. Using the bare DEM at each point put a walk under bridges.
+  // Sample lazily and cache just the height, once per walking world.
+  const profiles = new WeakMap();
+  const stride = .16;
+  const floorAt = (world, distance) => {
+    if (!world.routeFloor) return null;
+    let heights = profiles.get(world);
+    if (!heights) {
+      heights = [world.routeFloor(...xy[0],latlngs[0].routeZ)?.z];
+      profiles.set(world,heights);
+    }
+    const s = Math.min(len, Math.max(0, distance));
+    const n = Math.floor(s/stride);
+    const next = (x,y,z) => {
+      if (Number.isFinite(z)) {
+        const floor = world.floorBelow(x,y,z+STEP);
+        if (floor && floor.z>=z-STEP) return floor;
+      }
+      return world.routeFloor(x,y);
+    };
+    while (heights.length<=n) {
+      const p = at(heights.length*stride);
+      heights.push(next(...p,heights[heights.length-1])?.z);
+    }
+    return next(...at(s),heights[n]);
+  };
+  return { xy, cum, len, at, heading, nearest, floorAt };
 }
 
 // ルートを自動で歩く 1 フレーム：s を進めて、向きを道の先へなめらかに寄せる（壁・段差では止めない＝案内の線のとおり）
 export function stepRoute(s, path, dt, world, { run = false, steer = true } = {}) {
   const along = Math.min(path.len, s.along + (run ? ROUTE_SPEED.run : ROUTE_SPEED.walk) * dt);
   const [x, y] = path.at(along);
-  const h = path.heading(along);
-  const yaw = steer && h != null ? angle(s.yaw + angDiff(h, s.yaw) * Math.min(1, dt * 2.5)) : s.yaw;
-  const f = world.floorBelow(x, y, s.z + STEP) || world.floorBelow(x, y, Infinity);
+  const left = path.len - along;
+  let h = path.heading(along);
+  let rate = 2.5;
+  // Ease toward the opening in the last metres of a side approach.
+  // The rate is per metre so the faster preview can finish turning too.
+  if (path.finishYaw != null && left < 2.8) {
+    const t = Math.min(1,(2.8-left)/1.57);
+    h = h == null ? path.finishYaw : h + angDiff(path.finishYaw,h)*t;
+    rate = Math.max(rate, (run ? ROUTE_SPEED.run : ROUTE_SPEED.walk)*3.35);
+  }
+  const yaw = steer && h != null ? angle(s.yaw + angDiff(h, s.yaw) * Math.min(1, dt * rate)) : s.yaw;
+  const f = path.floorAt?.(world,along) || world.floorBelow(x, y, s.z + STEP) || world.floorBelow(x, y, Infinity);
   return { ...s, x, y, along, yaw, z: f ? f.z : s.z, deck: f ? f.deck : null, vx: 0, vy: 0, vz: 0, onGround: true, stepUp: f ? f.z - s.z : 0, done: along >= path.len - 0.01 };
 }
 
-// Ground displacement after collision detection drives the steps. A head
-// translates a few centimetres; the small residual angular motion is what
-// remains visible against the distant skyline. Angles are in degrees.
+// MapLibre projects the optical axis on the Mercator plane. The campus
+// uses a local engineering grid (110950 m/degree north). Advancing D in
+// that grid displaces a north-facing eye by 26 mm at the normal focus,
+// more when zoomed. Use the same spherical radius as MercatorCoordinate.
+const MAP_RADIUS = 6371008.8;
+const WORLD = 2 * Math.PI * MAP_RADIUS;
+const mercatorNorth = phi => Math.asinh(Math.tan(phi));
+const latitude = north => Math.atan(Math.sinh(north));
+
+export function walkCameraDistance(lat, zoom, height, fov) {
+  return .5 * height * WORLD * Math.cos(lat * DEG) / (Math.tan(fov / 2) * 512 * 2 ** zoom);
+}
+
+// The return animation ends looking exactly at the ground beneath the
+// walker. Its inverse uses the centre latitude, including on a slope.
+export function overviewEye({ x, y, z }, yaw, pitch, zoom, height, fov) {
+  const [lng, lat] = toLngLat([x, y]);
+  const D = walkCameraDistance(lat, zoom, height, fov * DEG);
+  const arc = D * Math.sin(pitch * DEG) / (MAP_RADIUS * Math.cos(lat * DEG));
+  const phi = latitude(mercatorNorth(lat * DEG) - arc * Math.cos(yaw * DEG));
+  const [ex, ey] = toXY([lng - arc * Math.sin(yaw * DEG) / DEG, phi / DEG]);
+  return { x: ex, y: ey, z: z + D * Math.cos(pitch * DEG), yaw, pitch, D, fov };
+}
+
 /**
  * 目（平面の x, y と標高 z）・方位 yaw・pitch から MapLibre の jumpTo に渡すカメラ。中心は視線の先 D m（宙か地面の下でもよい）。
  * view は { height（地図の高さ px）, fov（縦の画角、ラジアン） }
  */
 export function eyeCamera({ x, y, z }, yaw, pitch, view, D = VIEW_D) {
+  // MapLibre's tile LOD calculation divides by the vertical eye-to-centre
+  // separation. At exactly horizontal the tile under the eye gets 0/0,
+  // and the quadtree goes past z25. Keep the optical centre within .002°
+  // (less than a tenth of a pixel for an ordinary walking view).
+  if (Math.abs(pitch - 90) < .002) pitch = pitch > 90 ? 90.002 : 89.998;
   const p = pitch * DEG;
   const b = yaw * DEG;
   // A telephoto view can exceed MapLibre's zoom limit at the usual 8 m focus
   // distance. Move the map centre along the same ray so the eye stays put.
   const focal = .5 * view.height / Math.tan(view.fov / 2);
-  const metresPerPixel = 40075016.686 * Math.cos(toLngLat([x,y])[1] * DEG) / (512 * 2**WALK_MAX_ZOOM);
+  const [lng, lat] = toLngLat([x, y]);
+  const phi = lat * DEG, north = mercatorNorth(phi);
+  const metresPerPixel = WORLD * Math.cos(phi) / (512 * 2 ** WALK_MAX_ZOOM);
   D = Math.max(D, focal * metresPerPixel * 1.0001);
-  const h = D * Math.sin(p);
-  const [lng, lat] = toLngLat([x + h * Math.sin(b), y + h * Math.cos(b)]);
-  const zoom = Math.log2((focal * 40075016.686 * Math.cos(lat * DEG)) / (D * 512));
-  return { center: [lng, lat], elevation: z - D * Math.cos(p), zoom, bearing: yaw, pitch };
+  const h = D * Math.sin(p) / MAP_RADIUS;
+  // The scale belongs to the new centre, not the point below the camera.
+  // One refinement also keeps long entry and exit flights aligned.
+  const estimate = latitude(north + h * Math.cos(b) / Math.cos(phi));
+  const arc = h / Math.cos(estimate);
+  const centreLat = latitude(north + arc * Math.cos(b));
+  const center = [lng + arc * Math.sin(b) / DEG, centreLat / DEG];
+  const zoom = Math.log2(focal * WORLD * Math.cos(centreLat) / (D * 512));
+  return { center, elevation: z - D * Math.cos(p), zoom, bearing: yaw, pitch };
 }

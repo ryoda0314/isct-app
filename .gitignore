@@ -76,3 +76,10 @@ data/grades-*.png
 /ScreenRecording_*.mp4
 /百年記念館/
 /建物/
+
+# 大岡山3Dのローカルビルドと資料確認時の一時出力
+/ookayama-3d-gemini/dist/
+/public/fallback-development.js
+/scripts/ookayama/__pycache__/
+/tmp/pdfs/west26/*.png
+/tmp/pdfs/west26/*.txt

@@ -1,110 +1,128 @@
-import { toXY } from "./campus3dFeatures.js";
-import { emptyPavingTile, tileContextOptions, tileImage, tileSnapshot } from "./campus3dPavingTiles.js";
+import { buildingRoof, toXY, offsetLine, prepareBridge } from "./campus3dFeatures.js";
+import { sunFrame } from "./campus3dSun.js";
+import { stationPlan } from "./campus3dStationVolume.js";
+import { pavingCoverage } from "./campus3dPaverShade.js";
+import { shadeTiles } from "./campus3dShadeClient.js";
+import { SHADE_TILE } from "./campus3dShadeRaster.js";
+export { projectBlock } from "./campus3dShadeRaster.js";
 
-// Project the same boughs and terminal foliage clusters that the 3D tree builder
-// produced. MapLibre drapes the resulting shade over slopes, kerbs and road markings.
-const CELL = 48, SIZE = 256, TAU = 2*Math.PI;
 let nextSource = 0;
-const clamp = n => Math.max(0, Math.min(1, n));
-function cells(box, visit) {
-  for (let x=Math.floor(box[0]/CELL); x<=Math.floor(box[2]/CELL); x++)
-    for (let y=Math.floor(box[1]/CELL); y<=Math.floor(box[3]/CELL); y++) visit(x+","+y);
-}
-function tileCorner(x,y,n) {
-  return toXY([x/n*360-180, Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI]);
-}
-function projectTree(tree, dx, dy, leaf) {
-  const wood = new Path2D(), foliage = new Path2D();
-  const foot=([x,y,z,r]) => [x+(z-tree.base)*dx,y+(z-tree.base)*dy,r];
-  function limb(points) {
-    let start=foot(points[0]);
-    for (let i=1;i<points.length;i++) {
-      const end=foot(points[i]), vx=end[0]-start[0], vy=end[1]-start[1], len=Math.hypot(vx,vy);
-      if (len>.008) {
-        const nx=-vy/len, ny=vx/len;
-        wood.moveTo(start[0]+nx*start[2],start[1]+ny*start[2]);
-        wood.lineTo(end[0]+nx*end[2],end[1]+ny*end[2]);
-        wood.lineTo(end[0]-nx*end[2],end[1]-ny*end[2]);
-        wood.lineTo(start[0]-nx*start[2],start[1]-ny*start[2]); wood.closePath();
+const TAU = 2 * Math.PI;
+
+// Concave courtyards stay open. Project the actual perimeter and the roof
+// separately, never its bounding rectangle or the convex hull of a block.
+export function groundCasters(features,ground) {
+  const out=[];
+  for (const f of features) {
+    if (f.type==="bridge"&&ground&&f.id?.startsWith("oky-")) {
+      const d=prepareBridge(f,ground);
+      if(!d)continue;
+      const left=offsetLine(d.xy,f.width*.5),right=offsetLine(d.xy,-f.width*.5);
+      const height=f.coords.map((p,i)=>Math.max(0,d.elev[i]-ground(p)));
+      for(let i=1;i<d.xy.length;i++) {
+        const a=height[i-1],b=height[i],base=Math.min(a,b);
+        if(!Number.isFinite(a+b)||Math.max(a,b)<.52)continue;
+        const xy=[left[i-1],left[i],right[i],right[i-1]];
+        out.push({xy,base:Math.max(.14,base-f.thickness),heights:[a,b,b,a],deck:true});
       }
-      start=end;
+      continue;
+    }
+    // Opaque hedges and benches can cast a short shadow, unlike chain
+    // barriers, open mesh fencing and translucent handrails.
+    if(f.type==="wall" && ["hedge","bench",undefined].includes(f.kind) && f.height>.18 && f.coords.length>1) {
+      const path=f.coords.map(toXY), r=Math.max(.05,(f.thickness||.16)*.5);
+      const xy=[...offsetLine(path,r), ...offsetLine(path,-r).reverse()];
+      out.push({xy,base:0,heights:xy.map(()=>f.height),fine:true});
+      continue;
+    }
+    if(f.type!=="building" || f.height<.31 || f.vaults || f.frame || f.coords.length<3) continue;
+    const xy=f.coords.map(toXY);
+    let area=0;
+    for (let i=0,j=xy.length-1;i<xy.length;j=i++) area+=xy[j][0]*xy[i][1]-xy[i][0]*xy[j][1];
+    area=Math.abs(area)*.5;
+    const base=Math.max(0,f.base||0);
+    const fine=area<2.5||f.height<1.6;
+    if (area<.004 || (fine && base>.46)) continue;
+    if(f.stationApron && f.groundRef) {
+      const {at}=stationPlan(f.groundRef,toXY);
+      out.push({xy:[at(-3.53,6.4),at(-3.53,-13),at(-.03,-13),at(-.03,6.4)],
+        base:4.13,heights:[4.61,4.61,4.686,4.686],suspended:true});
+    }
+    const roof=buildingRoof(f);
+    const heights=xy.map(p=>Math.max(base,roof.hAt(p)));
+    const suspended=base>.46 && base<12 && area>base*base*.74;
+    out.push({xy,base,heights,fine,suspended});
+    if(f.streetFixture==="deckSaucer" && f.groundRef) {
+      const [x,y]=toXY(f.groundRef);
+      const rim=Array.from({length:12},(_,i)=>[x+.26*Math.cos(i*TAU/12),y+.26*Math.sin(i*TAU/12)]);
+      out.push({xy:rim,base:f.height-.085,heights:rim.map(()=>f.height-.015),fine:true});
+    }
+    if(/^oky-light-lib-disc-|^deck-disc-lamp-/.test(f.id)) {
+      const shade=f.panels?.at(-1);
+      if(shade?.coords?.length>=3) {
+        const top=shade.zs[0];
+        out.push({xy:shade.coords.map(toXY),base:top-.04,heights:shade.zs,fine:true});
+      }
     }
   }
-  limb([[tree.x,tree.y,tree.base,tree.radius],[tree.x,tree.y,tree.base+tree.h*.64,tree.radius*.38]]);
-  tree.limbs.forEach(limb);
-  tree.crowns.forEach((c,i) => {
-    if (leaf<.04) return;
-    const [x,y,r]=foot(c), phase=i*2.39996, spread=r*Math.sqrt(leaf);
-    // Five groups per terminal shoot leave apertures between adjacent twigs.
-    for(let k=0;k<5;k++) {
-      const a=phase+k*2.39996, d=spread*(.13+.16*k);
-      const px=x+d*Math.cos(a), py=y+d*Math.sin(a);
-      const rx=Math.max(.035,spread*(.48-.024*k)), ry=rx*(.72+.14*Math.abs(Math.sin(phase)));
-      foliage.moveTo(px+rx*Math.cos(a),py+rx*Math.sin(a)); foliage.ellipse(px,py,rx,ry,a,0,TAU);
-    }
-  });
-  return { wood, foliage };
+  return out;
 }
 
-export function attachTreeShade(map, ml, bounds) {
+export function attachTreeShade(map, ml, bounds, {lite=false,onPaving}={}) {
   const protocol="campusshade"+(++nextSource), source="cbTreeShade", layer="cb-tree-shade";
-  let trees=[], env, index=new Map(), key="", opacity=-1, version=0;
+  let scene, env, key="", densityKey="", opacity=-1, version=0, current=null;
+  const tiles=shadeTiles(atlas=>{
+    current=atlas;
+    onPaving?.(atlas,opacity);
+  });
   const url=()=>protocol+"://{z}/{x}/{y}?v="+version;
   function refresh() {
     if (!env || !map.getSource(source)) return;
-    const {azimuth,elevation}=env.sun, cloud=clamp(env.weather?.cloud || 0);
-    const strength=Math.round(100*.46*clamp((elevation-2)/13)*(1-.84*cloud))/100;
-    if (strength!==opacity) { map.setPaintProperty(layer,"raster-opacity",strength); opacity=strength; }
-    if (!strength || !trees.length) return;
-    const az=Math.round(azimuth/5)*5, el=Math.max(13,Math.round(elevation/3)*3);
-    const leaves=Object.fromEntries(Object.entries(env.plants).map(([s,state])=>[s,Math.round(state.leaf*8)/8]));
-    const sunKey=JSON.stringify([az,el,leaves]);
-    if (key===sunKey) return;
-    key=sunKey; index=new Map();
-    const length=1/Math.tan(el*Math.PI/180), dx=-length*Math.sin(az*Math.PI/180), dy=-length*Math.cos(az*Math.PI/180);
-    for(const tree of trees) {
-      const crown=tree.spread, reach=tree.h*1.2;
-      const box=[tree.x+Math.min(0,reach*dx)-crown,tree.y+Math.min(0,reach*dy)-crown,
-        tree.x+Math.max(0,reach*dx)+crown,tree.y+Math.max(0,reach*dy)+crown];
-      const entry={tree,box,dx,dy,leaf:leaves[tree.species]??1,shape:null};
-      cells(box,cell=>{ if (!index.has(cell)) index.set(cell,[]); index.get(cell).push(entry); });
+    const sun=sunFrame(env);
+    const {az,el,strength:gain}=sun;
+    const strength=Math.max(.30,.53*gain);
+    if(strength!==opacity){
+      map.setPaintProperty(layer,"raster-opacity",strength);
+      opacity=strength;
+      if(current)onPaving(current,opacity);
     }
-    ++version; map.getSource(source).setTiles([url()]);
+    if (!strength || !scene) return;
+    // Weather changes the direct/ambient ratio but leaves projected
+    // branches, roof edges and foliage at the same solar angles. In full
+    // sun only the opacity above changes. Keep contact shade in overcast.
+    const sunKey=gain?[az,el,Math.floor(env.doy)].join("/"):"ambient";
+    const ratio=Math.min(1,.53*gain/strength);
+    const density=ratio===1 ? "full" : Math.round(10*gain);
+    if(key===sunKey && densityKey===density)return;
+    key=sunKey;
+    densityKey=density;
+    ++version;
+    tiles.setFrame({version,projection:key,direct:ratio,sun,day:env.doy,plants:env.plants},scene);
+    map.getSource(source).setTiles([url()]);
   }
-  ml.addProtocol(protocol,async ({url:request},controller)=>{
-    const [z,x,y]=request.split("://")[1].split("?")[0].split("/").map(Number), n=2**z;
-    const [left,top]=tileCorner(x,y,n),[right,bottom]=tileCorner(x+1,y+1,n);
-    const visible=new Set();
-    cells([left,bottom,right,top],cell=>{
-      for(const shape of index.get(cell)||[]) {
-        const b=shape.box;
-        if (b[0]<=right && b[2]>=left && b[1]<=top && b[3]>=bottom) visible.add(shape);
-      }
-    });
-    controller?.signal?.throwIfAborted?.();
-    if (!visible.size) return {data:tileImage(await emptyPavingTile())};
-    const c=typeof OffscreenCanvas==="function" ? new OffscreenCanvas(SIZE,SIZE) : document.createElement("canvas");
-    c.width=c.height=SIZE;
-    const ctx=c.getContext("2d",tileContextOptions), sx=SIZE/(right-left), sy=SIZE/(top-bottom);
-    ctx.setTransform(sx,0,0,-sy,-left*sx,top*sy);
-    ctx.fillStyle="rgba(32,37,47,.78)";
-    for(const entry of visible) {
-      entry.shape ??= projectTree(entry.tree,entry.dx,entry.dy,entry.leaf);
-      ctx.fill(entry.shape.foliage);
-    }
-    ctx.fillStyle="rgba(28,33,42,.93)";
-    for(const entry of visible) ctx.fill(entry.shape.wood);
-    controller?.signal?.throwIfAborted?.();
-    return { data:tileImage(await tileSnapshot(c)) };
+  ml.addProtocol(protocol,async ({url},controller)=>({data:await tiles.request(url,controller?.signal)}));
+  map.addSource(source,{type:"raster",tiles:[url()],tileSize:SHADE_TILE,minzoom:15,maxzoom:21,bounds:[bounds.w,bounds.s,bounds.e,bounds.n]});
+  map.addLayer({id:layer,type:"raster",source,minzoom:15,paint:{"raster-opacity":0,"raster-fade-duration":0}},"cb-passage-shade");
+  map.once("remove",()=>{
+    tiles.close();
+    scene=current=null;
+    ml.removeProtocol(protocol);
   });
-  map.addSource(source,{type:"raster",tiles:[url()],tileSize:SIZE,minzoom:16,maxzoom:21,bounds:[bounds.w,bounds.s,bounds.e,bounds.n]});
-  map.addLayer({id:layer,type:"raster",source,minzoom:16,paint:{"raster-opacity":0,"raster-fade-duration":0}},"cb-passage-shade");
-  map.once("remove",()=>{ index.clear(); trees=[]; ml.removeProtocol(protocol); });
   return {
-    setTrees(value) {
-      trees=value; key="";
-      if(!trees.length){index.clear(); ++version; map.getSource(source)?.setTiles([url()]);}
-      else refresh();
+    setScene(trees,features=[],surroundings=[],ground=null) {
+      const blocks=groundCasters(features,ground).concat(surroundings);
+      key="";
+      if(!trees.length && !blocks.length) {
+        scene=current=null;
+        tiles.setFrame(null,null);
+        onPaving?.(null,0);
+        ++version;
+        map.getSource(source)?.setTiles([url()]);
+      } else {
+        scene={trees,blocks,lite,hasRelief:features.some(f=>f.id==="oky-land-courts"),
+          coverage:onPaving ? pavingCoverage(features) : null};
+        refresh();
+      }
     },
     setEnv(value) { env=value; refresh(); },
   };

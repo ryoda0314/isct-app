@@ -460,6 +460,34 @@ function broadShoot(m, kind, detail, flowerDetail) {
 // Below leaf resolution the terminal crown is a small lobed volume. It still has
 // separate side and underside faces, and the woody scaffold remains visible through gaps.
 function distantCrown(m, kind) {
+  if(kind==="evergreen" || kind==="zelkova") {
+    // The tip and the two laterals meet along the axis of the shoot.
+    // Three individually shaded lobes replace one large angular envelope.
+    for(let j=0;j<3;j++){
+      const start=[.035,.212,.313][j], dy=[-.291,.291,-.061][j];
+      const reach=[.552,.509,.717][j];
+      const height=[-.034,.138,.094][j];
+      const at=(u,v,w)=>[start+reach*u-dy*v,dy*u+reach*v,height*u+w];
+      m.shell([at(0,0,0),at(.438,-.355,-.014),at(.947,-.261,.038),
+        at(1.03,.084,-.018),at(.567,.376,.023),at(.175,.253,-.022)],
+        at(.52,.03,.20),at(.518,-.019,-.197),LEAF,.888+.064*j,.197+.342*j);
+    }
+    return;
+  }
+  if(kind==="ginkgo") {
+    // Three lobes grow off the twig. Their undersides are closed and
+    // individually shaded, so even the far model has a broken silhouette.
+    for(let j=0;j<3;j++) {
+      const side=j===0?-.175:j===1?.192:-.025;
+      const start=.033+.193*j;
+      const axis=[.53,side*1.77,.12+.13*(j%2)];
+      const point=(s,t,z)=>[start+axis[0]*s-axis[1]*t,axis[1]*s+axis[0]*t,.036+axis[2]*s+z];
+      const rim=[point(.012,0,0),point(.568,-.393,.064),point(1.05,-.13,.044),
+        point(.983,.317,-.036),point(.393,.356,.032)];
+      m.shell(rim,point(.619,.05,.193),point(.573,-.021,-.157),LEAF,.934+j*.039,.32+.109*j);
+    }
+    return;
+  }
   const needle = kind === "cedar",
     scale = needle ? 0.62 : 1,
     z = needle ? -0.09 : 0.075;
@@ -476,8 +504,22 @@ function distantCrown(m, kind) {
     [0.3, 0.42 * scale, z],
     [0.12, 0.17, z],
   ];
-  m.shell(rim, [0.54, 0.04, z + 0.24 * scale], [0.5, -0.02, z - 0.2 * scale], LEAF, 0.91, 0.41);
+  if (kind!=="cherry")
+    m.shell(rim, [0.54, 0.04, z + 0.24 * scale], [0.5, -0.02, z - 0.2 * scale], LEAF, 0.91, 0.41);
   if (kind === "cherry") {
+    // The open winter silhouette survives the last LOD switch. Separate
+    // flushes lose their leaves at different times, even on the same twig.
+    m.stem([0,0,0],[.867,.014,.107],.013,.004);
+    for(let i=0;i<4;i++){
+      const x=.029+.178*i, y=i%2?-.31:.32;
+      const start=[x,.014*x,.126*x];
+      const tip=[x+.363,y,.145+.042*(i%3)];
+      m.stem(start,tip,.0064,.0027);
+      const at=(u,v,h)=>[x+u*.441-v*y, u*y+.373*v,.126*x+.138*u+h];
+      m.shell([at(.03,0,0),at(.31,-.36,.02),at(.84,-.39,-.036),
+        at(1.04,.03,.061),at(.75,.268,.03),at(.294,.381,.056)],
+        at(.57,.02,.175),at(.64,-.01,-.127),LEAF,.897+.052*(i%3),.106+.247*i);
+    }
     // Keep gaps between adjacent flower sprays in silhouette, including on
     // low-power devices where a whole tree switches to these branches earlier.
     for (let i = 0; i < 7; i++) {
@@ -500,6 +542,42 @@ function distantCrown(m, kind) {
         blossomCluster(m, bud, az + 0.64 * u, tilt + 0.48 * v, r * 1.16, r, r * 0.63, noise(id + 93));
       }
     }
+  }
+}
+
+// Closed sprays with a hanging tip. Distant branches retain their central
+// ridge and both wings while close branches resolve the secondary sprays.
+function deodarSpray(m,detail) {
+  const middle=[[0,0,0],[.18,-.18,.013],[.56,-.242,-.045],[.826,-.186,-.145],
+    [1,.016,-.326],[.71,.166,-.098],[.4,.26,-.072],[.21,.218,.021]];
+  m.shell(middle,[.43,.018,.162],[.46,0,-.233],LEAF,.923,.318);
+  for(const side of [-1,1]) {
+    const count=detail===0?1:detail===1?4:5;
+    for(let i=0;i<count;i++){
+      const x=.18+.578*i/count, reach=detail===0?.49:.457-.187*i/count;
+      const z=.048-.041*i, b=reach*side;
+      const rim=[[x,0,z],[x+.034,.584*b,z-.037],[x+.228,b,z-.18],[x+.356,b*.77,z-.164],
+        [x+.24,b*.397,z-.11],[x+.228,.01*side,z]];
+      if(side>0)rim.reverse();
+      m.shell(rim,[x+.169,b*.463,z+.086],[x+.17,b*.56,z-.167],LEAF,.869+.185*noise(213+i+9*side),.547+.08*side);
+    }
+  }
+  if(detail===2)cedarShoot(m,1);
+}
+
+function woodlandSpray(m,detail) {
+  const rim=[[0,0,0],[.41,-.386,-.097],[.831,-.19,.036],[1,0,.149],
+    [.687,.34,-.018],[.391,.28,.031]];
+  m.shell(rim,[.503,.01,.389],[.517,.023,-.286],LEAF,.924,.638);
+  const count=detail===2?10:detail?4:0;
+  for(let j=0;j<count;j++) {
+    const a=j*2.39996+.116;
+    const az=[.63+.191*noise(21+j),Math.sin(a)*.86,Math.cos(a)*.86];
+    const mid=[.183+.449*noise(28+j),0,.055];
+    const dir=unit(az), u=unit(cross(dir,[0,0,1])), v=unit(cross(u,dir));
+    const point=(x,y,z)=>add(add(add(mid,dir,x),u,y),v,z);
+    m.shell([mid,point(.241,-.139,0),point(.421,-.118,.026),point(.554,0,-.074),point(.253,.14,0)],
+      point(.306,0,.127),point(.27,0,-.116),LEAF,.93+.26*noise(j-17),.652);
   }
 }
 
@@ -564,6 +642,28 @@ function palmShoot(m, detail) {
   }
 }
 
+// Short clipped side shoots, IMG_0406 64–70 s. At pavement distance
+// the entire spray occupies a few pixels. Keep a ridge on each of its
+// leaves and gaps between neighbours, using one shared small mesh.
+function clippedShoot(m) {
+  const start=[0,0,0],tip=[.84,.03,.094],fork=[.57,-.377,.208];
+  m.stem(start,tip,.027,.012);
+  const joint=lerp(start,tip,.33);
+  m.stem(joint,fork,.019,.009);
+  for(let i=0;i<9;i++){
+    const side=i%2 ? -1 : 1;
+    const at=i<6 ? lerp(start,tip,.19+i*.155) : lerp(joint,fork,.35+(i-6)*.31);
+    const a=(i<6?0:-.97)+side*(.72+.76*noise(29+i));
+    const along=direction(a,-.49+.99*noise(i+21)), across=[-Math.sin(a),Math.cos(a),0];
+    const l=.264+.12*noise(i+14),w=l*(.28+.103*noise(i+11));
+    const crest=add(at,along,.53*l);
+    const n=cross(along,across);
+    m.joint=[...at,.34];
+    m.shell([at,add(crest,across,-w),add(at,along,l),add(crest,across,w)],
+      add(crest,n,w*.253),add(crest,n,-w*.145),LEAF,.81+.232*noise(i+8),noise(i+10));
+  }
+}
+
 // Ground and airborne pieces share the closed leaf/petal geometry.
 export function shootGeometry(kind, detail) {
   const m = new Geometry();
@@ -579,7 +679,10 @@ export function shootGeometry(kind, detail) {
       0.43,
     ]);
     m.shell(rim, [0, 0, 0.98], [0, 0, 0], NUT, 1, 0);
-  } else if (kind === "palm") palmShoot(m, detail);
+  } else if (kind === "clipped") clippedShoot(m);
+  else if (kind === "palm") palmShoot(m, detail);
+  else if (kind === "deodar") deodarSpray(m,detail);
+  else if (kind === "woodland") woodlandSpray(m,detail);
   else if (detail === 0) distantCrown(m, kind);
   else if (kind === "cedar") cedarShoot(m, detail);
   else broadShoot(m, kind, Math.min(2, detail), detail);

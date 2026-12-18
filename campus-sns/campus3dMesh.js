@@ -1,25 +1,147 @@
 // 手で足した構造物（campus3dFeatures.js）を、3Dレイヤー（campus3dLayer.js）で描く三角形にする。
 // 位置はメルカトル座標の「キャンパスの中心からの差 × MERC_SCALE」と標高(m)。float32 でも桁が落ちないように中心からの差で持つ
 import earcut from "earcut";
+import { addDistrictDetails, westSixScreen } from "./campus3dDistricts.js";
+import { stampDining } from "./campus3dTsubameFinish.js";
+import { westWindowLook } from "./campus3dWestGlazing.js";
+import { entryPiece } from "./campus3dWestEntryMesh.js";
+import { longStairRail,eightStoneJoint } from "./campus3dWestPassageMesh.js";
+import { upperBridge } from "./campus3dWestBridgeMesh.js";
+import { eightCanopy, eightGlass, eightPost } from "./campus3dWestEight.js";
+import { plazaFixture, plazaTreePit, warningPlinth } from "./campus3dTsubameGabion.js";
+import { clubWestFacade } from "./campus3dCircle2West.js";
+import { courtGuideColor, courtStand, forecourtFixtures } from "./campus3dTsubameForecourt.js";
+import { ishikawadaiThree, i3Vestibule, westCourtPaving } from "./campus3dIshikawadaiThree.js";
+import { cherryBed } from "./campus3dIshikawadaiCherryBed.js";
+import { vergeRim } from "./campus3dVergePits.js";
+import { upperWalkHeight } from "./campus3dSouthWalk.js";
+import { avenueGrate, brightRail, railPost, railShoe, workshopHandrail } from "./campus3dSouthWalkMetal.js";
+import { fitsI1, i1Flight, i1PavedRamp } from "./campus3dIshikawadaiPlan.js";
+import { I1_STONE } from "./campus3dIshikawadaiOneMaterials.js";
+import { ishikawadaiOne, ishikawadaiRamp, i1RampRail } from "./campus3dIshikawadai.js";
+import { i1Galleries } from "./campus3dIshikawadaiSides.js";
+import { ishikawadaiFour } from "./campus3dIshikawadaiFour.js";
+import { serviceOne } from "./campus3dIshikawadaiRoad.js";
+import { ishikawadaiNine } from "./campus3dIshikawadaiNine.js";
+import { residences } from "./campus3dIshikawadaiResidences.js";
+import { houseServices } from "./campus3dIshikawadaiHouseServices.js";
+import { familyId, singleId } from "./campus3dIshikawadaiResidencePlan.js";
+import { fiveExterior } from "./campus3dIshikawadaiFive.js";
+import { eightFront } from "./campus3dIshikawadaiEightFront.js";
+import { eightLobby } from "./campus3dIshikawadaiEightLobby.js";
+import { eightSteps } from "./campus3dIshikawadaiEightSteps.js";
+import { SEVEN_CAST } from "./campus3dIshikawadaiSevenMaterials.js";
+import { sevenBuilding } from "./campus3dIshikawadaiSeven.js";
+import { southLecture } from "./campus3dSouthLecture.js";
+import { southFive } from "./campus3dSouthFive.js";
+import { gateSockets } from "./campus3dIshikawadaiSevenGate.js";
+import { gateBoard } from "./campus3dIshikawadaiGateBoards.js";
+import { storeYard } from "./campus3dSouthStoreYard.js";
+import { storeFront } from "./campus3dSouthStoreFront.js";
+import { storeCanopy } from "./campus3dSouthStoreCanopy.js";
+import { storeUpperWall,storeUpperSash } from "./campus3dSouthStoreUpper.js";
+import { serviceFace,serviceSash } from "./campus3dSouthWorkshopRear.js";
+import { westUpper,westSash,westCurtain } from "./campus3dSouthWest.js";
+import { storeSign } from "./campus3dSouthStoreSigns.js";
+import { storeArcade } from "./campus3dSouthStoreArcade.js";
+import { northFlight } from "./campus3dSouthSteps.js";
+import { northFacade,northPiece,northLandingGuard,storeSouthSide } from "./campus3dSouthApproach.js";
+import { workshopPiece } from "./campus3dSouthWorkshop.js";
+import { steelStair } from "./campus3dSouthCircleFire.js";
+import { districtFront } from "./campus3dSouthDistrict.js";
+import { labTreads } from "./campus3dSouthLabStairs.js";
+import { laneModel } from "./campus3dSouthLaneFurniture.js";
+import { exteriorStair } from "./campus3dSouthSevenSteel.js";
+import { circlePiloti,circleShaft } from "./campus3dSouthCircle.js";
+import { coopFacade,coopCanopy,coopMeter } from "./campus3dSouthCoop.js";
+import { collectionBox } from "./campus3dSouthCircleBin.js";
+import { westShelter,westPost,screenWall } from "./campus3dSouthCircleShelter.js";
+import { laneFacade,laneEave,laneUpper,lanePipe } from "./campus3dSouthCircleLane.js";
+import { circleUpper,circleHead } from "./campus3dSouthCircleUpper.js";
+import { coopLetter } from "./campus3dSouthCoopOffice.js";
+import { coopBooth } from "./campus3dSouthCoopBooth.js";
+import { coopGrate } from "./campus3dSouthGinkgo.js";
+import { circleWest as circleEntry,circleRail,circleSink } from "./campus3dSouthCircleWest.js";
+import { landingScreen,landingTile } from "./campus3dSouthLobby.js";
+import { threeDoors } from "./campus3dSouthThreeLobby.js";
+import { threeFacade, threeCanopy, threeSash, threeTreads } from "./campus3dSouthThree.js";
+import { courtLamp, courtWall, courtShutter, courtReturn } from "./campus3dSouthCourt.js";
+import { internationalHouse } from "./campus3dIshikawadaiHouse.js";
+import { courtVestibule } from "./campus3dIshikawadaiCourtPlan.js";
+import { courtBuilding, courtSash } from "./campus3dIshikawadaiCourt.js";
+import { eastCourtPaving } from "./campus3dIshikawadaiTwoRamp.js";
+import { courtLobby } from "./campus3dIshikawadaiLobby.js";
+import { sixLobby } from "./campus3dIshikawadaiSix.js";
+import { ishikawadaiLetters } from "./campus3dIshikawadaiLetters.js";
+import { ishikawadaiRoof } from "./campus3dIshikawadaiRoof.js";
+import { addHonkan, honkanOpenings, honkanGlass } from "./campus3dHonkan.js";
+import { porchCeiling, porchPendant, porchGuides } from "./campus3dHonkanPorch.js";
+import { porchSigns } from "./campus3dHonkanPorchSigns.js";
+import { prepareHonkanRoofs, honkanRooftop, deckMembrane } from "./campus3dHonkanRoofs.js";
+import { addTown } from "./campus3dTown.js";
+import { nomiBridge } from "./campus3dNomiBridges.js";
+import { addNorthGarden } from "./campus3dGarden.js";
+import { guideway } from "./campus3dGuideway.js";
+import { southSixShell, southSixFront, southSixRoof } from "./campus3dSouthSix.js";
+import { southLabFront } from "./campus3dSouthLab.js";
+import { isConcourse, concourseLightPlan } from "./campus3dConcourse.js";
+import { displayEnclosure } from "./campus3dPlatform.js";
+import { hospitalTexture } from "./campus3dHospital.js";
+import { gateHouse } from "./campus3dGateHouse.js";
+import { GATE_ATLAS } from "./campus3dGatePlan.js";
+import { forecourtDetail, treeBench, streetDirectory } from "./campus3dForecourt.js";
+import { finish as withFinish, GLAZING, SILL_LIGHT, HEAD_LIGHT, CURTAIN, FRIT, WHITE_METAL, SOLAR, BRICK, BLOCK, CLADDING, CERAMIC, IVORY, ASHLAR } from "./campus3dSunMaterials.js";
 import polygonClipping from "polygon-clipping";
 import { CAMPUS_CENTER } from "./hooks/useLocationSharing.js";
-import { archTop, BOARD_BASE_DROP, BOARD_T, DECK_FASCIA, DECK_POST, WALL_CAP, WALL_IN, WALL_T, basementRegions, buildingOpenings, clearGlassFace, floorHosts, cumulative, inBasement, curbWidth, overLids, railGround, signFrame, buildingRoof, buildingSoffit, roofSlab, clipHalf, offsetRingBy, densify, edgeOpen, isOpenStairs, lerpAlong, offsetLine, pointInRing, prepareBridge, preparePaving, prepareSurveyGround, pavingSubgrade, ringArea, roofPieces, roofRisers, shellGeom, stairSteps, stairsOpening, stripDistance, terraceLid, toLngLat, toXY, treeBedRing, vertexElevations } from "./campus3dFeatures.js";
+import { archTop, BOARD_BASE_DROP, BOARD_T, DECK_FASCIA, DECK_POST, WALL_CAP, WALL_IN, WALL_T, courtFillBase, basementRegions, buildingOpenings, clearGlassFace, floorHosts, cumulative, inBasement, curbWidth, overLids, railGround, signFrame, buildingRoof, buildingSoffit, roofSlab, clipHalf, offsetRingBy, densify, edgeOpen, isOpenStairs, lerpAlong, offsetLine, pointInRing, prepareBridge, preparePaving, prepareSurveyGround, pavingSubgrade, ringArea, roofPieces, roofRisers, shellGeom, stairSteps, stairsOpening, stripDistance, terraceLid, toLngLat, toXY, treeBedRing, vertexElevations, lngOfX, latOfY } from "./campus3dFeatures.js";
 import { SURFACE_KINDS, SURFACE_ORDER, lineBars, paintFeatures, steppingStoneRings, surfaceColor } from "./campus3dPaint.js";
 import { deckUV, isDeckPlank, pavingUV } from "./campus3dPavingTiles.js";
+import { metalJunction } from "./campus3dPromenadeJunction.js";
+import { lawnBench } from "./campus3dLawnBench.js";
 import { drawRoadHardware } from "./campus3dRoadInsets.js";
+import { laneGuard } from "./campus3dWestLaneMetal.js";
+import { checkRiser, westStairSide } from "./campus3dWestStair.js";
+import { fanStep, wingDetails } from "./campus3dWestFan.js";
 import { ceilingLightPlan, floorUV } from "./campus3dFloorMaterials.js";
 import { projectBookRack } from "./campus3dLibraryBooks.js";
 import { addHisho } from "./campus3dHisho.js";
 import { drawArcadeBlade, drawPlazaCourses, drawPlazaDirectory } from "./campus3dKuramaeCafe.js";
+import { frontDeck, frontFacade } from "./campus3dFrontExterior.js";
+import {stationShops} from "./campus3dStationShops.js";
 import { addDigBand, addFloor, addRoofCeiling, addRoofSlabTop, addTrack, cutFloorRegions, floorG0, roofCeilAt, roofCeiling, roofWallAt } from "./campus3dInterior.js";
+import { TAKI_SHELL, shadeRoom } from "./campus3dTakiSpace.js";
+import { outdoorRail } from "./campus3dTakiGrandStair.js";
+import { librarySpiral } from "./campus3dLibrarySpiral.js";
+import { ceramicFan, wallTile, jambTile, serviceDoor } from "./campus3dLibraryCeramic.js";
+import { libraryDisc } from "./campus3dLibraryDisc.js";
+import { libraryBank } from "./campus3dLibraryBank.js";
+import { roofLight } from "./campus3dLibraryRoofLight.js";
+import { gardenStair } from "./campus3dLibraryHillStair.js";
+import { readingSquare } from "./campus3dLibrarySquare.js";
+import { libraryWest, libraryPlanting } from "./campus3dLibraryGarden.js";
+import { libraryPorch } from "./campus3dLibraryPorch.js";
+import { wingOutside } from "./campus3dLibraryWing.js";
+import { pierDetail, webPaint, platePaint, lobbyHead } from "./campus3dLibraryPier.js";
+import { entranceGuard, entranceStair } from "./campus3dLibraryEntranceStair.js";
+import { wellScreen } from "./campus3dTakiWell.js";
+import { roofCourt, hood as terraceHood } from "./campus3dLibraryRoofCourt.js";
+import { lightWell, courtGlass, planks, nosing, rimGarden } from "./campus3dTakiCourt.js";
+import { addRoomServices } from "./campus3dTakiLighting.js";
 import { iconCells, textCells } from "./campus3dSignText.js";
 import { addCourtDeck } from "./campus3dTakiDeck.js";
+import { addTerraceRails, endNotice, terraceRails } from "./campus3dTakiRails.js";
 import { addLectureArcade, addLectureFormwork } from "./campus3dLectureArcade.js";
+import { courtEight } from "./campus3dHonkanCourt.js";
 import { addBarrelSeams, addBoardForm, addFaceBrick, addFoldedScreen } from "./campus3dAuditorium.js";
+import { auditoriumOpening } from "./campus3dAuditoriumPlan.js";
+import { roomRange, tagRoom } from "./campus3dPublicRooms.js";
+import { isReadingFloor } from "./campus3dLibraryGrid.js";
+import { tagLibrary } from "./campus3dLibraryFinish.js";
 import { menuUV, TSUBAME_ATLAS, tsubameMenuLayout } from "./campus3dTsubameMenu.js";
 import { SHOP_PRINTS, shopFace } from "./campus3dShop.js";
 import { MARKET_ART, addMarketArt } from "./campus3dMarketSigns.js";
 import { marketStockCollection } from "./campus3dMarketLayer.js";
+import { addTokyuExterior } from "./campus3dTokyuModels.js";
 import { addShoppingFronts, addShoppingStreet } from "./campus3dShoppingStreet.js";
 
 export const MERC_SCALE = 2 ** 20;
@@ -36,6 +158,10 @@ export function worldOf(xy) {
   const [lng, lat] = toLngLat(xy);
   return [(mercX(lng) - ORIGIN[0]) * MERC_SCALE, (mercY(lat) - ORIGIN[1]) * MERC_SCALE];
 }
+// worldOf と同じ計算を x・y 1 つずつ（配列を作らない。Mesh.vert が頂点ごとに使う：毎秒作り直す発車標・扉などの形で、スマホで歩いた
+// 150 秒に 1.7 GB の一時的な物を作っていた。2026-11-28）
+export const worldX = (x) => (mercX(lngOfX(x)) - ORIGIN[0]) * MERC_SCALE;
+export const worldY = (y) => (mercY(latOfY(y)) - ORIGIN[1]) * MERC_SCALE;
 
 const rgba = (hex, a = 1) => {
   const n = parseInt(hex.slice(1, 7), 16);
@@ -198,7 +324,7 @@ export class Mesh {
       if (daylight < 1) c = [c[0]*daylight,c[1]*daylight,c[2]*daylight,c[3]];
     }
     if (s.n >= s.cap) this.grow(s.n + 1);
-    const [x, y] = worldOf(xy);
+    const x = worldX(xy[0]), y = worldY(xy[1]);
     const i = s.n++;
     const { pos, nrm, col } = s;
     pos[i * 3] = x;
@@ -236,12 +362,25 @@ export class Mesh {
       nn = nn.map((k) => k / l);
       if (nn[2] < 0) nn = nn.map((k) => -k);
     }
-    [0, 1, 2, 0, 2, 3].forEach((k) => this.vert(p[k][0], p[k][1], nn, c));
+    // 0, 1, 2, 0, 2, 3 の順（並びの配列・関数を毎回作らない）
+    const p0 = p[0], p1 = p[1], p2 = p[2], p3 = p[3];
+    this.vert(p0[0], p0[1], nn, c);
+    this.vert(p1[0], p1[1], nn, c);
+    this.vert(p2[0], p2[1], nn, c);
+    this.vert(p0[0], p0[1], nn, c);
+    this.vert(p2[0], p2[1], nn, c);
+    this.vert(p3[0], p3[1], nn, c);
   }
 
   // 四角形を、角ごとの色 cs（4つ）で
   quadColors(p, n, cs) {
-    [0, 1, 2, 0, 2, 3].forEach((k) => this.vert(p[k][0], p[k][1], n, cs[k]));
+    const p0 = p[0], p1 = p[1], p2 = p[2], p3 = p[3];
+    this.vert(p0[0], p0[1], n, cs[0]);
+    this.vert(p1[0], p1[1], n, cs[1]);
+    this.vert(p2[0], p2[1], n, cs[2]);
+    this.vert(p0[0], p0[1], n, cs[0]);
+    this.vert(p2[0], p2[1], n, cs[2]);
+    this.vert(p3[0], p3[1], n, cs[3]);
   }
 
   // 折れ線に沿った角柱。L・R は左右の線、bot・top は各点の下と上の標高
@@ -483,6 +622,8 @@ function addTreeGrate(m, f, groundAt, bars, soil) {
   const at = (x, y) => [center[0] + c * x + s * y, center[1] - s * x + c * y];
   const height = groundAt(f.coords[0]);
   if (!Number.isFinite(height)) return;
+  if (f.avenueGrate) return avenueGrate(m,f,height,soil);
+  if (f.coopGrate) return coopGrate(m,groundAt,height,soil);
   const dx = (groundAt(toLngLat(at(half, 0))) - groundAt(toLngLat(at(-half, 0)))) / (2 * half);
   const dy = (groundAt(toLngLat(at(0, half))) - groundAt(toLngLat(at(0, -half)))) / (2 * half);
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
@@ -491,6 +632,11 @@ function addTreeGrate(m, f, groundAt, bars, soil) {
     m.quad(pts.map(([x,y]) => [at(x,y), height + dx*x + dy*y + lift]), [0,0,1], color);
   };
   rect(-half,-half,half,half,0.023,soil);
+  const rim=mix(bars,soil,.36);
+  for(const i of [-half,half-.043]) {
+    rect(i,-half,i+.043,half,.039,rim);
+    rect(-half+.043,i,half-.043,i+.043,.039,rim);
+  }
   for (const [x0,x1,y0,y1] of [[-half,-hole,-half,half], [hole,half,-half,half], [-hole,hole,-half,-hole], [-hole,hole,hole,half]]) {
     const n = Math.ceil((y1-y0)/0.055), pitch = (y1-y0)/n;
     for (let k=0; k<n; k++) rect(x0+0.008,y0+k*pitch,x1-0.008,y0+(k+1)*pitch-0.014,0.032,bars);
@@ -499,7 +645,7 @@ function addTreeGrate(m, f, groundAt, bars, soil) {
 
 function addTree(m, f, groundAt, cols, tint) {
   const p = toXY(f.coords[0]);
-  const g = groundAt(f.coords[0]);
+  const g = f.w5Root ?? groundAt(f.coords[0]);
   if (!Number.isFinite(g)) return;
   const rnd = seeded(hashStr(f.id));
   const h = f.height;
@@ -952,8 +1098,25 @@ function addCrossRail(m, f, groundAt, c) {
     const at = (s) => [p[0] + ((q[0] - p[0]) * s) / L, p[1] + ((q[1] - p[1]) * s) / L];
     const gz = (s) => g0 + ((g1 - g0) * s) / L;
     const s0 = POST, s1 = L - POST;
-    const n = Math.max(1, Math.round((s1 - s0) / bay));
+    const n = f.crosses || Math.max(1, Math.round((s1 - s0) / bay));
     const posts = Array.from({ length: n + 1 }, (_, k) => s0 + ((s1 - s0) * k) / n);
+    // North-east corner in IMG_0492: three frames, one light divider per
+    // frame, two separate steel uprights at the joins between frames.
+    if (f.paired && n%2===0) {
+      for (let k=0;k<=n;k++) {
+        const sv=posts[k], divider=k%2===1;
+        const offsets=divider || !k || k===n ? [0] : [-.038,.038];
+        for(const d of offsets) addBeam(m,[at(sv+d),gz(sv)+(divider?.139:-.01)],
+          [at(sv+d),gz(sv)+h],divider?.018:.031,c);
+      }
+      for(let k=0;k<n;k+=2) {
+        const a=posts[k]+(k?.038:0), b=posts[k+2]-(k+2<n?.038:0);
+        for(const z of [.14,h-.012]) addBeam(m,[at(a),gz(a)+z],[at(b),gz(b)+z],.019,c);
+        for(const u of [a,b]) for(const z of [.15,h-.02])
+          addBeam(m,[at(u),gz(u)+z],[at(posts[k+1]),gz(posts[k+1])+h+.13-z],.016,c);
+      }
+      continue;
+    }
     for (const sv of posts) addBeam(m, [at(sv), gz(sv) - 0.05], [at(sv), gz(sv) + h], POST, c);
     // 上と下の横の棒（平たい棒：太さ 0.03 の角材で）
     for (const z of [h - 0.02, 0.1]) addBeam(m, [at(s0), gz(s0) + z], [at(s1), gz(s1) + z], 0.03, c);
@@ -983,9 +1146,10 @@ function addWireFence(m, f, groundAt, frame, wire, hz) {
   const bay = f.bay || 2;
   const chain = f.kind === "chain";
   const cable = f.style === "cableNet";
-  const wireWidth = cable ? .0045 : WIRE;
-  const diamondWidth = cable ? .083 : CHAIN_W;
-  const POST = 0.05;
+    const wireWidth = f.avenueRail ? .0019 : cable ? .0045 : WIRE;
+  const diamondWidth = f.avenueRail ? .077 : cable ? .083 : CHAIN_W;
+    if (f.avenueRail) wire = [.495,.489,.446,.032];
+  const POST = f.wellMesh ? .036 : 0.05;
   const RAIL = chain ? 0.035 : 0.03; // 上の手すりの厚さと幅（chain は幅 0.065 の平たい材）
   const RAIL_W = chain ? 0.065 : 0.04;
   for (let i = 0; i + 1 < xy.length; i++) {
@@ -996,8 +1160,10 @@ function addWireFence(m, f, groundAt, frame, wire, hz) {
     const u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
     const nn = [-u[1], u[0]];
     const foot = (v) => (datum ?? (f.rim ? railGround(groundAt, v, nn) : groundAt(toLngLat(v)))) + (f.base || 0);
-    const g0 = foot(p), g1 = foot(q);
+    const g0 = f.avenueRail ? upperWalkHeight(p) : foot(p);
+    const g1 = f.avenueRail ? upperWalkHeight(q) : foot(q);
     if (!Number.isFinite(g0) || !Number.isFinite(g1)) continue;
+    if(i===0 && chain && f.id==="lw-fence-taki-keepout")endNotice(m,p,q,g0+h,g1+h,frame);
     const at = (s) => [p[0] + u[0] * s, p[1] + u[1] * s];
     const gz = (s) => g0 + ((g1 - g0) * s) / L;
     const P = (s, t) => [at(s), gz(s) + t]; // 柵の面の点（s は区間に沿う距離、t は足もとからの高さ）
@@ -1009,12 +1175,16 @@ function addWireFence(m, f, groundAt, frame, wire, hz) {
         const feet=[at(sv-.05), at(sv+.05)];
         m.prism(...band(feet,.044,-.044),[gz(sv),gz(sv)],[gz(sv)+.015,gz(sv)+.015],{top:frame, side:frame});
       }
-      if (f.style === "tubular") addTube(m, P(sv, -0.05), P(sv, h + 0.025), 0.04, frame, 12);
+      if (f.avenueRail) railPost(m,addTube,P,sv,h,i===0 && k===n);
+      else if (f.style === "tubular") addTube(m, P(sv, -0.05), P(sv, h + 0.025), 0.04, frame, 12);
       else addBeam(m, [at(sv), gz(sv) - 0.05], [at(sv), gz(sv) + h], POST, frame);
     }
     const side = (d) => [[at(0), at(L)].map((v) => [v[0] + nn[0] * d, v[1] + nn[1] * d]), [at(0), at(L)].map((v) => [v[0] - nn[0] * d, v[1] - nn[1] * d])];
     const [Lr, Rr] = side(RAIL_W / 2);
-    if (f.style === "tubular") {
+    if (f.avenueRail) {
+      railShoe(m,p,q,g0,g1);
+      for (const t of [h-.066,.128]) addTube(m,P(0,t),P(L,t),.019,brightRail,12);
+    } else if (f.style === "tubular") {
       addTube(m, P(0, h - 0.025), P(L, h - 0.025), 0.026, frame, 12);
       addTube(m, P(0, 0.04), P(L, 0.04), 0.019, frame, 8);
     } else m.prism(Lr, Rr, [g0 + h - RAIL, g1 + h - RAIL], [g0 + h, g1 + h], { top: frame, side: frame });
@@ -1022,8 +1192,8 @@ function addWireFence(m, f, groundAt, frame, wire, hz) {
       const [Lb, Rb] = side(0.02);
       m.prism(Lb, Rb, [g0 + 0.05, g1 + 0.05], [g0 + 0.09, g1 + 0.09], { top: frame, side: frame });
     }
-    const tb = cable ? .045 : chain ? -0.05 : 0.09;
-    const tt = h - RAIL;
+    const tb = f.avenueRail ? .128 : cable ? .045 : chain ? -0.05 : 0.09;
+    const tt = h - (f.avenueRail ? .066 : RAIL);
     const nrm = [nn[0], nn[1], 0];
     // 針金：柵の面の (s, t) の線分を、太さ WIRE の細い四角に
     const seg = (s0, t0, s1, t1) => {
@@ -1032,9 +1202,14 @@ function addWireFence(m, f, groundAt, frame, wire, hz) {
       const pt = ((s1 - s0) / dl) * (wireWidth / 2);
       m.quad([P(s0 - ps, t0 - pt), P(s1 - ps, t1 - pt), P(s1 + ps, t1 + pt), P(s0 + ps, t0 + pt)], nrm, wire);
     };
+    if(f.wellMesh){
+      // Integrate the small diamonds just as for the indoor balustrade.
+      hz.quad([P(0,tb),P(L,tb),P(L,tt),P(0,tt)],nrm,[...wire.slice(0,3),58/255]);
+      continue;
+    }
     if (chain) {
       // ひし形：傾き ±k の 2 組の線 s = a ± (t − tb)/k（a は CHAIN_W おき）を、網の四角（0〜L × tb〜tt）で切る
-      const k = (cable ? .17 : CHAIN_H) / diamondWidth;
+      const k = (f.avenueRail ? .158 : cable ? .17 : CHAIN_H) / diamondWidth;
       const span = (tt - tb) / k;
       for (const sg of [1, -1]) {
         const j0 = sg > 0 ? Math.ceil(-span / diamondWidth) : 0;
@@ -1089,15 +1264,30 @@ function addCantileverBench(m, f, xy, gs, c) {
     for (let j = 1; j < rail.length; j++) addBeam(m, at(s, ...rail[j - 1]), at(s, ...rail[j]), .055, frame);
   }
 }
-function addTreeSeat(m, f, ring, gs, c) {
+function addTreeSeat(m, f, ring, gs, c, finishes) {
+  const promenade=/^deck-bench-[we][1-8]$/.test(f.id);
   const hw = f.thickness / 2, sg = ringArea(ring) < 0 ? 1 : -1;
   const closed = r => [...r, r[0]];
   const loop = (r, d) => closed(offsetRingBy(r, r.map(() => sg * d)));
   const stain = k => [c[0] * k, c[1] * k, c[2] * k, c[3]];
-  const top = gs.map(z => z + f.height), bottom = top.map(z => z - 0.045);
-  const side = stain(0.60);
+  const thickness=promenade?.029:.045;
+  const top = gs.map(z => z + f.height), bottom = top.map(z => z - thickness);
+  const side = stain(promenade?.49:.60);
   for (const [left, right, color] of [[hw, .006, stain(0.81)], [-.006, -hw, stain(0.75)]]) {
-    m.prism(loop(ring, left), loop(ring, right), bottom, top, { top: color, side }, { caps: false, bottom: true });
+    const L=loop(ring,left),R=loop(ring,right);
+    m.prism(L, R, bottom, top, { top: color, side }, { caps: false, bottom: true });
+    if(promenade && finishes) {
+      // Only the two top planks collect rain or snow. Side faces, the slot,
+      // the ground under the seat and its collision volume are unchanged.
+      const seats=(finishes.seatTops ||= []);
+      for(let i=0;i<ring.length;i++){
+        const j=(i+1)%ring.length;
+        const u=Math.hypot(ring[j][0]-ring[i][0],ring[j][1]-ring[i][1])/3.12;
+        const a=[...L[i],top[i],0,0,hw,2], b=[...R[i],top[i],0,1/12,hw,2];
+        const d=[...L[i+1],top[j],u,0,hw,2], e=[...R[i+1],top[j],u,1/12,hw,2];
+        seats.push(...a,...b,...e,...a,...e,...d);
+      }
+    }
   }
   // A timber lining separates the root bed from the ends of the deck boards.
   const bed = treeBedRing(ring, f.thickness);
@@ -1108,6 +1298,24 @@ function addTreeSeat(m, f, ring, gs, c) {
     const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy);
     if (len < 0.3) continue;
     const at = (t, offset = 0) => [p[0] + dx * t - dy * offset / len, p[1] + dy * t + dx * offset / len];
+    if(promenade) {
+      // S__47104047 and 49: a thin overhanging seat, a recessed
+      // stretcher and a groove between the two cheeks of each foot.
+      const pair=(start,end,d)=>[at(start,d),at(end,d)];
+      const tint=stain(.38);
+      m.prism(pair(0,1,hw-.034),pair(0,1,.034-hw),
+        [bottom[i]-.039,bottom[i+1]-.039],[bottom[i],bottom[i+1]],
+        {top:side,side:tint},{bottom:true});
+      const inset=Math.min(.27,.54/len);
+      for(const t of [inset,1-inset]){
+        const foot=gs[i]*(1-t)+gs[i+1]*t,cap=foot+f.height-thickness-.039;
+        const block=(a,b,d,col)=>m.prism(pair(t+a/len,t+b/len,d),pair(t+a/len,t+b/len,-d),
+          [foot-.02,foot-.02],[cap,cap],{top:side,side:col});
+        block(-.047,.047,hw*.48,tint);
+        for(const k of [-1,1]) block(k*.047-.013,k*.047+.013,hw*.72,side);
+      }
+      continue;
+    }
     addBeam(m, [p, bottom[i] - .045], [q, bottom[i + 1] - .045], .09, side);
     const inset = Math.min(.28, .48 / len);
     for (const t of [inset, 1 - inset]) {
@@ -1120,12 +1328,14 @@ function addTreeSeat(m, f, ring, gs, c) {
   }
 }
 
-function addBench(m, f, groundAt, c) {
+function addBench(m, f, groundAt, c, finishes) {
   const xy = f.coords.map(toXY);
   if (xy.length < 2) return;
   const gs = xy.map((p) => groundAt(toLngLat(p)));
   if (!gs.every(Number.isFinite)) return;
-  if (f.style === "treeSeat") return addTreeSeat(m, f, xy.slice(0, -1), gs, c);
+  if (f.stationSeat) return treeBench(m,xy,gs,c,offsetRingBy,addBeam);
+  if (f.lawnSeat) return lawnBench(m,xy,groundAt(f.groundRef),f.height,c,finishes);
+  if (f.style === "treeSeat") return addTreeSeat(m, f, xy.slice(0, -1), gs, c, finishes);
   if (f.style === "cantilever" && xy.length === 2) return addCantileverBench(m, f, xy, gs, c);
   const hw = f.thickness / 2;
   const L = offsetLine(xy, hw), R = offsetLine(xy, -hw);
@@ -1161,6 +1371,12 @@ function addBollards(m, f, groundAt, steel, collar) {
     if (!Number.isFinite(z)) continue;
     const p = toXY(ll), h = f.height;
     addTube(m, [p, z - 0.035], [p, z + 0.02], r + 0.035, collar, 16);
+    if(f.gardenLight) {
+      addTube(m,[p,z+.019],[p,z+.61*h],r,collar,16);
+      addTube(m,[p,z+.61*h],[p,z+.986*h],r,[.93,.907,.811,.5],16);
+      addTube(m,[p,z+.986*h],[p,z+h],r+.001,steel,16);
+      continue;
+    }
     addTube(m, [p, z + 0.018], [p, z + h - 0.025], r, steel, 16);
     addTube(m, [p, z + h - 0.025], [p, z + h], r + 0.003, steel, 16);
     addTube(m, [p, z + h], [p, z + h + 0.003], r * 0.38, collar, 12);
@@ -1263,6 +1479,7 @@ const arcPts = (cx, cy, rx, ry, a0, a1, n = 16) => Array.from({ length: n + 1 },
   return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)];
 });
 const GLYPHS = {
+  ...ishikawadaiLetters,
   A: { w: 0.8, s: [[[0, 0], [0.4, 1], [0.8, 0]], [[0.14, 0.33], [0.66, 0.33]]] },
   B: { w: 0.6, s: [[[0.32, 0.52], [0, 0.52], [0, 1], [0.3, 1], ...arcPts(0.3, 0.76, 0.24, 0.24, 90, -90, 10)], [[0, 0.52], [0, 0], [0.33, 0], ...arcPts(0.33, 0.26, 0.26, 0.26, -90, 90, 10)]] },
   C: { w: 0.9, s: [arcPts(0.5, 0.5, 0.5, 0.5, 45, 315, 24)] },
@@ -1385,6 +1602,7 @@ function planeBar(m, plane, x0, y0, x1, y1, sw, d0, d1, c, side) {
   const q = [[ax + ox, ay + oy], [bx + ox, by + oy], [bx - ox, by - oy], [ax - ox, ay - oy]];
   const { P, N, U, V } = plane;
   m.quad([P(q[3][0], q[3][1], d1), P(q[2][0], q[2][1], d1), P(q[1][0], q[1][1], d1), P(q[0][0], q[0][1], d1)], N, c);
+  if (d0 === d1) return;
   for (let k = 0; k < 4; k++) {
     const s0 = q[k], s1 = q[(k + 1) % 4];
     const ex = s1[0] - s0[0], ey = s1[1] - s0[1];
@@ -1468,9 +1686,12 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   // 地下の看板（lit。駅のホーム）も光を受けない色
   const glowSign = f.lit || f.style === "seven" || f.style === "sevenstand";
   const cols = glowSign ? COLORS.light : cols0;
-  const tint = glowSign ? (c) => { const t = tint0(c); return [t[0], t[1], t[2], 0.5]; } : tint0; // 選んだときの色の混ぜ（tint0）はそのまま
-  const g = f.elev != null ? f.elev : groundAt(f.coords[0]); // elev：地下の看板の高さの基準（標高）
+  const tint = f.southDirectory ? c=>[...tint0(c).slice(0,3),126/255] :
+    glowSign ? (c) => { const t = tint0(c); return [t[0], t[1], t[2], 0.5]; } : tint0; // 選んだときの色の混ぜ（tint0）はそのまま
+  const g = f.elev != null ? f.elev : groundAt(f.romancePost || f.coords[0]); // 案内矢印は支柱の足元を共通の基準にする
   if (!Number.isFinite(g)) return;
+  if(f.storeSign)return storeSign(m,f,g,finishes);
+  if(f.coopStand)return coopLetter(m,g);
   const fr = signFrame(f);
   const W = f.width, H = f.height, T = f.thickness;
   const white = f.style === "white";
@@ -1519,6 +1740,11 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   const U = [fr.ex[0], fr.ex[1], 0];
   const V = [fr.n[0] * fr.ey[0], fr.n[1] * fr.ey[0], fr.ey[1]];
   const N = [fr.n[0] * fr.en[0], fr.n[1] * fr.en[0], fr.en[1]];
+  if (f.relief === "facadeWordmark") {
+    // Individual channel letters on a rail above the canopy, with daylight between them.
+    return addMarketArt(m, f.relief, [at(0, 0, 0), at(W, 0, 0), at(W, H, 0), at(0, H, 0)], N, tint, nightFascia);
+  }
+  if(f.stationBoard) streetDirectory(m,at,N,afterDark);
   const neg = (v) => v.map((k) => -k);
   // 板：前（d 0）・後ろ（d -T）・上下・左右
   m.quad([at(0, 0, 0), at(W, 0, 0), at(W, H, 0), at(0, H, 0)], N, face);
@@ -1527,9 +1753,19 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   m.quad([at(W, 0, 0), at(0, 0, 0), at(0, 0, -T), at(W, 0, -T)], neg(V), side);
   m.quad([at(0, 0, -T), at(0, 0, 0), at(0, H, 0), at(0, H, -T)], neg(U), side);
   m.quad([at(W, 0, 0), at(W, 0, -T), at(W, H, -T), at(W, H, 0)], U, side);
+  if(f.gateBoard)return gateBoard(m,f,at,N,afterDark?1:0);
+  if(f.southDirectory){
+    const edge=(x,h,d)=>at(-d,x,-h-T*.5);
+    addSignInk(m,{texts:[{t:"South Bldg. 2",x:.821,y:-.02,h:.045,c:"#f0ebe0",b:600}]},
+      edge,()=>neg(U),H,T,0,tint,false);
+    m.quad([at(-.003,H-.176,-T),at(-.003,H-.176,0),at(-.003,H,0),at(-.003,H,-T)],neg(U),tint(rgba("#23438b")));
+  }
+  if(f.stationScreen)displayEnclosure(m,f,at,V,addBeam);
   // 脚：板の両端（1 本ならまん中）から、板の面のまま地面の 0.1m 下まで（角材）
   const yGround = -(f.z + 0.1) / (fr.ey[1] || 1);
-  for (let k = 0; k < f.legs; k++) {
+  if(f.w5Caution)warningPlinth(m,g);
+  else if(f.courtStand)courtStand(m,f,g);
+  else for (let k = 0; k < f.legs; k++) {
     const x = f.legs === 1 ? W / 2 : 0.025 + ((W - 0.05) * k) / (f.legs - 1);
     addBeam(m, at(x, 0.05, -T / 2), at(x, yGround, -T / 2), 0.045, side);
   }
@@ -1591,14 +1827,23 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   }
   const inSevenBand = (y) => f.style === "sevenstand" && y < H * 0.45 - 0.005;
   // 漢字の行は線を少し太く。緑の帯の中の行は白
-  for (const l of f.lines) {
+  if(f.plazaPlate) {
+    const top=f.plazaPlate==="garden"?0:.5;
+    const face=[[.025,.025],[W-.025,.025],[W-.025,H-.025],[.025,H-.025]].map(([x,y])=>at(x,y,.004));
+    if(!finishes.has(GATE_ATLAS))finishes.set(GATE_ATLAS,[]);
+    const shade=afterDark && !highlight[3]?[.073,.085,.096,.49]:highlight;
+    finishes.get(GATE_ATLAS).push({face,normal:N,highlight:shade,uvRect:[.001,top+.002,.999,top+.498]});
+  }
+  // Generated directory plates may contain only printed text and
+  // symbols. As with panels below, both relief lists are optional.
+  for (const l of f.plazaPlate ? [] : (f.lines || [])) {
     const inBand = (notice && l.y >= bandY - 0.005) || inSevenBand(l.y);
     // ブロンズの銘板の字は太く・高く浮き出た鋳物の字
     const kanji = [...l.text].some((ch) => ch > "~");
     const stroke = bronze ? (kanji ? 0.15 : 0.12) : kanji ? 0.085 : LETTER_STROKE;
     planeText(m, plane, l.text, l.x, l.y, l.size, { stroke, kx: l.kx || 1, d0, d1: bronze ? 0.016 : d1 }, inBand ? plateWhite : ink, inBand ? plateWhite : inkSide);
   }
-  for (const r of f.rules) planeBar(m, plane, r[0], r[1], r[2], r[3], 0.008, d0, d1, ink, inkSide);
+  if(!f.plazaPlate)for (const r of f.rules || []) planeBar(m, plane, r[0], r[1], r[2], r[3], 0.008, d0, d1, ink, inkSide);
   // 校章：形ごとに面の上の平らな多角形（面から少し浮かせる）。明るい帯はステンレスの看板では白く、白い板では板より少し暗く
   if (f.logo && f.logo[3]) addLogo(m, plane, f.logo, cols, tint);
   // （印も、光る看板では cols・tint が昼の色・光を受けない色）
@@ -1608,7 +1853,7 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
     for (const sh of LOGO_SHAPES) {
       const idx = earcut(sh.pts.flat(), null, 2);
       for (const i of idx) {
-        const [p, z] = at(lx + sh.pts[i][0] * lh, ly + sh.pts[i][1] * lh, 0.004);
+        const [p, z] = at(lx + sh.pts[i][0] * lh, ly + sh.pts[i][1] * lh, f.plazaPlate?.012:.004);
         m.vert(p, z, N, sh.fill === "ink" ? ink : swoosh);
       }
     }
@@ -1767,6 +2012,13 @@ function glazedWall(m, p, q, bp, bq, tp, tq, n, c, gray) {
   const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
   if (L < 1e-3) return;
   const u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
+  // Flat glazed brick walls share one shaded plane between window reveals.
+  // Curved shells still have their actual radial brick layout. Keep explicit
+  // bricks in uncompressed meshes (including modelling tools and exports).
+  if (m.packed && c[3]>.99) {
+    m.quad([[p,bp],[q,bq],[q,tq],[p,tp]], n, withFinish(c,CERAMIC));
+    return;
+  }
   const s0 = p[0] * u[0] + p[1] * u[1];
   const seed = Math.round(Math.atan2(u[1], u[0]) * 10);
   const at = (s) => [p[0] + u[0] * s, p[1] + u[1] * s];
@@ -1796,7 +2048,7 @@ function glazedWall(m, p, q, bp, bq, tp, tq, n, c, gray) {
 // ふちには笠木（外へ SHELL_CAP、少し上。建物の屋根の高さに近いところは屋根が覆うので描かない）とふちの裏（下へ SHELL_BACK）
 const SHELL_CAP = 0.22;
 const SHELL_BACK = 0.8;
-function addShell(m, s, g0, look, roofZ = Infinity) {
+function addShell(m, s, g0, look, roofZ = Infinity, tiled = false) {
   const sg = shellGeom(s, g0);
   const A = [sg.A[0], sg.A[1], sg.zA];
   const R = sg.R.map((p, i) => [p[0], p[1], sg.Z[i]]);
@@ -1858,7 +2110,8 @@ function addShell(m, s, g0, look, roofZ = Infinity) {
   const P = (r, d) => [A[0] + d[0] * r, A[1] + d[1] * r, A[2] + d[2] * r];
   const vtx = (q, nn, c) => m.vert([q[0], q[1]], q[2], nn, c);
   const seed = Math.round(A[0] * 3.1 + A[1] * 1.7);
-  for (let j = 0; j + 1 < n; j++) {
+  if (tiled) ceramicFan(m,{P,D,L,N,IN,cum});
+  else for (let j = 0; j + 1 < n; j++) {
     const span = cum[j + 1] - cum[j];
     if (span < 1e-7) continue;
     const kMin = Math.floor(Math.min(IN[j], IN[j + 1]) / GLAZED_COURSE);
@@ -1940,6 +2193,7 @@ function addTrellis(m, tr, q, n, g0, look) {
 
 // Outdoor stair slabs have daylight below the sloping soffit. Treads, stringers and rails share the walking profile.
 function addBridgeStairs(m, bridge, cols, tint, finishes) {
+  if(bridge.f.southSteps)return northFlight(m,bridge);
   const { f, flight: g } = bridge;
   const { at, length, low, riser, tread, slope, under } = g;
   const steel = f.surface === "checkerplate", half = f.width / 2;
@@ -2017,7 +2271,25 @@ function addBridgeStairs(m, bridge, cols, tint, finishes) {
   }
 }
 
-function addPicketRail(m, path, heights, rail, curb) {
+function addPicketRail(m, path, heights, rail, curb, flatBars) {
+  if(flatBars){
+    // IMG_1375 85.433, 96.167, 102.000. Blade pickets, with a thin
+    // tie near the bottom and daylight below it, even at the turn.
+    for(const [h,w,d] of [[.096,.014,.016],[1.16,.036,.017]])
+      m.prism(...band(path,w,-w),heights.map(z=>z+h),heights.map(z=>z+h+d),{top:rail,side:rail},{bottom:true});
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+      if(len<.01)continue;
+      const n=Math.max(1,Math.round(len/.099)),u=dx/len,v=dy/len;
+      for(let j=0;j<n+(i===path.length-1?1:0);j++){
+        const t=j/n,h=heights[i-1]*(1-t)+heights[i]*t;
+        const post=j%10===0 || j===n,w=post?.012:.005,z=h+(post?0:.092);
+        const p=(x,y)=>[a[0]+t*dx+x*u-y*v,a[1]+t*dy+x*v+y*u];
+        m.prism([p(-w,.029),p(w,.029)],[p(-w,-.029),p(w,-.029)],[z,z],[h+1.161,h+1.161],{top:rail,side:rail});
+      }
+    }
+    return;
+  }
   m.prism(...band(path, .052, -.052), heights, heights.map(z => z + .112), { top: curb, side: curb });
   for (let i = 0; i < path.length - 1; i++) {
     const a = path[i], b = path[i+1], dz = heights[i+1] - heights[i];
@@ -2037,7 +2309,7 @@ function addPicketRail(m, path, heights, rail, curb) {
   }
 }
 
-function addBridge(m, f, groundAt, pal, cols, tint, finishes) {
+function addBridge(m, f, groundAt, pal, cols, tint, finishes, night=0) {
   const bridge = prepareBridge(f, groundAt);
   if (!bridge) return;
   if (bridge.flight) return addBridgeStairs(m, bridge, cols, tint, finishes);
@@ -2060,6 +2332,11 @@ function addBridge(m, f, groundAt, pal, cols, tint, finishes) {
     };
   }
   m.prism(offsetLine(pts, hw), offsetLine(pts, -hw), deck.map((v) => v - f.thickness), deck, { top: surface, side, bottom: side }, { bottom: true, topFace });
+  if(f.frontDeck)return frontDeck(m,bridge,tint,addTube);
+  if (f.nomiRail) {
+    const light=([r,g,b,a])=>tint([r*(1-.64*night),g*(1-.64*night),b*(1-.6*night),a]);
+    return nomiBridge(m,f,bridge,light,addTube,q=>addSign(m,q,groundAt,cols,light,finishes,[0,0,0,0],false));
+  }
   if (plate) {
     const rib = mix(surface,tint(rgba(cols.steelHi)),.26);
     for (let j=1;j<xy.length;j++) {
@@ -2079,9 +2356,10 @@ function addBridge(m, f, groundAt, pal, cols, tint, finishes) {
       }
     }
   }
-  if (f.railing && f.handrail === "pickets") {
+  if(f.westCrossing==="clay")upperBridge(m,bridge,f);
+  else if (f.railing && f.handrail === "pickets") {
     const rail = tint(rgba(cols.steelHi)), curb = tint(rgba(cols.concrete));
-    for (const sign of [-1, 1]) addPicketRail(m, offsetLine(xy, sign*(hw-.052)), elev, rail, curb);
+    for (const sign of [-1, 1]) addPicketRail(m, offsetLine(xy, sign*(hw-.052)), elev, rail, curb, f.flatBars);
   } else if (f.railing && f.handrail === "round") {
     const steel = tint(rgba(cols.railing));
     for (const side of [-1, 1]) {
@@ -2113,7 +2391,7 @@ function addBridge(m, f, groundAt, pal, cols, tint, finishes) {
   if (f.piers) {
     // 柱：途中の頂点と、長い区間（20m 超）の中ほど
     const spots = [];
-    for (let i = 1; i < xy.length - 1; i++) spots.push(cum[i]);
+    for (let i = 1; i < xy.length - 1; i++) if(!f.profile?.supports || f.profile.supports.includes(i)) spots.push(cum[i]);
     for (let i = 0; i < xy.length - 1; i++) if (cum[i + 1] - cum[i] > 20) spots.push((cum[i] + cum[i + 1]) / 2);
     const pc = tint(rgba(cols.pier));
     const pw = Math.min(0.8, f.width / 3);
@@ -2141,6 +2419,8 @@ const outerGround = (groundAt, pts, c, hb, sg) => offsetLine(pts, hb.map((h, i) 
 // 坂・階段の両わきの斜面が 0（垂直）のとき：坂の面とまわりの地面の段差に壁を立てる（両わきと両端）。
 // 壁は帯のふちから外へ sl.wt（土台の横幅から決まる厚さ）。上は高いほう（坂の面か外の地面）より少し上
 function addSlopeWalls(m, sl, groundAt, c) {
+  if (sl.f.apronWall) c = [.492,.484,.453,1];
+  if(sl.f.sevenLining)c=[.614,.606,.592,SEVEN_CAST];
   const { pts, s } = densify(sl.xy, 1);
   const { hw, hb, c: cs } = halfWidths(sl, s);
   const inner = s.map((v) => lerpAlong(sl.prof.s, sl.prof.e, v));
@@ -2151,7 +2431,7 @@ function addSlopeWalls(m, sl, groundAt, c) {
     // 壁の下の地面（帯のふちと壁のまん中）まで下ろす：まわりより高い階段の下は元の地面のままで、平地のふちをまたぐとそこが低い
     const foot = [hw, hw.map((h, i) => (h + hb[i]) / 2)].map((d) => offsetLine(pts, d.map((v, i) => cs[i] + sg * v)).map((p) => groundAt(toLngLat(p))));
     const bot = low.map((v, i) => Math.min(v, out[i], ...foot.map((g) => (Number.isFinite(g[i]) ? g[i] : Infinity))) - 0.3);
-    const top = inner.map((v, i) => Math.max(v, out[i]) + 0.05);
+    const top = inner.map((v, i) => Math.max(v, out[i]) + (sl.f.apronWall ? -.026 : .05));
     m.prism(...band(pts, hw.map((v, i) => cs[i] + sg * v), hb.map((v, i) => cs[i] + sg * v)), bot, top, { top: c, side: c });
   });
   // 両端：土台の端の線（左の壁の外〜右の壁の外）から外へ壁の厚さぶん。段差がほとんどなければ立てない
@@ -2213,6 +2493,7 @@ function addCovered(m, tr, lid, c, look, colors, basements = [], glazed = null, 
     m.polygon([fl], z0 - 0.3, [0, 0, -1], colors.ceiling);
   } else m.polygon([fl], z0 + 0.005, [0, 0, 1], colors.floor(ring, lid));
   if (tr.f.tunnelLane) {
+    if(tr.f.sevenLining)c=[.582,.571,.539,SEVEN_CAST];
     colors.paveTunnel(tr.f, fl, z0 + 0.012);
     for (const stripe of lineBars(tr.f.tunnelLane.map(toXY), 0.12)) {
       m.polygon([stripe], z0 + 0.021, [0, 0, 1], colors.centerLine);
@@ -2234,7 +2515,7 @@ function addCovered(m, tr, lid, c, look, colors, basements = [], glazed = null, 
     const fc = tr.f.faces?.[i];
     const inB = basements.length > 0 && inBasement(basements, [(a[0] + b[0]) / 2 + nn[0] * 0.6, (a[1] + b[1]) / 2 + nn[1] * 0.6]);
     const see = inB && clearGlassFace(fc);
-    const wt = inB ? WALL_IN : WALL_T;
+    const wt = fc?.returnDepth ?? (inB ? WALL_IN : WALL_T);
     const off = (p) => [p[0] + nn[0] * wt, p[1] + nn[1] * wt];
     const lo = see ? Math.min(z1, z0 + fc.glass) : z0 - 0.3;
     if (z1 - lo > 0.01) m.prism([a, b], [off(a), off(b)], [lo, lo], [z1, z1], { top: c, side: c, bottom: c }, { caps: false, bottom: see });
@@ -2244,6 +2525,7 @@ function addCovered(m, tr, lid, c, look, colors, basements = [], glazed = null, 
       portal.mesh.quad([[a, z0], [b, z0], [b, lo], [a, lo]], [-nn[0], -nn[1], 0], c);
     }
   });
+  if(tr.f.libraryPorch)libraryPorch(m);
   m.polygon([lid.poly], z1, [0, 0, -1], colors.ceiling);
   m.polygon([lid.poly], lid.top - WALL_SINK, [0, 0, 1], colors.lid(lid.poly));
 }
@@ -2252,19 +2534,22 @@ function addCovered(m, tr, lid, c, look, colors, basements = [], glazed = null, 
 // ところ（壁の帯の上）だけ壁の上の面が見える（地面より上に出すと、帯のふちが段になって線のように見える）
 const WALL_SINK = 0.03;
 
-// The draped material is flat in the interior. Span the raster interpolation at the
-// perimeter with boards, including corners and places where stairs interrupt the fascia.
+// For an ordinary ledge, span the DEM interpolation at the perimeter.
+// The promenade is different. Its ramp and the middle of the walk share one
+// continuous board course. Draping half of it over the map blurs the screws,
+// creates a diagonal colour seam and lets triangles of asphalt show through.
 function deckRimBand(tr, clip) {
   const ring = tr.deck.ring;
+  if (tr.f.id === "deck-ground") return [[ring]];
   const pad = Math.max(...tr.f.deckRim) + WALL_CAP + 0.65;
   const loop = [ring.at(-1), ...ring, ring[0], ring[1]];
   const strips = lineBars(loop, 2 * pad).slice(1, -1).map(r => [r]);
   return clip.intersection([ring], clip.union(...strips));
 }
 
-// Cover the exposed DEM with the same boards and tactile blocks as the draped map.
-// The small recess lets the map's own paint show wherever the raster is already flat.
-function addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, look, layPaving }) {
+// Keep the main walk below the rain film and leaf litter, above the DEM.
+// Recess other ledges slightly so that existing map paint remains visible.
+function addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, look, layPaving, onlyInside }) {
   const decks = new Set();
   if (!clip || (!planks.length && !graded.length)) return decks;
   const overlaps = (a, b) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
@@ -2272,15 +2557,23 @@ function addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, lo
   const bands = new Map();
   for (const tr of terraces) {
     if (!tr.deck || !nearPlanks(tr.deck.box)) continue;
+    decks.add(tr);
+    if (onlyInside) continue;
     if (!bands.has(tr.elev)) bands.set(tr.elev, []);
     bands.get(tr.elev).push(deckRimBand(tr, clip));
-    decks.add(tr);
   }
-  if (!decks.size && !graded.length) return decks;
+  // An interior rebuild still needs the deck membership for edge
+  // heights and glazing, but never uploads exterior paint or markings.
+  if (onlyInside || (!decks.size && !graded.length)) return decks;
   const wells = features.filter(f => f.type === "wall" && f.style === "treeSeat").map(f =>
     [treeBedRing(f.coords.slice(0, -1).map(toXY), f.thickness)]);
   const marks = [];
   for (const f of features) {
+    if(f.promenadeGuide){
+      const deck=[...decks].find(tr=>tr.f.id==="deck-ground");
+      if(deck)metalJunction(m,f.promenadeGuide,deck.elev+.006,{
+        top:rgba("#f4f1e8"),side:rgba("#a09e94")});
+    }
     const tactile = f.type === "marking" && (f.kind === "tactile" || f.kind === "tactileWarning");
     const laneLine = f.type === "marking" && (f.kind === "orange" || f.kind === "yellow" || f.finish === "faded" || f.finish === "block");
     if (!tactile && f.type !== "crosswalk" && !laneLine) continue;
@@ -2292,7 +2585,9 @@ function addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, lo
     for (const [i, mark] of paintFeatures([f], look).paint.features.entries()) {
       const geom = mark.geometry;
       const polygons = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
-      marks.push({ area: polygons.map(pg => pg.map(r => r.map(toXY))), box, color: rgba(mark.properties.color, 0.5), relief: tactile && i >= path.length - 1, tactile });
+      const relief=tactile && i>=path.length-1;
+      const color=f.courtGuide?courtGuideColor(relief):rgba(mark.properties.color,.5);
+      marks.push({ area: polygons.map(pg => pg.map(r => r.map(toXY))), box, color, relief, tactile });
     }
   }
   const markings = (area, top, box) => {
@@ -2309,22 +2604,24 @@ function addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, lo
     for (const piece of g.pieces) markings([[piece.ring]], piece.at, g.box);
   }
   const cutouts = [...wells, ...graded.map(g => [g.ring])];
-  const cover = (footprint, heightAt) => {
+  const cover = (footprint, heightAt, promenade) => {
     if (!footprint.length) return;
     const available = cutouts.length ? clip.difference(footprint, ...cutouts) : footprint;
     if (!available.length) return;
+    const top = xy => heightAt(xy) + (promenade ? .006 : -.012);
     let remaining = available;
     for (const p of planks) {
       if (!remaining.length) break;
       const area = clip.intersection(remaining, [p.ring]);
       if (!area.length) continue;
-      layPaving(p, area, xy => heightAt(xy) - 0.012);
+      layPaving(p, area, top);
       remaining = clip.difference(remaining, [p.ring]);
     }
     const boards = remaining.length ? clip.difference(available, remaining) : available;
-    markings(boards, xy => heightAt(xy) - 0.012);
+    markings(boards, top);
   };
-  for (const [elev, parts] of bands) cover(clip.union(...parts), () => elev);
+  for (const [elev, parts] of bands) cover(clip.union(...parts), () => elev,
+    [...decks].some(tr => tr.f.id === "deck-ground" && tr.elev === elev));
   const flatDecks = [...decks].map(tr => [tr.deck.ring]);
   for (const sl of slopes) {
     if (sl.f.type !== "slope" || sl.f.material !== "wood" || sl.xy.length !== 2 || sl.prof.s.length !== 2 || !nearPlanks(sl.box)) continue;
@@ -2332,7 +2629,7 @@ function addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, lo
     const ramp = clip.difference([[...left, ...right.reverse()]], ...flatDecks);
     const [a, b] = sl.xy;
     const dx = b[0] - a[0], dy = b[1] - a[1], length2 = dx * dx + dy * dy;
-    if (length2 > 0) cover(ramp, ([x, y]) => sl.elev[0] + (sl.elev[1] - sl.elev[0]) * ((x - a[0]) * dx + (y - a[1]) * dy) / length2);
+    if (length2 > 0) cover(ramp, ([x, y]) => sl.elev[0] + (sl.elev[1] - sl.elev[0]) * ((x - a[0]) * dx + (y - a[1]) * dy) / length2, sl.f.id?.startsWith("deck-ramp-"));
   }
   return decks;
 }
@@ -2375,7 +2672,17 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
     const same = Math.abs(ns[0][0] - ns[1][0]) + Math.abs(ns[0][1] - ns[1][1]) < 1e-6;
     return (same ? ns.slice(0, 1) : ns).map((n) => [p[0] + n[0] * (WALL_T + 0.4), p[1] + n[1] * (WALL_T + 0.4)]);
   });
-  const gaps = paths.filter((sl) => !isOpenStairs(sl.f)).map((sl) => ({ sl, hv: sl.hbv.map((h) => h + (sl.side > 0 ? WALL_T : 0)) }));
+  // Work on neighbouring paths and building outlines only. The margin
+  // includes both outer samples, changes in half-width and centre offset.
+  const extent=ringBoxOf(tr.ring);
+  const nearby=(ring,pad)=>{
+    const b=ringBoxOf(ring);
+    return extent[0]-pad<=b[2] && extent[2]+pad>=b[0] && extent[1]-pad<=b[3] && extent[3]+pad>=b[1];
+  };
+  buildings=buildings.filter(bd=>bd.bot<=tr.elev+.05 && nearby(bd.ring,1+WALL_T));
+  terraces=terraces.filter(t=>t!==tr && !(t.side>0) && t.elev>tr.elev+.05 && nearby(t.ring,1+WALL_T));
+  const gaps = paths.filter(sl=>!isOpenStairs(sl.f) && nearby(sl.xy,WALL_T+1+Math.max(...sl.hbv)+
+    (Array.isArray(sl.cv)?Math.max(...sl.cv.map(Math.abs)):Math.abs(sl.cv||0)))).map((sl) => ({ sl, hv: sl.hbv.map((h) => h + (sl.side > 0 ? WALL_T : 0)) }));
   const opens = paths.filter((sl) => isOpenStairs(sl.f)).map((sl) => stairsOpening(sl.f));
   // ふちの向き（点の前と後ろの辺。ring は閉じてあるので、最初と最後は同じ点）
   const dirOf = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
@@ -2395,7 +2702,19 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
     }
     return null;
   };
+  // 区間 j（ふちを細かくした点 j → j+1）は辺 segs[j].i の、辺の始まりから s0〜s1 m（densify と同じく、辺 i を ceil(長さ) 等分）
+  const segs = [];
+  tr.ring.forEach((a, i) => {
+    const b = tr.ring[(i + 1) % tr.ring.length];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const n = Math.max(1, Math.ceil(L / 1));
+    for (let s = 0; s < n; s++) segs.push({ i, s0: (L * s) / n, s1: (L * (s + 1)) / n, L });
+  });
   const ground = pts.map((p, i) => {
+    // The east side of the library has a narrow sloping gravel slot.
+    // A full terrain cap would cross both the outside of the glass
+    // and the strip of basalt built with the reading court.
+    if(tr.f.libraryMargin && (segs[i]?.i===8 || segs[i]?.i===9))return null;
     if (surveyGround && !boardCap && !deckTop) {
       const [nx, ny] = nrm(i ? pts[i - 1] : pts[last - 1], i < last ? pts[i + 1] : pts[1]);
       if (surveyGround.crossesRim(p[0], p[1], nx, ny)) return null;
@@ -2412,10 +2731,10 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
       const dirs = [dirOf(i > 0 ? pts[i - 1] : pts[last - 1], p), dirOf(p, i < last ? pts[i + 1] : pts[1])];
       if (dirs.every((dir) => edgeOpen(opens, p, dir))) return null;
     }
-    if (buildings.some((bd) => bd.bot <= tr.elev + 0.05 && qs.every((q) => inRingBoxed(q, bd.ring)))) return null;
+    if (buildings.some((bd) => qs.every((q) => inRingBoxed(q, bd.ring)))) return null;
     // となりの平地のほうが高ければ、そちらが壁を立てる（ふちを斜めにした平地 side > 0 は壁を立てないので、こちらで）。
     // そちらが天井のある平地なら、こちらは天井から上の壁（まぐさ）だけ
-    if (!mo && terraces.some((t) => t !== tr && !(t.side > 0) && t.elev > tr.elev + 0.05 && qs.some((q) => inRingBoxed(q, t.ring)))) return null;
+    if (!mo && terraces.some((t) => qs.some((q) => inRingBoxed(q, t.ring)))) return null;
     // 天井のある平地のふたの下（掘った帯）は、ふたの上の地面の高さ（口の両わきの壁が、掘った帯で低くならないように）
     let g = Math.max(...qs.map((q) => groundAt(toLngLat(q))));
     if (lids) for (const [t, L] of lids) if (t !== tr && qs.some((q) => inRingBoxed(q, L.poly))) g = Math.max(g, L.top);
@@ -2432,14 +2751,6 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
   };
   const tops = pts.map((_, i) => topOf(i, ground[i]));
   const sameCol = (a, b) => a === b || (a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3]);
-  // 区間 j（ふちを細かくした点 j → j+1）は辺 segs[j].i の、辺の始まりから s0〜s1 m（densify と同じく、辺 i を ceil(長さ) 等分）
-  const segs = [];
-  tr.ring.forEach((a, i) => {
-    const b = tr.ring[(i + 1) % tr.ring.length];
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const n = Math.max(1, Math.ceil(L / 1));
-    for (let s = 0; s < n; s++) segs.push({ i, s0: (L * s) / n, s1: (L * (s + 1)) / n, L });
-  });
   // 掘り下げの壁で、外（帯の側）が地下の階（basements）の区間：土の帯でなく薄い壁（WALL_IN）。透明なガラスの面なら see（ガラスの上の端
   // top から上だけの梁。ガラスは半透明で、向こうの建物の中が見える）。ほかの区間は null
   // 外が掘らない地下の階（digMode "cut"：地面はそのまま、歩いて見るときは中へ入る）で透明なガラスの面の区間は cut：ガラスの上から上は梁、
@@ -2478,9 +2789,10 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
     if (ground[k] == null || ground[k + 1] == null) { k++; continue; }
     const key = keyOf(k);
     let j = k + 1;
-    const rimWidth = tr.f.deckRim?.[segs[k].i] ?? WALL_T;
+    const rimAt = i => tr.f.faces?.[i]?.returnDepth ?? tr.f.deckRim?.[i] ?? WALL_T;
+    const rimWidth = rimAt(segs[k].i);
     while (j + 1 < pts.length && ground[j + 1] != null && keyOf(j) === key && sameCol(tops[j], tops[k]) &&
-        (!deckTop || tr.f.deckRim[segs[j].i] === rimWidth)) j++;
+        rimAt(segs[j].i) === rimWidth) j++;
     const run = pts.slice(k, j + 1);
     const gs = ground.slice(k, j + 1);
     const sk = segKind[k];
@@ -2496,7 +2808,8 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
         const outside = out > 0 ? 0 : 1;
         edges[outside] = edges[outside].map((q, i) => gs[i] > tr.elev ? soilEnd(run[i], q) : q);
       }
-      m.prism(...edges, gs.map((g) => Math.min(tr.elev, g) - 0.3), gs.map((g) => Math.max(tr.elev, g) - WALL_SINK), { top: tops[k], side: c }, { topFace });
+      const base = courtFillBase(tr.f);
+      m.prism(...edges, gs.map((g) => Math.max(base,Math.min(tr.elev, g) - 0.3)), gs.map((g) => Math.max(tr.elev, g) - WALL_SINK), { top: tops[k], side: c }, { topFace });
     } else {
       // 外が地下の階：薄い壁（地下の階の中に土の帯を出さない）。透明なガラスなら、ガラスの上から上だけ（下の面も描く）
       const hi = gs.map((g) => Math.max(tr.elev, g) - WALL_SINK);
@@ -2558,7 +2871,11 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
       ? polygonClipping.difference([fan], ...basements.map(({ ring, holes }) => [ring, ...holes]))
       : [[fan]];
     for (const [ring, ...holes] of parts) {
-      solidPoly(m, ring, Math.min(tr.elev, ground[i]) - 0.3, Math.max(tr.elev, ground[i]) - WALL_SINK, deckTop && ground[i] < tr.elev ? null : tops[i], c, holes);
+      // The rounded corners have the same underside as the straight
+      // fill. Extending this fan to the DEM bottom cuts through the
+      // glazing and leaves a solid wedge in the Taki light court.
+      const low=Math.max(courtFillBase(tr.f),Math.min(tr.elev,ground[i])-.3);
+      solidPoly(m, ring, low, Math.max(tr.elev, ground[i]) - WALL_SINK, deckTop && ground[i] < tr.elev ? null : tops[i], c, holes);
     }
   }
   // まぐさ：天井のある平地の口の上。天井からまわりの地面の高さの壁で、上の帯はとなりの壁と同じ（外へ WALL_T + WALL_CAP、上は地面 + 0.05）。
@@ -2632,7 +2949,15 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
       const hi = gs.map((g) => Math.max(tr.elev, g) - WALL_SINK);
       // 外が地下の階の透明なガラス：ガラスは半透明（向こうの建物の中が見える）。同じ線の建物の中のガラスの壁は描かない（glazed）
       const see = !!segKind[j]?.see;
-      addFace(m, fc, segs[j], p, q, lo, hi, sunk ? [-no[0], -no[1]] : no, look, see);
+      // Physical spacing of the feet is measured along the *outer* edge,
+      // including the two mitres, not the shorter terrace boundary.
+      let faceSpan=se;
+      if (fc.piers && !sunk && corners.length===tr.ring.length) {
+        const start=corners[se.i], end=corners[(se.i+1)%corners.length];
+        const dist=v=>Math.hypot(v[0]-start[0],v[1]-start[1]);
+        faceSpan={...se,s0:dist(p),s1:dist(q),L:dist(end)};
+      }
+      addFace(m, fc, faceSpan, p, q, lo, hi, sunk ? [-no[0], -no[1]] : no, look, see);
       if (see && glazed) glazed.push([p, q]);
     }
   }
@@ -2645,7 +2970,8 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
     const top = bm.top != null ? [tr.elev + bm.top, tr.elev + bm.top] : [outside(a, -1), outside(b, 1)];
     if (!top.every(Number.isFinite)) return;
     const line = [[a[0] - u[0] * 0.3, a[1] - u[1] * 0.3], [b[0] + u[0] * 0.3, b[1] + u[1] * 0.3]];
-    m.prism(offsetLine(line, bm.width / 2), offsetLine(line, -bm.width / 2), top.map((t) => t - bm.depth), top, { top: c, side: c, bottom: c }, { bottom: true });
+    const finish = bm.lining ? [.933,.932,.909,61/255] : c;
+    m.prism(offsetLine(line, bm.width / 2), offsetLine(line, -bm.width / 2), top.map((t) => t - bm.depth), top, { top: finish, side: finish, bottom: finish }, { bottom: true });
   });
 }
 
@@ -2689,7 +3015,7 @@ function addFace(m, fc, se, p, q, lo, hi, n, look, see = false) {
   const base = (s) => zAt(lo, s) + (fc.base || 0);
   const gTop = (s) => Math.min(zAt(lo, s) + (fc.glass || 0), zAt(hi, s));
   if (fc.glass) {
-    const [g0, g1] = fc.frost ? look.frost : look.glass;
+    const [g0, g1] = courtGlass(fc,fc.frost ? look.frost : look.glass);
     const h = fc.glass - (fc.base || 0);
     const col = (s, z) => mix(g0, g1, Math.min(1, Math.max(0, (z - base(s)) / h)));
     const cs = (s0, s1) => [col(s0, base(s0)), col(s1, base(s1)), col(s1, gTop(s1)), col(s0, gTop(s0))];
@@ -2701,6 +3027,44 @@ function addFace(m, fc, se, p, q, lo, hi, n, look, see = false) {
       gs0 = Math.max(gs0, b);
     }
     if (se.s1 > gs0 + 1e-3) panel(gs0, se.s1, base, gTop, FACE_OFF, cs(gs0, se.s1), gm);
+    // The double-height curtain wall has three pairs of doors. Emit
+    // its frame and each pivot once, even with ground samples < 1 m.
+    if (fc.motif === "wellScreen") {
+      const head = s => Math.min(base(s) + fc.head, gTop(s));
+      if (se.s0 < 1e-6) {
+        wellScreen(m,base(0),fc.head,fc.glass);
+        fc.doors.forEach(([a,b],i) => {
+          pushAutoSpan(at,a*se.L,b*se.L,base(0)+.035,head(0),n,.012,true,i ? "wellPair" : "wellFirst");
+        });
+      }
+      for (const [a,b] of doorSpans) panel(a,b,head,gTop,FACE_OFF,cs(a,b),gm);
+      return;
+    }
+    if(fc.motif==="libraryPorch" && see) {
+      const [a,b]=fc.doors[0].map(t=>t*se.L);
+      if(a>=se.s0-1e-6 && a<se.s1-1e-6) {
+        const z=base(a);
+        pushAutoSpan(at,a,b,z,z+fc.head,n,-.064,false,fc.motif);
+      }
+      return;
+    }
+    // 0723 at 449.40. At the plaza vestibule only the sliding leaves
+    // carry a shoe. No horizontal rail across the open threshold.
+    if (fc.motif === "plazaEntry" && see) {
+      const shoe = s => base(s) + .014;
+      const head = s => Math.min(base(s) + 2.916, gTop(s));
+      const [start,end] = fc.doors[0].map(t => t * se.L);
+      if (start >= se.s0 - 1e-6 && start < se.s1 - 1e-6) {
+        const sm = Math.min(se.s1,(start+end)/2);
+        pushAutoSpan(at, start, end, base(sm), head(sm), n, -.066, false, fc.motif);
+      }
+      for (const [a,b] of doorSpans) panel(a,b,head,gTop,FACE_OFF,cs(a,b),gm);
+      if (se.s0 < start) bar(se.s0,Math.min(se.s1,start),base,shoe,look.frame);
+      if (se.s1 > end) bar(Math.max(se.s0,end),se.s1,base,shoe,look.frame);
+      bar(se.s0,se.s1,head,s=>head(s)+.13,look.frame);
+      for (const s of [start,end]) if (s >= se.s0 && s < se.s1) bar(s-.008,s+.008,base,head,look.frame);
+      return;
+    }
     // 扉：ガラスの下の端から DOOR_H の暗いガラス（両わきと上に枠）。半透明のとき、扉の上はふつうのガラス
     (fc.doors || []).forEach(([d0, d1]) => {
       const s0 = Math.max(se.s0, d0 * se.L);
@@ -2751,7 +3115,41 @@ function addFace(m, fc, se, p, q, lo, hi, n, look, see = false) {
   // ウッドデッキの縁：上の DECK_FASCIA は木の板、その下は奥の暗いすき間と灰色の束（辺の始まりから DECK_POST m おき）
   if (fc.deck && look.deckFace) {
     const top = (s) => zAt(hi, s);
-    const fb = (s) => Math.max(zAt(lo, s), top(s) - DECK_FASCIA);
+    if(fc.lawnLip){
+      // 62/64: the external band, a narrow reveal, then a low beam
+      // in deep shade. The supports keep the existing 90 cm spacing.
+      const dark=(rgb,k)=>rgb.map((v,i)=>i===3?v:v*k);
+      const a=se.s0,b=se.s1,ground=s=>zAt(lo,s);
+      const sill=s=>Math.max(ground(s),top(s)-.049);
+      const beam=s=>Math.max(ground(s),top(s)-.119);
+      const wall=[at(a,.008),at(b,.008)],front=[at(a,.046),at(b,.046)];
+      const side=dark(look.deckFace,.68);
+      m.prism(wall,front,[sill(a),sill(b)],[top(a)+.022,top(b)+.022],
+        {top:look.deckFace,side,bottom:dark(look.deckGap,.52)});
+      panel(a,b,ground,sill,.009,dark(look.deckGap,.47));
+      panel(a,b,beam,sill,.017,dark(look.deckFace,.29));
+      const pitch=fc.postPitch;
+      for(let k=Math.ceil((a-.052)/pitch-.5);(k+.5)*pitch-.052<b;k++){
+        const center=(k+.5)*pitch;
+        const l=Math.max(a,center-.052), r=Math.min(b,center+.052);
+        if(r>l+.005)panel(l,r,ground,beam,.015,dark(look.deckPost,.282));
+      }
+      return;
+    }
+    const fb = (s) => Math.max(zAt(lo, s), top(s) - (fc.piers ? .086 : DECK_FASCIA));
+    if (fc.piers) {
+      const ground=s=>zAt(lo,s);
+      bar(se.s0,se.s1,fb,top,look.deckFace);
+      panel(se.s0,se.s1,ground,fb,FACE_OFF,look.deckGap);
+      const pad=.15, pitch=(se.L-2*pad)/(fc.piers-1);
+      for(let k=0;k<fc.piers;k++) {
+        const center=pad+k*pitch;
+        const a=Math.max(se.s0,center-.063), b=Math.min(se.s1,center+.063);
+        if (b<=a || fb(a)+fb(b)<=ground(a)+ground(b)+.002) continue;
+        bar(a,b,ground,fb,look.deckPost);
+      }
+      return;
+    }
     panel(se.s0, se.s1, fb, top, FACE_OFF, look.deckFace);
     panel(se.s0, se.s1, (s) => zAt(lo, s), fb, FACE_OFF, look.deckGap);
     const pitch = fc.postPitch || DECK_POST;
@@ -2908,10 +3306,11 @@ export const pushAutoDoor = (d) => {
 // AUTO_MAX m より広い口は、両わきに口の 1/4 ずつのはめ殺しのガラス（side）を立て、まん中の半分を両引きの扉に（板ははめ殺しの裏へ引く）
 const AUTO_MAX = 3.2;
 const AUTO_BI_MIN = 1.5;
-export function pushAutoSpan(at, s0, s1, z0, z1, n, off, swing = false) {
+export function pushAutoSpan(at, s0, s1, z0, z1, n, off, swing = false, motif = null) {
   const W = s1 - s0;
   if (W < 0.2) return;
   const d = { a: at(s0, 0), b: at(s1, 0), z0, z1, n: [n[0], n[1]], off, kind: W >= AUTO_BI_MIN ? "bi" : "single" };
+  if (motif) d.motif = motif;
   if (swing) d.kind = "swing";
   else if (W > AUTO_MAX) d.side = W / 4;
   pushAutoDoor(d);
@@ -3078,6 +3477,7 @@ function addTerraceOutriggers(m, full, outside, axes, zt, steel, crossBeams) {
 }
 
 function addBuilding(m, f, groundAt, c, clip = null, look = null) {
+  if(f.id==="i1-stair-e" || f.id==="i1-stair-w") f=i1Flight(f);
   if (!clip && f.boardStyle === "openFrame") clip = polygonClipping;
   const ring = f.coords.map(toXY);
   if (ring.length < 3) return;
@@ -3085,6 +3485,147 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   const g0 = groundAt(f.groundRef || toLngLat(mean));
   const gs = ring.map((p) => groundAt(toLngLat(p))).filter(Number.isFinite);
   if (!Number.isFinite(g0) || !gs.length) return;
+  if(look && f.gatePiece)return gateHouse(m,f.gatePiece,g0,look,ring);
+  if(look && f.frontSite)frontFacade(m,f,g0,addTube);
+  if(look && f.stationShop)stationShops(m,f,ring,g0,look,addTube);
+  if(f.court8)return courtEight(m,f,g0);
+  if(f.westFan!=null)return fanStep(m,f,ring,g0,c);
+  if(look && f.westWing){
+    wingDetails(m,f,g0,addTube);
+    const k=f.westWing==="c" ? .936 : .853;
+    c=[k*c[0],k*c[1],k*c[2],c[3]];
+  }
+  if(look && f.clubWest)clubWestFacade(m,ring,g0,look.districtNight||0);
+  if(f.honkanPendant)return porchPendant(m,mean,g0,look?.districtNight||0);
+  if(f.archPorch){
+    porchCeiling(m,g0,f.porchCornice===true);
+    porchSigns(m,g0,look?.districtNight||0);
+  }
+  if(look && f.storeYard)return storeYard(m,f,g0,look.districtNight||0);
+  if(look && f.southNorthFace)northFacade(m,g0,f.workshopHost);
+  if(look && f.rearPlinth)return;
+  if(look && f.rearService)serviceFace(m,g0);
+  if(look && f.landingEntry)landingScreen(m,look.glassy,g0,pushAutoDoor);
+  if(look && f.northTiles)landingTile(m,g0);
+  if(look && f.northPiece)return northPiece(m,f,g0);
+  if(look && f.s2Workshop)return workshopPiece(m,f,g0,look,pushAutoDoor);
+  if(look && f.westFinish)c=f.westFinish;
+  if(look && (f.westPiece || f.westDirectory) && entryPiece(m,f,g0,look))return;
+  if(look && f.westEightGlass)eightGlass(m,look.pane,g0);
+  if(look && f.westEightHood)return eightCanopy(m,g0);
+  if(look && (f.westEightPost || f.westSeat==="cube"))return eightPost(m,f,g0);
+  if(look && f.circleShaft)return circleShaft(m,g0,!!look.pane);
+  if(look && f.coopFacade)return coopFacade(m,g0,look,pushAutoDoor);
+  if(look && f.coopCanopy)return coopCanopy(m,g0);
+  if(look && f.coopService)c=[.872,.867,.855,124/255];
+  if(look && f.coopMeter)return coopMeter(m,g0);
+  if(look && (f.laneBin||f.westBin))return collectionBox(m,g0,f.westBin);
+  if(look && f.shelter)return westShelter(m,g0,f.shelterSpan);
+  if(look && f.shelterPost)return westPost(m,g0,f.shelterPost);
+  if(look && f.binScreen)return screenWall(m,g0);
+  if(look && (f.lanePipe||f.lanePost))return lanePipe(m,g0,f.lanePost);
+  if(look && f.laneGround)laneFacade(m,g0,look,pushAutoDoor,f.laneReturn);
+  if(look && f.laneEave)return laneEave(m,g0);
+  if(look && f.laneUpper)laneUpper(m,g0,look,f.laneWing);
+  if(look && f.circleUpper)circleUpper(m,look,g0);
+  if(look && f.circleHead)circleHead(m,f.circleHead,g0);
+  if(look && f.coopFeet)return;
+  if(look && f.coopPier)c=[.911,.903,.886,126/255];
+  if(look && f.circleRail)return circleRail(m,g0);
+  if(look && f.circleWashbasin)return circleSink(m,g0);
+  if(look && f.circleWestEntry)circleEntry(m,g0,pushAutoDoor,f.circleGuard);
+  if(f.southLane)return laneModel(m,g0,f.southLane,look?.districtNight||0);
+  if(f.precinctPart)return;
+  if(look && f.southFive)return southFive(m,f,look.districtNight||0,
+    {addTube,addBlob,ICO0,seeded,glass:look.glassy,addDoor:pushAutoDoor});
+  if(look && f.southDistrict)districtFront(m,f,g0,pushAutoDoor,planeText);
+  if(look && f.circlePiloti)circlePiloti(m,g0);
+  if(look && f.circlePier)c=[.951,.877,.848,126/255];
+  if(look && f.circleCheek)c=[.719,.707,.705,126/255];
+  if(look && f.storeSouthSide)return storeSouthSide(m,g0);
+  if(look && f.storeCanopy)return storeCanopy(m,look.glassy,g0);
+  if(look && f.storeUpper)c=storeUpperWall(m,g0);
+  if(look && f.westUpper)c=westUpper(m,g0);
+  if(look && f.westCurtain)westCurtain(m,g0);
+  if(look && f.storeCourt)c=courtWall();
+  if(look && f.threeFoot)return; // Ground collision for the steelwork, drawn by its host.
+  if(look && f.threeCanopy)return threeCanopy(m,g0);
+  if(look && f.threeFacade){
+    c=threeFacade(m,g0);
+    threeDoors(m,look.glassy,g0,pushAutoDoor);
+  }
+  if(look && f.courtReturn)courtReturn(m,g0,f.threeFacade);
+  if(look && f.storeArcade==="disc")return courtLamp(m,g0,f.westLamp);
+  if(look && f.storeArcade)return storeArcade(m,f,g0,look,pushAutoDoor);
+  if(look && f.storePier!=null)return storeFront(m,f,g0,look.glassy,look.storePrints);
+  if(look && f.storeFront){
+    storeFront(m,f,g0,look.glassy);
+    f={...f,panels:[]};
+  }
+  if(look && (f.stationBase || f.stationTerrace || f.stationUnit!=null)) {
+    hospitalTexture(m,f,ring,g0,look.districtNight||0,{planeText,textWidth});
+  }
+  if(look && (f.stationBox || f.stationBay || f.stationLamp || f.stationPot || f.stationDrinks)) {
+    forecourtDetail(m,f,ring,g0,look.districtNight||0);
+  }
+  if (f.id==="se2-main" && look) {
+    f=southLabFront(m,f,ring,g0,look.districtNight||0,toXY,toLngLat);
+    c=[c[0]*.827,c[1]*.822,c[2]*.78,c[3]];
+  }
+  if (f.id==="s6-main" && look) {
+    f=southSixShell(f,g0);
+    if (f.southSix) {
+      c=withFinish(c,CLADDING);
+      southSixRoof(m,f,ring,g0,look.districtNight||0);
+      f=southSixFront(m,f,ring,g0,look.districtNight||0);
+    }
+  }
+  if (f.id?.startsWith("i3-") && look) f = ishikawadaiThree(m, f, ring, g0, look.districtNight || 0, groundAt, {planeText,textWidth,addTube,glass:look.glassy});
+  if(look && (f.id?.startsWith("i2-") || f.id?.startsWith("i6-"))){
+    const court=courtBuilding(m,f,ring,g0,c,look,{addTube,planeText,textWidth,addBlob,seeded,ICO0});
+    if(!court)return;
+    ({f,c,look}=court);
+  }
+  if (f.id?.startsWith("i1-") && look) {
+    const night=look.districtNight||0;
+    if(f.gallery)return i1Galleries(m,look.glassy,f.gallery,g0,night,addBeam);
+    if(ishikawadaiRoof(m,f,ring,g0,night))return;
+    if(!f.frame && fitsI1(f)){
+      if(f.id==="i1-base")serviceOne(m,night,{groundAt,addTube,wells:f.i1Wells});
+      f=ishikawadaiOne(m,f,g0,night,look.glassy,{ring,addDoor:pushAutoDoor,addBeam,addTube,planeText,textWidth});
+      if(!f)return;
+    }
+  }
+  if (look && f.lectureFront)return southLecture(m,f,look.districtNight||0,{addTube});
+  if (look && f.seven && sevenBuilding(m,f,ring,g0,look.districtNight||0,
+    {addTube,glass:look.glassy,addDoor:pushAutoDoor,planeText,textWidth,groundAt}))return;
+  if (look && f.elsi) {
+    if(f.eastFlight)return eightSteps(m,g0,look.districtNight||0,{addTube,addDoor:pushAutoDoor});
+    c=eightFront(m,f,g0,look.districtNight||0,
+      {addTube,glass:look.glassy,planeText,textWidth,addBlob,ICO0,seeded,plantings:look.plantings});
+    if(!c)return;
+  }
+  if (look && f.five) {
+    c=fiveExterior(m,f,ring,g0,look.districtNight||0,
+      {addTube,glass:look.glassy,addDoor:pushAutoDoor,planeText,textWidth,addBlob,ICO0,seeded,plantings:look.plantings});
+    if(!c)return;
+  }
+  if (look && f.id==="oky-b-i4" && ishikawadaiFour(m,f,ring,g0,look.districtNight||0,
+    {addTube,glass:look.glassy,addDoor:pushAutoDoor,planeText,textWidth,groundAt}))return;
+  if (look && f.id==="oky-b-i9" && ishikawadaiNine(m,f,ring,g0,look.districtNight||0,
+    {addTube,glass:look.glassy,addDoor:pushAutoDoor,planeText,textWidth,addBlob,ICO0,seeded,plantings:look.plantings}))return;
+  if (look && f.id==="oky-b-kokusai" && internationalHouse(m,f,ring,look.districtNight||0,
+    {addTube,glass:look.glassy,addDoor:pushAutoDoor,planeText,textWidth,addBlob,ICO0,seeded,plantings:look.plantings}))return;
+  if (look && (f.id===familyId || f.id===singleId) &&
+      residences(m,f,ring,look.districtNight||0,{addTube,seeded,groundAt,plantings:look.plantings}))return;
+  if (look && (f.id==="oky-b-aux-115" || f.id==="oky-b-aux-101") &&
+      houseServices(m,f,ring,look.districtNight||0,{addTube}))return;
+  if (f.eastOffice || f.eastPair || f.id?.startsWith("oky-b-")) addDistrictDetails(m, f, ring, g0, c, look?.districtNight || 0, {planeText,textWidth});
+  if (f.id?.startsWith("hon-") && look) {
+    honkanRooftop(m,f,ring,g0,c,look.districtNight||0);
+    addHonkan(m,f,ring,g0,c,look.districtNight||0,look.glassy);
+    f=honkanOpenings(f,ring);
+  }
   // 壁の下の端は地面の 1m 下（坂でも地面とのすき間が出ないように）。屋内の小さなもの（indoor：券売機など）は平らな床に置くので床のすぐ下まで
   // （1m 下まで下ろすと、大岡山駅の券売機が下のエスカレーターの箱の中に白く突き出た。2026-11-11）
   const bot = Math.min(g0, ...gs) - (f.indoor ? 0.05 : 1);
@@ -3093,7 +3634,9 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   const bAt = (p) => (soff ? g0 + soff.at(p) : bot);
   // 鉄骨の外階段：壁と屋根のかわりに鉄骨
   if (f.frame) {
-    if (look) addFrame(m, f, ring, g0, bot, look);
+    if (look && (f.sevenSteel || f.labSteel || f.oneSteel)) exteriorStair(m,g0,f,look,pushAutoDoor);
+    else if (look && f.circleSteel) steelStair(m,g0,f.steelCut);
+    else if (look) addFrame(m, f, ring, g0, bot, look);
     return;
   }
   const cIn = [c[0] * 0.86, c[1] * 0.86, c[2] * 0.86, c[3]]; // くり抜きの奥（奥の壁・天井）は少し暗く：外の壁と同じ向きでも、へこみが見えるように
@@ -3122,7 +3665,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   const roofCol = (z, p = null) => (!look || !f.roof ? c : f.roof === "deck" ? look.deck : f.roof === "glass" ? look.glassRoof : f.roof === "solar" ? look.parapet : f.roof === "red" ? look.redRoof : !stepped || (p ? greenAt(p, z) : planted(z)) ? look.green : look.deck);
   // くり抜き：建物と重なるところ（inside）と、天井が屋根より上なら上まで抜ける（open）
   const carves = !clip ? [] : (f.carves || []).map((cv) => {
-    const cr = reachOut(cv.coords.map(toXY), ring);
+    const cr = cv.southNiche ? cv.coords.map(toXY) : reachOut(cv.coords.map(toXY), ring);
     let inside = [];
     try {
       inside = clip.intersection([closeRing(ring)], [closeRing(cr)]);
@@ -3140,6 +3683,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   // 奥まった窓（recess。2026-11-15 西3号館）は中が見えなくても穴をあける（ガラスと枠は面の奥、口のまわりに見込みと窓台：addWindow）
   const recessed = (w) => w.recess > 0 && w.top2 == null && !w.round;
   const wallHoles = [];
+  const sashMesh = m; // Raised frames and glass never need wall-hole clipping.
   if ((look?.pane || f.windows?.some(recessed)) && f.windows?.length) {
     const hosts = wallHosts(ring, carves);
     for (const w of f.windows) {
@@ -3184,6 +3728,8 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   const openRings = carves.filter((cv) => cv.open).map((cv) => [closeRing(cv.ring)]);
   // 屋根の板があれば：斜めの屋根は BOARD_BASE_DROP 下げて暗く（板のあいだのすき間）、板は1枚ずつ厚さ BOARD_T の板
   const boardList = roof.boards.list;
+  const terrace=look && boardList.length ? terraceRails(f,roof.boards,g0) : [];
+  if (terrace.length) addTerraceRails(m,terrace,addBeam,look.member);
   if (boardList.length) {
     // RC の屋根（slab）があれば、板のすき間の下はその上の面（暗い色、上向き。くり抜きは除く）
     if (slab) addRoofSlabTop(m, f, groundAt, look ? look.riser : cIn);
@@ -3274,6 +3820,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       const ln = Math.hypot(b.fn[0], b.fn[1], 1);
       const normal = [-b.fn[0] / ln, -b.fn[1] / ln, 1 / ln];
       const uv = openDeck ? p => [projectOn(p, axes[0]) / 3.6, projectOn(p, axes[1]) / 1.16] : null;
+      const silverEdge=openDeck && look.boardEdge && b.top<=4.1;
       for (const { pg, bottom } of parts) {
         if (openDeck) look.boardSurface([pg], zt, normal, uv);
         else m.polygon(pg, zt, normal, top);
@@ -3291,7 +3838,11 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
             const s = !bottom && slab ? slab.at(p) : null;
             return s != null ? Math.max(zb(p), g0 + s) : zb(p);
           };
-          if (zs(a) < zt(a) - 0.005 || zs(q) < zt(q) - 0.005) m.quad([[a, Math.min(zs(a), zt(a))], [q, Math.min(zs(q), zt(q))], [q, zt(q)], [a, zt(a)]], nrm, side);
+          if (zs(a) < zt(a) - 0.005 || zs(q) < zt(q) - 0.005) {
+            const edge=[[a,Math.min(zs(a),zt(a))],[q,Math.min(zs(q),zt(q))],[q,zt(q)],[a,zt(a)]];
+            if(silverEdge)look.boardEdge(edge,nrm,uv,zt,bi);
+            else m.quad(edge,nrm,side);
+          }
           if (bottom && shellVis) return; // 軒（形の外）の小口の下に蹴上げはいらない
           // 蹴上げ：板の下から下の面まで、ふちに沿って 0.75m ごとに（となりどうしで下の面が同じなら 1 枚に）。段のあいだから下が透けないように。
           // 建物の形の中のところだけ（ふちの近くで外へ出ると、外の壁の角から板の色の柱のように見える）
@@ -3316,12 +3867,13 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
               if (zb(p0) <= lo + 0.005 && zb(p1) <= lo + 0.005) continue;
               const back = p => openDeck ? [p[0] - 0.12 * nrm[0], p[1] - 0.12 * nrm[1]] : p;
               const a0 = back(p0), a1 = back(p1);
-              m.quad([[a0, lo], [a1, lo], [a1, Math.max(lo, zb(a1))], [a0, Math.max(lo, zb(a0))]], nrm, openDeck ? look.dark : side);
+              m.quad([[a0, lo], [a1, lo], [a1, Math.max(lo, zb(a1))], [a0, Math.max(lo, zb(a0))]], nrm,
+                silverEdge ? [.095,.112,.147,1] : openDeck ? look.dark : side);
               if (openDeck && zb(p0) - lo > 0.055 && zb(p0) - lo < 0.7) {
                 // Short steel feet in the shadow line below the nosing.
                 for (let d = Math.ceil((t0 * L - 0.22) / 1.24) * 1.24 + 0.22; d < t1 * L - 0.025; d += 1.24) {
                   const foot = [a[0] + (q[0] - a[0]) * d / L - nrm[0] * 0.055, a[1] + (q[1] - a[1]) * d / L - nrm[1] * 0.055];
-                  if (zb(foot) > lo + 0.02) addBeam(m, [foot, lo], [foot, zb(foot)], 0.046, look.steelLo);
+                  if (zb(foot) > lo + 0.02) addBeam(m, [foot, lo], [foot, zb(foot)], 0.046, silverEdge ? look.steelHi : look.steelLo);
                 }
               }
             }
@@ -3526,10 +4078,11 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   // 建物の窓の自動ドア（kind autodoor）がある辺：辺の番号 → [{ s0, s1（辺の始まりからの m）, top（口の上の端。地面から m） }]。
   // ガラスの帯（wallSeg）はその口をあける
   const doorCuts = new Map();
-  if (look && (f.windows || []).some((w) => w.kind === "autodoor")) {
+  const cutsCurtain = w => w.kind === "autodoor" || w.libraryPortal;
+  if (look && (f.windows || []).some(cutsCurtain)) {
     const hostsD = wallHosts(ring, carves);
     for (const w of f.windows) {
-      if (w.kind !== "autodoor") continue;
+      if (!cutsCurtain(w)) continue;
       const h = hostOf(hostsD, w.coords.map(toXY));
       if (!h) continue;
       ring.forEach((a, i) => {
@@ -3543,7 +4096,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
         const sb = (h.b[0] - a[0]) * ue[0] + (h.b[1] - a[1]) * ue[1];
         if (Math.max(sa, sb) < 0 || Math.min(sa, sb) > Le) return;
         if (!doorCuts.has(i)) doorCuts.set(i, []);
-        doorCuts.get(i).push({ s0: Math.min(sa, sb), s1: Math.max(sa, sb), top: w.top });
+        doorCuts.get(i).push({ s0: Math.min(sa, sb), s1: Math.max(sa, sb), top: w.top, bottom: w.libraryPortal ? w.bottom : null });
       });
     }
   }
@@ -3558,17 +4111,19 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   // 中の見える建物の殻（look.pane）は、白い壁の面を内向きにも描く（外向きの面は片面の段で中から見えないので、階の壁がないところ＝
   // 屋根の下の高い部屋・地下の階が建物の外へ続く部屋で、壁が中から透けていた。ユーザーの目印 9〜11）
   const solidQuad = (pts, n) => {
-    m.quad(pts, n, c);
+    m.quad(pts, n, f.libraryEast && look ? wallTile : c);
     if (look?.pane) m.quad([pts[1], pts[0], pts[3], pts[2]], [-n[0], -n[1], 0], c);
   };
   // IMG_1488：木目の踏板の鼻先の下に、白い金属板の蹴込みが一段分だけ見える。
   const fascia = f.deckFinish && look ? mix(look.soffitWhite, look.riser, 0.18) : null;
   // from（[p の下の端, q の下の端]。地面から m）：くり抜きの天井より上だけの壁（なければ壁の下の端から）
   const wallSeg = (p, q, hp, hq, n, glassy = true, edge = null, from = null) => {
+    if(look && f.westEightGlass && edge?.i>=2 && edge.i<=12)return;
     const bp = from ? g0 + from[0] : bAt(p);
     const bq = from ? g0 + from[1] : bAt(q);
     if (!glassTop || !glassy) {
       if (f.material === "green") greenWall(m, p, q, bp, bq, g0 + hp, g0 + hq, n, c);
+      else if (f.libraryEast && look) m.quad([[p,bp],[q,bq],[q,g0+hq],[p,g0+hp]],n,wallTile);
       else if (f.material === "glazed" && look) glazedWall(m, p, q, bp, bq, g0 + hp, g0 + hq, n, c, look.glazedGray);
       else if (fascia) {
         const zp = g0 + hp, zq = g0 + hq;
@@ -3597,7 +4152,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       solidQuad([[p, bp], [q, bq], [q, g0 + hq], [p, g0 + hp]], n);
       return;
     }
-    const [lo, hi] = look.glass;
+    const [lo, hi] = look.curtain || look.glass;
     const ux = (q[0] - p[0]) / L;
     const uy = (q[1] - p[1]) / L;
     const len = edge ? edge.len : L;
@@ -3610,8 +4165,8 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     const qg = [q[0] + ux * xb, q[1] + uy * xb];
     const [lp, lq] = from ? [mix(lo, hi, Math.max(0, from[0]) / glassTop), mix(lo, hi, Math.max(0, from[1]) / glassTop)] : [lo, lo]; // 色は高さで決まる（となりの壁と続く）
     // この区間にかかる自動ドアの口（区間の上の t0〜t1、口の上の端の標高 zt）
-    const cuts = edge && edge.i != null ? (doorCuts.get(edge.i) || []).map((d) => ({ t0: Math.max(0, d.s0 - s0), t1: Math.min(L, d.s1 - s0), zt: g0 + d.top })).filter((d) => d.t1 - d.t0 > 0.05).sort((x, y) => x.t0 - y.t0) : [];
-    const inCut = (t, zt) => cuts.some((d) => t > d.t0 - 0.03 && t < d.t1 + 0.03 && (zt == null || zt < d.zt));
+    const cuts = edge && edge.i != null ? (doorCuts.get(edge.i) || []).map((d) => ({ t0: Math.max(0, d.s0 - s0), t1: Math.min(L, d.s1 - s0), zt: g0 + d.top, zb: d.bottom==null ? -Infinity : g0+d.bottom })).filter((d) => d.t1 - d.t0 > 0.05).sort((x, y) => x.t0 - y.t0) : [];
+    const inCut = t => cuts.find(d => t > d.t0 - 0.03 && t < d.t1 + 0.03);
     // 中の見える建物（look.pane）のガラスは半透明で重ねる（中が見える）
     if (!cuts.length) (look.pane || m).quadColors([[pg, bp], [qg, bq], [qg, g0 + gq], [pg, g0 + gp]], n, [lp, lq, mix(lo, hi, gq / glassTop), mix(lo, hi, gp / glassTop)]);
     else {
@@ -3627,12 +4182,19 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       let t = 0;
       for (const d of cuts) {
         if (d.t0 > t) piece(t, d.t0, bt(t), bt(d.t0), mix(lp, lq, t / L), mix(lp, lq, d.t0 / L));
+        // An upper entrance interrupts only its own storey of glass.
+        if (d.zb > Math.max(bt(d.t0),bt(d.t1))+.001) {
+          const a=P(d.t0),b=P(d.t1),za=Math.min(gt(d.t0),d.zb),zb=Math.min(gt(d.t1),d.zb);
+          (look.pane || m).quadColors([[a,bt(d.t0)],[b,bt(d.t1)],[b,zb],[a,za]],n,
+            [cz(bt(d.t0)),cz(bt(d.t1)),cz(zb),cz(za)]);
+        }
         if (d.zt < Math.min(gt(d.t0), gt(d.t1)) - 0.02) piece(d.t0, d.t1, d.zt, d.zt, cz(d.zt), cz(d.zt));
         t = Math.max(t, d.t1);
       }
       if (L > t) piece(t, L, bt(t), bq, mix(lp, lq, t / L), lq);
     }
     if (hp > gp + 1e-3 || hq > gq + 1e-3) solidQuad([[p, g0 + gp], [q, g0 + gq], [q, g0 + hq], [p, g0 + hp]], n);
+    if(f.libraryFins && (edge?.i===0||edge?.i===2))return;
     const ox = n[0] * 0.03;
     const oy = n[1] * 0.03;
     const K = Math.max(1, Math.round(len / pitch));
@@ -3641,14 +4203,18 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       // 区間の終わりの桟は次の区間で（辺の終わりだけはここで）
       if (sv < -1e-6 || sv > L + 1e-6 || (sv > L - 1e-6 && s0 + L < len - 1e-6)) continue;
       const t = Math.min(1, Math.max(0, sv / L));
-      if (cuts.length && inCut(sv)) continue;
+      const aperture = cuts.length && inCut(sv);
+      if (aperture && aperture.zb === -Infinity) continue;
       const cx = p[0] + (q[0] - p[0]) * t + ox;
       const cy = p[1] + (q[1] - p[1]) * t + oy;
       const a = [cx - (ux * mw) / 2, cy - (uy * mw) / 2];
       const b = [cx + (ux * mw) / 2, cy + (uy * mw) / 2];
       const gt = g0 + gp + (gq - gp) * t;
       const gb = bp + (bq - bp) * t;
-      m.quad([[a, gb], [b, gb], [b, gt], [a, gt]], n, mCol);
+      if(aperture){
+        if(aperture.zb>gb)m.quad([[a,gb],[b,gb],[b,Math.min(aperture.zb,gt)],[a,Math.min(aperture.zb,gt)]],n,mCol);
+        if(aperture.zt<gt)m.quad([[a,Math.max(aperture.zt,gb)],[b,Math.max(aperture.zt,gb)],[b,gt],[a,gt]],n,mCol);
+      }else m.quad([[a, gb], [b, gb], [b, gt], [a, gt]], n, mCol);
     }
     const pa = [p[0] + ox, p[1] + oy];
     const qa = [q[0] + ox, q[1] + oy];
@@ -3656,7 +4222,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     for (const r of f.glassRows || []) {
       if (r > Math.min(gp, gq) - 0.1 || (from && r < Math.max(from[0], from[1]) + 0.1)) continue;
       let spans = [[0, L]];
-      for (const d of cuts) if (g0 + r < d.zt) spans = spans.flatMap(([x0, x1]) => [[x0, Math.min(x1, d.t0)], [Math.max(x0, d.t1), x1]]).filter(([x0, x1]) => x1 - x0 > 1e-3);
+      for (const d of cuts) if (g0 + r < d.zt && g0 + r > d.zb) spans = spans.flatMap(([x0, x1]) => [[x0, Math.min(x1, d.t0)], [Math.max(x0, d.t1), x1]]).filter(([x0, x1]) => x1 - x0 > 1e-3);
       for (const [x0, x1] of spans) {
         const A = [p[0] + ux * x0 + ox, p[1] + uy * x0 + oy], B = [p[0] + ux * x1 + ox, p[1] + uy * x1 + oy];
         m.quad([[A, g0 + r - 0.08], [B, g0 + r - 0.08], [B, g0 + r + 0.08], [A, g0 + r + 0.08]], n, mCol);
@@ -3671,6 +4237,19 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   const jt = look && f.joints ? f.joints : null;
   const jointCol = jt ? [c[0] * 0.8, c[1] * 0.81, c[2] * 0.83, c[3]] : null;
   const jointSeg = (p, q, hp, hq, n, edge) => {
+    // An adjoining room can straddle part of a shell edge (West 9
+    // foyer and stage). Preserve the joint spacing on exposed returns.
+    const gap=f.jointGap;
+    if(gap && gap.edge===edge.i){
+      const len=Math.hypot(q[0]-p[0],q[1]-p[1]);
+      if(len<.001)return;
+      const at=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+      const height=t=>hp+(hq-hp)*t;
+      for(const [a,b] of [[0,Math.min(1,(gap.from-edge.s0)/len)],[Math.max(0,(gap.to-edge.s0)/len),1]]){
+        if(a<b)jointSeg(at(a),at(b),height(a),height(b),n,{len:edge.len,s0:edge.s0+a*len});
+      }
+      return;
+    }
     const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
     if (L < 1e-3) return;
     const ux = (q[0] - p[0]) / L;
@@ -3807,7 +4386,14 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     const l = Math.sqrt(l2);
     const n = ccw ? [dy / l, -dx / l, 0] : [-dy / l, dx / l, 0]; // 外向き
     const shared = look?.peer?.(a, b, n);
-    const ks = edgeBreaks(a, b, shared?.cuts || []);
+    // A glazed stair or light well may end partway along a roof edge.
+    // Keep the whole roof. Return the wall above the adjoining passage
+    // and divide just the glazed span into equal lights.
+    const ret = f.shellReturns?.[i];
+    const breaks = shared?.cuts || [];
+    const baseCut = f.curtainBases?.[i];
+    const split = ret ? [...breaks, ret.end] : breaks;
+    const ks = edgeBreaks(a, b, baseCut ? [...split, baseCut[0], baseCut[1]] : split);
     for (let k = 0; k + 1 < ks.length; k++) {
       if (ks[k + 1] - ks[k] < 1e-6) continue;
       const p = [a[0] + dx * ks[k], a[1] + dy * ks[k]];
@@ -3836,7 +4422,11 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
         uf = [Math.max(pz, uf ? uf[0] : -Infinity), Math.max(pz, uf ? uf[1] : -Infinity)];
       }
       const cv = carveAt(mid);
-      const edgeI = { len: l, s0: ks[k] * l, i };
+      const past = ret && ks[k] >= ret.end - 1e-6;
+      if (past) uf = [0,1].map(j => Math.max(ret.base, uf ? uf[j] : -Infinity));
+      if (baseCut && ks[k]>=baseCut[0]-1e-6 && ks[k+1]<=baseCut[1]+1e-6)
+        uf = [0,1].map(j => Math.max(baseCut[2], uf ? uf[j] : -Infinity));
+      const edgeI = { len: ret && !past ? ret.end * l : l, s0: ks[k] * l, i };
       if (!cv) {
         // RC の屋根（slab）のある建物：壁の上の端は RC の屋根の上の面（区間の両端の高さ。板より上には出さない）。そこから板の上までは
         // 暗いすき間（板の下の陰。軒の色）。写真：白い壁の上の端はまっすぐな線で、その上に板の段が浮く
@@ -3844,7 +4434,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
         const sq = slab ? slab.at(q) : null;
         const wp = sp != null && sq != null ? Math.min(hp, Math.max(0, sp)) : hp;
         const wq = sp != null && sq != null ? Math.min(hq, Math.max(0, sq)) : hq;
-        if (wp > ROOF_MIN || wq > ROOF_MIN) wallSeg(p, q, wp, wq, n, !f.glassSides || f.glassSides[i] !== false, edgeI, uf);
+        if (wp > ROOF_MIN || wq > ROOF_MIN) wallSeg(p, q, wp, wq, n, !past && f.glassSides?.[i] !== false, edgeI, uf);
         else if (sp != null && sq != null && f.detailShell) {
           // 屋根の RC の面が地面より下：中の天井（RC の面の SLAB_T 下）の少し下から地面まで、白い壁の帯（両面）。下は地面の高さの床
           // （1 階の床・広場のふた）の厚さ 0.35m まで（その下は地下の階の吹き抜け。帯が垂れ下がって見えないように）
@@ -3885,7 +4475,11 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
       const lin = FB.every((v, s) => Math.abs(v - (FB[0] + ((FB[FB.length - 1] - FB[0]) * Math.hypot(P[s][0] - p[0], P[s][1] - p[1])) / L)) < 0.01);
       const glassBelow = glassTop > 0 && lin && (!f.glassSides || f.glassSides[i] !== false) && Math.max(FB[0], FB[FB.length - 1]) > ROOF_MIN;
-      if (glassBelow) wallSeg(p, q, FB[0], FB[FB.length - 1], n, true, edgeI, uf);
+      // At the through deck the neighbouring roof already covers the
+      // entire lower panel. Drawing its endpoints in reverse makes an
+      // opaque wall across the opening even though the path is clear.
+      const hiddenBelow=f.frontPassage && uf && uf[0]>=FB[0] && uf[1]>=FB[FB.length-1];
+      if (glassBelow && !hiddenBelow) wallSeg(p, q, FB[0], FB[FB.length - 1], n, true, edgeI, uf);
       // 天井より上：同じく、ガラス張りの辺で天井が辺に沿ってまっすぐなら、ほかの壁と同じガラスを1枚で（吹きさらしの入口の上の格子とガラス）
       const CB = CE ? CE.map((v, s) => Math.max(FL[s], Math.min(v, H[s]))) : null;
       const linC = CB && CB.every((v, s) => Math.abs(v - (CB[0] + ((CB[CB.length - 1] - CB[0]) * Math.hypot(P[s][0] - p[0], P[s][1] - p[1])) / L)) < 0.01);
@@ -4025,7 +4619,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
         placed++;
       }
     }
-  } else if (look && !boardList.length && f.roof === "green") {
+  } else if (look && !boardList.length && f.roof === "green" && !f.libraryEast) {
     const rnd = seeded(hashStr(`${f.id}:roof`));
     const xs = ring.map((p) => p[0]);
     const ys = ring.map((p) => p[1]);
@@ -4048,7 +4642,9 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     }
   }
   // くり抜きの奥の壁：くり抜きのふちのうち建物の中のところ。床から天井（上まで抜けていれば屋根）まで、くり抜きの側を向く
-  for (const cv of carves) {
+  // 蔵前会館の通路には2階のガラス面と自動ドアがある。
+  // くり抜き側の既定壁を重ねるとドアを開けても壁が残る。
+  for (const cv of f.frontPassage && f.detailShell ? [] : carves) {
     const cccw = ringArea(cv.ring) > 0;
     cv.ring.forEach((a, j) => {
       const b = cv.ring[(j + 1) % cv.ring.length];
@@ -4094,7 +4690,8 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
           const tb = zt(pb, hr);
           if (ta - ba < ROOF_MIN && tb - bb < ROOF_MIN) continue;
           const front = [[pa,ba],[pb,bb],[pb,tb],[pa,ta]];
-          if (rear || side) {
+          if(f.libraryEast && look) m.quad(front,nin,jambTile);
+          else if (rear || side) {
             for (const panel of cutHoles(front,wallHoles) || [front]) m.quad(panel,nin,look?.soffitWhite || c);
           } else m.quad(front, cv.lit ? litNormal(nin) : nin, cv.glow ? SHOP_LIGHT : cv.lit ? look?.inner || c : cv.boardEaves ? c : cIn);
           // 中の見える殻（look.pane）：建物の中から見た面（くり抜きの壁の裏。2 階のテラスの壁が中から透けていた：目印 9・10、2026-11-09）。
@@ -4139,11 +4736,16 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   if (look && (f.windows || f.canopies)) {
     const hosts = wallHosts(ring, carves);
     for (const w of f.windows || []) {
+      if(f.libraryEast) {
+        serviceDoor(m,g0);
+        continue;
+      }
       const q = w.coords.map(toXY);
-      const h = hostOf(hosts, q);
+      const h = hostOf(hosts, q, !w.honSpan);
       if (!h) continue;
       if (w.top2 == null) {
-        (w.round ? addRoundWindow : addWindow)(m, w, h, g0, w.recess > 0 && !w.round ? { ...look, wallC: c } : look);
+        const frameLook = w.honSash ? honkanGlass(look,w) : westWindowLook(f.id,w,look);
+        (w.round ? addRoundWindow : addWindow)(sashMesh, w, h, g0, w.recess > 0 && !w.round ? { ...frameLook, wallC: c } : frameLook);
         continue;
       }
       // 斜めの上の端：1 点目で top・2 点目で top2。壁の向き（a → b）が点の順と逆なら入れかえる。口だけ（opening）は描かない
@@ -4160,6 +4762,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       return cr > 0 === ccwR;
     });
     for (const cn of f.canopies || []) {
+      if(cn.terraceHood){terraceHood(m,g0,cn);continue;}
       const h = hostOf(hosts, cn.coords.map(toXY));
       if (!h) continue;
       // 出っ張った角まで届くひさしは、角の先へ出（depth）だけ延ばす（となりの辺のひさしと角で重なって、すき間が出ない）
@@ -4182,11 +4785,14 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     for (const { poly, fn, i } of soff.pieces) {
       const l = Math.hypot(fn[0], fn[1], 1);
       const nd = [fn[0] / l, fn[1] / l, -1 / l];
-      const downParts = sHoles.length && clip ? clip.difference([[...poly, poly[0]]], ...sHoles.map((h) => [[...h, h[0]]])) : [[poly]];
+      // The rectangular void over the 70th Anniversary Hall is wholly
+      // inside this single soffit. Its upper roof remains uncut.
+      const downParts = f.hallOpening && soff.pieces.length===1 ? [[poly,f.hallOpening]]
+        : sHoles.length && clip ? clip.difference([[...poly, poly[0]]], ...sHoles.map((h) => [[...h, h[0]]])) : [[poly]];
       const underside = (p) => g0 + fn[0] * p[0] + fn[1] * p[1] + fn[2];
       if (look?.soffitSurface) look.soffitSurface(downParts, underside, nd);
-      else for (const pg of downParts) m.polygon(pg, underside, nd, sc);
-      if (!look || !f.soffitJoints) continue;
+      else for (const pg of downParts) m.polygon(pg, underside, nd, f.libraryKeel?platePaint:sc);
+      if (!look || !f.soffitJoints || f.libraryKeel) continue;
       const a = ring[i ?? 0];
       const b = ring[((i ?? 0) + 1) % ring.length];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -4241,15 +4847,21 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
       const B = ring[(best + 1) % ring.length];
       const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
       const u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L];
-      const ss = inner.map((p) => (p[0] - A[0]) * u[0] + (p[1] - A[1]) * u[1]);
-      for (let sv = Math.ceil(Math.min(...ss) / SOLAR_ROW) * SOLAR_ROW; sv < Math.max(...ss); sv += SOLAR_ROW) {
-        const band = clipHalf(clipHalf(inner, (p) => (p[0] - A[0]) * u[0] + (p[1] - A[1]) * u[1] - (sv - 0.04)), (p) => sv + 0.04 - ((p[0] - A[0]) * u[0] + (p[1] - A[1]) * u[1]));
-        if (band.length >= 3) m.polygon([band], zt + 0.01, [0, 0, 1], look.solarLine);
-      }
+      const joints=(axis,pitch,width,z)=>{
+        const distance=p=>(p[0]-A[0])*axis[0]+(p[1]-A[1])*axis[1];
+        const ss=inner.map(distance);
+        for(let sv=Math.ceil(Math.min(...ss)/pitch)*pitch;sv<Math.max(...ss);sv+=pitch){
+          const band=clipHalf(clipHalf(inner,p=>distance(p)-sv+width*.5),p=>sv+width*.5-distance(p));
+          if(band.length>=3) m.polygon([band],z,[0,0,1],look.solarLine);
+        }
+      };
+      joints(u,SOLAR_ROW,f.glassFrit?.046:.08,zt+.010);
+      if (f.glassFrit) joints([-u[1],u[0]],1.04,.036,zt+.014);
     }
   }
   // 縦のルーバー（fins）：壁ぞいの両端のあいだに pitch ごと、壁の下の端（浮いた建物は下の面）から屋根の高さまで。南を向く面は太陽光パネル
-  if (look && f.fins) {
+  if(look && f.libraryFins)wingOutside(m,g0,look);
+  else if (look && f.fins) {
     const hosts = wallHosts(ring, []);
     for (const fr of f.fins) {
       const h = hostOf(hosts, fr.coords.map(toXY));
@@ -4266,8 +4878,26 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
         const zt = g0 + hAt(c0);
         // 両わきの面：u の向き（+）と逆（−）。南（y が小さい）を向くほうがパネル
         const south = (sg) => -h.u[1] * sg > 0;
-        m.quad([[P0, zb], [out0, zb], [out0, zt], [P0, zt]], [-h.u[0], -h.u[1], 0], south(-1) ? look.solar : look.fin);
-        m.quad([[P1, zb], [out1, zb], [out1, zt], [P1, zt]], [h.u[0], h.u[1], 0], south(1) ? look.solar : look.fin);
+        const side = (p0,op,sg) => {
+          const n = [h.u[0]*sg,h.u[1]*sg,0];
+          const panel = south(sg), cassette = panel && f.glassFrit && zt-zb>1;
+          m.quad([[p0,zb], [op,zb], [op,zt], [p0,zt]],n,panel && !cassette ? look.solar : look.fin);
+          if (!cassette) return;
+          // PV cells sit inside the folded aluminium edges. Keep the
+          // visible bright return and the joints between stacked modules.
+          const face = d => [p0[0]+h.n[0]*d+n[0]*.009,p0[1]+h.n[1]*d+n[1]*.009];
+          const edge = Math.min(.047,fr.depth*.14);
+          const a = face(edge), b = face(fr.depth-edge);
+          const modules = Math.max(1, Math.round((zt-zb)/1.86));
+          const cell = mix(look.solar,look.fin,.24);
+          cell[3] = look.solar[3];
+          for (let i=0; i<modules; i++) {
+            const s = zb+(zt-zb)*i/modules+.026, t = zb+(zt-zb)*(i+1)/modules-.026;
+            m.quad([[a,s],[b,s],[b,t],[a,t]],n,cell);
+          }
+        };
+        side(P0,out0,-1);
+        side(P1,out1,1);
         m.quad([[out0, zb], [out1, zb], [out1, zt], [out0, zt]], [h.n[0], h.n[1], 0], look.fin);
         m.quad([[P0, zt], [P1, zt], [out1, zt], [out0, zt]], [0, 0, 1], look.fin);
         m.quad([[P0, zb], [P1, zb], [out1, zb], [out0, zb]], [0, 0, -1], look.fin);
@@ -4290,9 +4920,11 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     }
   }
   if (look) for (const p of f.panels || []) {
+    if (terrace.some(r=>r.panels?.includes(p))) continue;
     if (p.kind === "castArch" && f.lectureArcade) continue;
     if (p.louver) { drawArcadeBlade(m,p,g0,look.plazaLights,look.member[0]); continue; }
     addPanel(m, p, g0, look, c);
+    if(p.libraryWeb)pierDetail(m,p,g0);
     if (p.kind === "formwork" && p.coords.length === 4) addLectureFormwork(m,p,g0,look);
   }
   if (look && f.lectureArcade) addLectureArcade(m, f, g0, look, seeded(hashStr(f.id)));
@@ -4304,7 +4936,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
     for (const cl of f.clocks) addWallClock(m, cl, hosts, g0);
   }
   // ねじれた面（白い施釉れんが）
-  if (look) for (const s of f.shells || []) addShell(m, s, g0, look, g0 + roof.H);
+  if (look) for (const s of f.shells || []) addShell(m, s, g0, look, g0 + roof.H, f.libraryEast);
   if (look) for (const d of f.domes || []) addDome(m, d, g0 + (d.z ?? hAt(toXY(d.coords))), look);
 }
 
@@ -4335,7 +4967,7 @@ function addAshlar(m, points, n, half, g0, c, look, sides = [-1, 1]) {
           const [s, z] = block[i];
           const xy = [origin[0] + (s - start) * tangent[0] + n[0] * offset, origin[1] + (s - start) * tangent[1] + n[1] * offset];
           const patina = Math.min(0.8, Math.max(0, (1.15 - z) * 1.2));
-          m.vert(xy, g0 + z, normal, mix(stone, look.graniteDark, patina));
+          m.vert(xy, g0 + z, normal, withFinish(mix(stone, look.graniteDark, patina), ASHLAR));
         }
       }
     }
@@ -4372,10 +5004,12 @@ function addPanel(m0, p, g0, look, c) {
   const zmin = Math.min(...Z);
   const zmax = Math.max(...Z);
   const colAt = (z) => {
+    if(p.libraryWeb)return webPaint;
+    if(p.porchStone)return [.77,.76,.75,79/255];
     if (p.kind === "timber") return look.soffitWood;
     if (p.kind === "frost") return mix(look.glass[0], look.frost[0], 0.54);
     if (p.kind === "glass" || p.kind === "tinted") return mix(mix(look.glass[0], look.glass[1], 0.25), look.glass[1], zmax > zmin ? (z - zmin) / (zmax - zmin) : 0.5);
-    if (p.kind === "clear") return look.clear;
+    if (p.kind === "clear") return p.diningPane ? withFinish(look.clear,81/255) : look.clear;
     if (p.kind === "ashlar") return mix(c, look.graniteDark, 0.40);
     if (p.kind === "faceBrick") return mix(look.graniteDark, look.frame, .42);
     return p.kind === "perforated" ? look.perforated : p.kind === "steel" ? look.steelHi : p.kind === "dark" ? look.canopy : p.kind === "white" ? look.member : p.kind === "red" ? look.redPanel : p.kind === "brick" ? look.redBrick : p.kind === "granite" ? look.graniteDark : c;
@@ -4383,7 +5017,7 @@ function addPanel(m0, p, g0, look, c) {
   // 三角形に分ける：面の上の 2 次元（法線にいちばん直角な軸を落とす）で earcut
   const ax = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2;
   const pts3 = P.map((q, i) => [q[0], q[1], Z[i]]);
-  if (p.kind === "ashlar") addAshlar(m, pts3, n, h, g0, c, look);
+  if (p.kind === "ashlar" && !p.porchStone) addAshlar(m, pts3, n, h, g0, c, look);
   const flat = pts3.flatMap((q) => (ax === 0 ? [q[1], q[2]] : ax === 1 ? [q[0], q[2]] : [q[0], q[1]]));
   const idx = earcut(flat, [], 2);
   for (const sg of [1, -1]) {
@@ -4404,10 +5038,10 @@ function addPanel(m0, p, g0, look, c) {
     const pb = [b[0] + n[0] * h, b[1] + n[1] * h, b[2] + n[2] * h];
     const qa = [a[0] - n[0] * h, a[1] - n[1] * h, a[2] - n[2] * h];
     const qb = [b[0] - n[0] * h, b[1] - n[1] * h, b[2] - n[2] * h];
-    const curvedStone = p.kind === "ashlar" && Math.abs(e[2]) > 0.008 && Math.hypot(...e) < 0.65;
+    const curvedStone = p.kind === "ashlar" && !p.porchStone && Math.abs(e[2]) > 0.008 && Math.hypot(...e) < 0.65;
     const col = curvedStone ? mix(c, look.member, 0.06 + 0.08 * (i % 3)) : colAt((a[2] + b[2]) / 2);
     [pa, pb, qb, pa, qb, qa].forEach((q) => m.vert([q[0], q[1]], q[2], s, col));
-    if (p.kind === "ashlar" && Math.abs(e[2]) > 1) addAshlar(m, [pa, pb, qb, qa], s, 0, g0, c, look, [1]);
+    if (p.kind === "ashlar" && !p.porchStone && Math.abs(e[2]) > 1) addAshlar(m, [pa, pb, qb, qa], s, 0, g0, c, look, [1]);
   }
 }
 
@@ -4505,6 +5139,12 @@ function addWindow(m, w, host, g0, look) {
   const z0 = g0 + w.bottom;
   const z1 = g0 + w.top;
   if (rc && look.wallC) addReveal(m, host, z0, z1, rc, w.sill || 0, look.wallC);
+  if (w.threeSash)return threeSash(m,w,g0,look.glassy);
+  if (w.rearSash)return serviceSash(m,w,g0);
+  if (w.storeSash)return storeUpperSash(m,w,g0);
+  if (w.westSash)return westSash(m,w,g0);
+  if (w.storeShutter)return courtShutter(m,g0);
+  if (w.courtSash)return courtSash(m,w,host,g0,look);
   const rect = (s0, s1, b, t, d, cs, into = m) => {
     const A = at(s0, d);
     const B = at(s1, d);
@@ -4522,7 +5162,7 @@ function addWindow(m, w, host, g0, look) {
       m.quad([[p0, b], [p1, b], [p1, t], [p0, t]], [u[0] * sg, u[1] * sg, 0], col);
     });
   };
-  const fr = w.pull === "vertical" ? 0.039 : WIN_FRAME;
+  const fr = w.hallClerestory ? .036 : w.pull === "vertical" ? 0.039 : WIN_FRAME;
   const kind = w.kind || "glass";
   // 口だけ（opening）：殻の壁に穴をあける（holedMesh）だけで、ガラスも枠も描かない（中の階の壁がガラスと枠を持つ）
   if (kind === "opening") return;
@@ -4593,17 +5233,31 @@ function addWindow(m, w, host, g0, look) {
   if (kind === "glass" || kind === "glassdoor") {
     // 空を映すので、地面までのガラスの帯（wallSeg）より少し明るく
     const smoked = w.glazing === "smoked";
-    const [lo, hi] = smoked ? [mix(look.dark, look.bronze, .29), mix(look.dark, look.glassRoof, .48)] : look.glass;
+    // Interpolate the tint only. The fourth channel selects a shader.
+    // Interpolating it with bronze painted a strip of curtain wall,
+    // frit and artificial light across the middle of a smoked pane.
+    const [lo, hi] = smoked ? [withFinish(mix(look.dark,look.bronze,.29),look.dark[3]),
+      mix(look.dark,look.glassRoof,.48)] : look.glass;
     const lo2 = mix(lo, hi, 0.3);
     // 中の見える建物（look.pane）は半透明で重ねる（壁には穴があいている）
     const pane = w.pocket ? look.glassy : look.pane;
-    rect(0, L, z0, z1, WIN_OFF, [lo2, lo2, hi, hi], (smoked && pane ? look.veil : pane) || m);
+    // Tag opaque street-facing panes only. No light is put on transparent
+    // walls or in front of modelled rooms. The seed is fixed in world space.
+    const lit = !pane && !smoked && kind==="glass" && L>.47 && w.bottom>.4 &&
+      z1-z0>.55 && z1-z0<3.6 && lo[3]===GLAZING &&
+      Math.sin(a[0]*4.111+a[1]*2.397+w.top*8.253)>.421;
+    const sill = lit ? withFinish(lo2,SILL_LIGHT) : lo2;
+    const head = lit ? withFinish(hi,HEAD_LIGHT) : hi;
+    rect(0, L, z0, z1, WIN_OFF, [sill, sill, head, head], (smoked && pane ? look.veil : pane) || m);
+  } else if (kind === "frost" && w.hallClerestory) {
+    // The exterior face of the same cast glass as the high lobby sash.
+    rect(0,L,z0,z1,WIN_OFF,[0,0,1,83/255]);
   } else if (kind === "frost" && w.frame === "bronzeSash") {
     const count=w.panes||1;
     for(let i=0;i<count;i++) {
       const a=L*i/count,b=L*(i+1)/count;
       const lower=mix(look.frost[1],look.frame,i>=count*.68 ? .64 : .20+.17*(i%3));
-      const upper=mix(look.glass[0],look.frame,.14+.10*(i%4));
+      const upper=withFinish(mix(look.glass[0],look.frame,.14+.10*(i%4)),lower[3]);
       rect(a,b,z0,z1,WIN_OFF,[lower,lower,upper,upper]);
     }
   } else if (kind === "frost") {
@@ -4674,6 +5328,7 @@ function addWindow(m, w, host, g0, look) {
     bar(sv - fr / 2, sv + fr / 2, z0, kind === "door" && w.louver ? z1 - w.louver : z1, frameCol);
   }
   for (const r of w.rows || []) bar(0, L, g0 + r - fr / 2, g0 + r + fr / 2, frameCol);
+  if(w.honSash && w.kind==="glass" && L>.66) bar(L/2-.019,L/2+.019,z0+fr,g0+w.rows[0],frameCol,.023);
   if (sash) {
     // Separate aluminum sashes, rubber glazing beads and sliding tracks within the structural mullions.
     const rails = [z0, ...(w.rows || []).map(h => g0+h), z1];
@@ -5208,6 +5863,7 @@ const NOSE_TREAD = 0.045; // オークの段の鼻のステンレスの帯：踏
 const NOSE_DROP = 0.035; // 同じく蹴上げの上の端から下へ（m）
 // 御影石・すべり止めの段の鼻の 2 本の線（踏面のふちからの奥行き [始め, 終わり] m。2026-11-16、動画 IMG_1382 の西8号館・西1号館の前の階段）
 const NONSLIP_LINES = [[0.025, 0.045], [0.065, 0.085]];
+const LAWN_STRIPS = [[.002,.039],[.046,.083],[.090,.127]];
 // 市松のタイルの段（checker。2026-11-17、西1号館の前の階段：動画 IMG_1382 の灰色と白の 0.15m 角のタイル）：踏面の上に濃い灰色のタイルを
 // 互い違いに（段ごとに 1 つずらす）。踊り場（flat）は濃・中の灰色をまぜる（位置で決まる：濃 3 割・中 3 割、残りは明るい下地の色）。
 // a・b は左の線の t0・t1、c・d は右の線の t1・t0（踏面の四角）。目地のすき間（6mm）を残す
@@ -5266,18 +5922,28 @@ function addCastLogEdge(m, left, right, top, rise, color) {
 
 function addStairs(m, rm, sl, groundAt, cols, tint, finishes, highlight) {
   const f = sl.f;
+  if(f.labFlight)return labTreads(m,sl,sl.treads || stairSteps(sl.prof,f.riser,sl.cum));
+  if(f.threeTreads)return threeTreads(m,sl.treads || stairSteps(sl.prof,f.riser,sl.cum));
+  if(f.libraryStair)return entranceStair(m,sl,sl.treads || stairSteps(sl.prof,f.riser,sl.cum));
   const mosaic = f.material === "clayMosaic";
   const castLog = f.material === "castLog";
-  const c = castLog ? mix(tint(rgba(cols.concrete)), tint(rgba(cols.taupe)), .37) : tint(rgba(mosaic ? "#a39485" : cols[stairsColorKey(f)]));
-  const noseC = f.material === "oak" ? tint(rgba(cols.stairsNose)) : null; // 段の鼻のステンレスの帯の色（オークだけ）
-  const riserC = f.material === "granite" ? tint(rgba(cols.stairsGraniteRiser)) : f.material === "checker" ? tint(rgba(cols.stairsCheckerRiser)) : c; // 御影石：蹴上げは赤茶（踏面は桃色がかった灰色）
-  const chk = mosaic ? {size:.105, dark:tint(rgba("#967357")), mid:tint(rgba("#c09873")), base:tint(rgba("#c6ae8c"))} :
+  const lawnSteps=f.promenadeTread==="lawn";
+  const west=f.westChecks ? {dark:tint(rgba("#585654")),pale:tint(rgba("#b5aca1")),grout:tint(rgba("#353030"))} : null;
+  const c = f.longWestStair ? tint(rgba("#b8b4a9")) : f.westEightSteps ? tint(rgba("#d7c6bf")) : west ? tint(rgba("#bdbbb1")) : f.avenueSteps ? tint(rgba("#79766e")) :
+    f.promenadeTread ? tint(rgba(lawnSteps ? "#5b534c" : "#746b60")) :
+    castLog ? mix(tint(rgba(cols.concrete)), tint(rgba(cols.taupe)), .37) : tint(rgba(mosaic ? "#a39485" : cols[stairsColorKey(f)]));
+  const noseC = f.wellFlight ? nosing : f.material === "oak" ? tint(rgba(cols.stairsNose)) : null; // 段の鼻のステンレスの帯の色（オークだけ）
+  const riserC = f.longWestStair ? tint(rgba("#767168")) : f.westEightSteps ? tint(rgba("#885f59")) : f.avenueSteps ? tint(rgba("#342f2a")) :
+    f.material === "granite" ? tint(rgba(cols.stairsGraniteRiser)) : f.material === "checker" ? tint(rgba(cols.stairsCheckerRiser)) : c; // 御影石：蹴上げは赤茶（踏面は桃色がかった灰色）
+  const chk = west ? {dark:west.dark,mid:tint(rgba("#908d87"))} :
+    mosaic ? {size:.105, dark:tint(rgba("#967357")), mid:tint(rgba("#c09873")), base:tint(rgba("#c6ae8c"))} :
     f.material === "checker" ? { dark: tint(rgba(cols.stairsCheckerDark)), mid: tint(rgba(cols.stairsCheckerMid)) } : null;
-  const lineC = f.material === "granite" || f.material === "nonslip" ? tint(rgba(cols.stairsLine)) : null; // 段の鼻の 2 本のすべり止めの線
+  const lineC = f.longWestStair ? tint(rgba("#eeeadd")) : f.westEightSteps ? tint(rgba("#eaded4")) : lawnSteps ? tint(rgba("#d1cec0")) :
+    f.material === "granite" || f.material === "nonslip" ? tint(rgba(cols.stairsLine)) : null;
   const L = offsetLine(sl.xy, sl.hwv.map((h, i) => sl.cv[i] + h));
   const R = offsetLine(sl.xy, sl.hwv.map((h, i) => sl.cv[i] - h));
   let castTop;
-  if (castLog) {
+  if (castLog || f.avenueSteps || f.longWestStair) {
     const key = "paving/roughStone", uv = pavingUV("roughStone", 7.7);
     if (!finishes.has(key)) finishes.set(key, []);
     castTop = face => {
@@ -5286,7 +5952,7 @@ function addStairs(m, rm, sl, groundAt, cols, tint, finishes, highlight) {
     };
   }
   // 明かり取りの大階段は、地下の流れと踊り場だけ溝の入った板張り。既存の段と同じ面に貼る。
-  const treadTops = f.treadFinishes?.map((finish, i) => {
+  const treadTops = f.wellFlight ? null : f.treadFinishes?.map((finish, i) => {
     if (!finish) return null;
     const angle = Math.atan2(R[i][1] - L[i][1], R[i][0] - L[i][0]) * 180 / Math.PI;
     const uv = floorUV(finish, [angle, 0.14]);
@@ -5299,14 +5965,58 @@ function addStairs(m, rm, sl, groundAt, cols, tint, finishes, highlight) {
   const at = (line, i, t) => [line[i][0] + (line[i + 1][0] - line[i][0]) * t, line[i][1] + (line[i + 1][1] - line[i][1]) * t];
   const steps = sl.treads || stairSteps(sl.prof, f.riser, sl.cum);
   steps.forEach((st, k) => {
+    if (f.wingLanding && k===0) return; // the wing's continuous planks cover the top tread
     const i = st.seg;
     const len = sl.cum[i + 1] - sl.cum[i];
     const t0 = (st.s0 - sl.cum[i]) / len;
     const t1 = (st.s1 - sl.cum[i]) / len;
     // 段の下の地面より下から。まわりより高い段（下は元の地面のまま）は、その下の地面まで下ろす（壁がなくても浮かない）
     const foot = [at(L, i, t0), at(L, i, t1), at(R, i, t0), at(R, i, t1)].map((q) => groundAt(toLngLat(q))).filter(Number.isFinite);
-    const base = Math.min(lerpAlong(sl.under.s, sl.under.e, st.s0) - 0.5, lerpAlong(sl.under.s, sl.under.e, st.s1) - 0.5, ...foot.map((g) => g - 0.3));
-    m.prism([at(L, i, t0), at(L, i, t1)], [at(R, i, t0), at(R, i, t1)], [base, base], [st.top, st.top], { top: c, side: riserC }, { topFace: treadTops?.[i] || castTop });
+    const base = f.fanOverhang ? st.top-.345 :
+      Math.min(lerpAlong(sl.under.s, sl.under.e, st.s0) - 0.5, lerpAlong(sl.under.s, sl.under.e, st.s1) - 0.5, ...foot.map((g) => g - 0.3));
+    const wellTop = i===0 ? [.689,.659,.602,63/255] : planks;
+    if (lawnSteps) {
+      // Recessed support and a thin projecting nosing, with a visible
+      // shadow line at each corner (IMG_0727 35.93).
+      const side = tint(rgba("#353231")), low=st.top-.066;
+      const inboard=([x,y],[u,v])=>[x+.056*(u-x),y+.056*(v-y)];
+      const a=at(L,i,t0), b=at(L,i,t1-.072/len), c0=at(R,i,t0), d=at(R,i,t1-.072/len);
+      m.prism([inboard(a,c0),inboard(b,d)], [inboard(c0,a),inboard(d,b)],
+        [base,base],[low,low],{top:side,side});
+      m.prism([a,at(L,i,t1)],[c0,at(R,i,t1)],[low,low],[st.top,st.top],{top:c,side:riserC});
+    } else m.prism([at(L, i, t0), at(L, i, t1)], [at(R, i, t0), at(R, i, t1)], [base, base], [st.top, st.top], f.wellFlight ? { top: wellTop, side: wellTop } : { top: c, side: riserC }, { topFace: treadTops?.[i] || castTop });
+    if(f.westEightSteps)eightStoneJoint(m,at(L,i,t0),at(L,i,t1),at(R,i,t1),at(R,i,t0),st.top);
+    if(f.avenueSteps && k+1<steps.length){
+      // IMG_1392 8.867 / 11.823. The dark risers meet the stone
+      // treads at an occluded corner. Keep the front edge unstriped.
+      const near=at(L,i,t1-.047/len),far=at(R,i,t1-.047/len);
+      const z=st.top+.002;
+      m.quad([[near,z],[far,z],[at(R,i,t1),z],[at(L,i,t1),z]],[0,0,1],tint(rgba("#534e45")));
+    }
+    if(f.id==="i1-entry-steps"){
+      const a=at(L,i,t0),b=at(R,i,t0),c=at(R,i,t1),d=at(L,i,t1);
+      const pt=(u,v)=>[[0,1].map(k=>(1-u)*(a[k]+(d[k]-a[k])*v)+u*(b[k]+(c[k]-b[k])*v)),st.top+.006];
+      // Granite uses its own finish on the visible faces. The dark
+      // anti-slip strip, joints and base keep the stair's timed colour.
+      const joint=tint(rgba(cols.stairsStone).map((v,i)=>i===3?v:v*.53));
+      const slab=[.781,.77,.752,I1_STONE];
+      // The top step has a central joint and three visible on each side
+      // on i1ent1. Eight stones across 11.4 m, same pitch as the finish.
+      const count=8;
+      const rise=st.top-(steps[k-1]?.top??sl.prof.e[0]);
+      for(let j=0;j<count;j++){
+        const l=j/count+.00026, r=(j+1)/count-.00026;
+        m.quad([pt(l,.02),pt(r,.02),pt(r,1),pt(l,1)],[0,0,1],slab);
+        if(rise>.05){
+          const low=u=>{const [xy,z]=pt(u,-.006);return [xy,z-rise]};
+          m.quad([low(l),low(r),pt(r,-.006),pt(l,-.006)],null,slab);
+        }
+      }
+      if(rise>.05){
+        const lip=.011/(st.s1-st.s0);
+        m.quad([pt(0,0),pt(1,0),pt(1,lip),pt(0,lip)],[0,0,1],joint);
+      }
+    }
     if (castLog && !st.flat) {
       const up = sl.prof.e[i + 1] > sl.prof.e[i], t = up ? t0 : t1;
       const a = at(up ? L : R,i,t), b = at(up ? R : L,i,t);
@@ -5314,6 +6024,11 @@ function addStairs(m, rm, sl, groundAt, cols, tint, finishes, highlight) {
       if (st.top > adjacent+.012) addCastLogEdge(m, a,b,st.top,st.top-adjacent,c);
     }
     if (chk) checkerTop(m, at(L, i, t0), at(L, i, t1), at(R, i, t1), at(R, i, t0), st.top, k, !!st.flat, chk);
+    if(west && !st.flat){
+      const up=sl.prof.e[i+1]>sl.prof.e[i],t=up?t0:t1;
+      const low=steps[k+(up?-1:1)]?.top ?? sl.prof.e[up?i:i+1];
+      checkRiser(m,at(up?L:R,i,t),at(up?R:L,i,t),st.top,low,k,west);
+    }
     if (mosaic) {
       const previous = k ? steps[k-1].top : sl.prof.e[0], next = k+1<steps.length ? steps[k+1].top : sl.prof.e.at(-1);
       for (const [t,lower,sign] of [[t0,previous,-1],[t1,next,1]]) {
@@ -5346,7 +6061,7 @@ function addStairs(m, rm, sl, groundAt, cols, tint, finishes, highlight) {
       }
       if (lineC) {
         // 踏面の上に 4mm 出した細い帯 2 本（段の両わきから 5cm 内）
-        for (const [d0, d1] of NONSLIP_LINES) {
+        for (const [d0, d1] of lawnSteps ? LAWN_STRIPS : NONSLIP_LINES) {
           const ta = te + (dir * d0) / len, tb = te + (dir * d1) / len;
           const [u0, u1] = ta < tb ? [ta, tb] : [tb, ta];
           const inL = (u) => { const a = at(L, i, u), b = at(R, i, u), w = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, k = Math.min(0.45, 0.05 / w); return [[a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [b[0] - (b[0] - a[0]) * k, b[1] - (b[1] - a[1]) * k]]; };
@@ -5358,8 +6073,12 @@ function addStairs(m, rm, sl, groundAt, cols, tint, finishes, highlight) {
   });
   // 手すり：位置ごとに、足もとの線から 0.85〜0.95m の横の棒と、1.2m おきの支柱（板にすると段が隠れる）。
   // 位置 r は段の幅に対する割合（0 が左の端、1 が右の端）。段の上なら足もとは段の角をなぞる線、土台の上なら壁の上（斜面なら路肩）
-  const rails = f.rails || [];
+  if (f.wellFlight) outdoorRail(m,sl);
+  if(f.longWestStair)longStairRail(rm,sl);
+  const rails = f.longWestStair ? [] : f.rails || [];
   const fences = f.fences || [];
+  if (f.avenueSteps && rails.length===1 && rails[0]===.5 && !fences.length)
+    return workshopHandrail(rm,sl,addTube);
   if (!rails.length && !fences.length) return;
   const rc = tint(rgba(cols.railing));
   const { pts, s } = densify(sl.xy, 0.5);
@@ -5461,7 +6180,7 @@ function indoorMesh(m) {
 function buildFloorFinishes(finishes) {
   const mesh = new Mesh();
   const surface = Object.create(mesh);
-  const uv = [], batches = [];
+  const uv = [], batches = [], rainBoards = [];
   for (const [finish, regions] of finishes) {
     const first = mesh.s.n;
     for (const region of regions) {
@@ -5477,13 +6196,22 @@ function buildFloorFinishes(finishes) {
       }
       surface.vert = (p, z, n, c) => {
         mesh.vert(p, z, n, c);
-        uv.push(...region.uv(p));
+        const pair=region.uv(p);
+        uv.push(...pair);
+        // Share the clipped top triangles, including the open grass joints.
+        // Negative pitch is a raised stone surface, without plank seams.
+        if (region.rainPitch) rainBoards.push(p[0],p[1],z,pair[0],pair[1],region.rainPitch,
+          finish==="deckTimber" ? 1 : 0);
       };
       for (const poly of region.area) surface.polygon(poly, region.z, region.normal || [0, 0, 1], region.highlight);
     }
-    if (mesh.s.n > first) batches.push({ finish, first, count: mesh.s.n - first });
+    if (mesh.s.n > first) batches.push({ finish, first, count: mesh.s.n - first,
+      ...(finish==="speckle" && finishes.supperSurvey ? {supperSurvey:true}:null) });
   }
-  return { ...mesh.result(), uv: new Float32Array(uv), batches };
+  if (finishes.seatTops) rainBoards.push(...finishes.seatTops);
+  if (finishes.hollows) rainBoards.push(...finishes.hollows);
+  return { ...mesh.result(), uv: new Float32Array(uv), batches,
+    rainBoards:rainBoards.length ? new Float32Array(rainBoards) : null };
 }
 
 // digs は詳細モードで地下の階の下を掘ったもの（dem.digs）
@@ -5512,9 +6240,47 @@ function pilotisDaylight(features, groundAt) {
 // inside（2026-11-26。スマホで歩いていると、しばらくして落ちた）：中（階 floor の中身）を描く建物（host の id の Set）。null は全部（PC）。
 //   描かない建物の階も features に入れたままにする：殻（detailShell）の形は階を見て決まる（となりの殻との壁・屋根の下の天井・地下の階）ので、
 //   どの建物の中を描くかで外の形が変わらないように。
+// A room-only rebuild discards the exterior. It needs the terrace walls
+// solely when a line of clear glass could mask a second layer of indoor
+// glazing. Test the real wall endpoints (including edits beyond a slab)
+// against both the inner loop and the mitred outside corners. A nearby
+// terrace, a synthetic entrance or another host keeps the complete pass.
+export function roomTerracesDetached(features,inside,terraces){
+  if(!inside?.size || [...inside].some(id=>id!=="hon-block-24" &&
+    id!=="hon-lect-core" && id!=="k70-body"))return false;
+  const glass=[];
+  for(const tr of terraces){
+    if(tr.side>0 || !tr.f.faces?.some(clearGlassFace))continue;
+    const ring=tr.ring;
+    if(!ring?.length)return false;
+    const corners=offsetRingBy(ring,ring.map(()=>WALL_T));
+    const bounds=ringBoxOf([...ring,...corners]);
+    if(!bounds.every(Number.isFinite))return false;
+    glass.push(bounds);
+  }
+  if(!glass.length)return true;
+  // Covers unmitred edges, the 25 cm lateral match and 5 cm end tolerance.
+  const pad=WALL_T+.5;
+  for(const f of features){
+    if(f.type!=="floor" || !inside.has(f.host))continue;
+    if(f.courtEntry || f.id==="i3-1f")return false;
+    let l=Infinity,b=Infinity,r=-Infinity,t=-Infinity;
+    for(const w of f.walls||[])for(const ll of w.coords){
+      const [x,y]=toXY(ll);
+      l=Math.min(l,x);b=Math.min(b,y);
+      r=Math.max(r,x);t=Math.max(t,y);
+    }
+    if(glass.some(([x,y,X,Y])=>l<=X+pad && r>=x-pad && b<=Y+pad && t>=y-pad))return false;
+  }
+  return true;
+}
+
 // onlyInside：inside の建物の中だけを作る（外の建物・地面・壁・平地などは作らない）。中を描かない形（inside が空の Set）にこれを足すと、
 //   inside で作った形と同じ三角形になる。スマホは近くの建物が変わるたびに、キャンパス全体（1 回 120〜150 MB）でなくこれだけを作り直す
-export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceilings = [], digs = [], pal, dark, selectedId = null, accent = "#28c868", bldColor = null, clip = null, tone = null, trees = true, plantings = true, inside = null, onlyInside = false }) {
+export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceilings = [], digs = [], pal, dark, selectedId = null, accent = "#28c868", bldColor = null, clip = null, tone = null, trees = true, plantings = true, town = false, inside = null, onlyInside = false }) {
+  const hallDeck=prepareHonkanRoofs(features);
+  features=features.map(hallDeck);
+  const passages=features.filter(f=>f.type==="passage");
   // いくつもの建物にまたがる階（hostRefs。2026-11-15 本館）の殻どうしが接する面：外がとなりの殻の中なら、となりの屋根の高さまでは
   // 描かない。隣棟が始まる点と終わる点で外壁を分割し、各区間で隣の屋根から上を残す。
   const peerOf = new Map();
@@ -5522,7 +6288,7 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     if (fl.type !== "floor" || !(fl.hostRefs?.length > 1)) continue;
     for (const h of fl.hostRefs) {
       if (!peerOf.has(h.id)) peerOf.set(h.id, new Map());
-      for (const o of fl.hostRefs) if (o.id !== h.id) peerOf.get(h.id).set(o.id, o);
+      for (const o of fl.hostRefs) if (o.id !== h.id) peerOf.get(h.id).set(o.id, hallDeck(o));
     }
   }
   const peerRing = new Map();
@@ -5630,6 +6396,7 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
   const deckTint = (id) => id === selectedId ? [acc[0], acc[1], acc[2], 0.45] : [0, 0, 0, nightDeck];
   // 天井のある平地のふた（となりの平地のまぐさも、これで決まる）。壁・柵はふたの上ではふたの上から立てる（wallAt）
   const groundXY = (x, y) => groundAt(toLngLat([x, y]));
+  if(town && !onlyInside) addTown(m,groundXY,Math.min(1,nightDeck/.6));
   const lids = new Map();
   terraces.forEach((tr) => {
     if (tr.f.ceiling > 0 && !(tr.side > 0)) {
@@ -5638,35 +6405,67 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     }
   });
   const wallAt = overLids(groundAt, [...lids.values()]);
-  const basementsCov = basementRegions(features, { walk: true }); // 掘らない地下の階も含めた地下の階（天井のある平地の壁・建物の壁の下の端）
+  const detached = onlyInside && roomTerracesDetached(features, inside, terraces);
+  const basementsCov = detached ? [] : basementRegions(features, { walk: true }); // 掘らない地下の階も含めた地下の階（天井のある平地の壁・建物の壁の下の端）
   // 建物の壁の下の端：天井のある平地のふた（と、そのまわり 1.2m：平地を焼き込んだ地面のにじみ）の上では地面をふたの高さとして読む
   // （附属図書館 1 階のロビーの角が入口の踊り場のにじみにかかり、ガラスの壁が地下 1 階まで下りていた。2026-11-13）
   const bldGround = lids.size ? overLids(groundAt, [...lids.values()].map((L) => ({ ...L, poly: offsetRingBy(L.poly, L.poly.map(() => 1.2)) }))) : groundAt;
   if (!onlyInside) features.forEach((f) => {
     const tint = f.id === selectedId ? (c) => mix(c, acc, 0.45) : (c) => c;
-    if (f.type === "wall" && f.kind === "hedge") {
-      if (plantings) addHedge(m, f, wallAt, tint(rgba(cols.hedge)));
+    if (f.id?.startsWith("oky-land-")) addNorthGarden(m,haze,f,groundXY,Math.min(1,nightDeck/.6),addTube);
+    if (f.id?.startsWith("oky-rail-")) guideway(f,groundAt,m,Math.min(1,nightDeck/.6),addBeam);
+    if(f.librarySpiral)return librarySpiral(m,haze,Math.min(1,nightDeck/.6),tint);
+    if(f.libraryDisc)return libraryDisc(m,f,groundAt(f.groundRef),Math.min(1,nightDeck/.6),tint);
+    if(f.libraryBank)return libraryBank(m,f.libraryBank,seeded(hashStr(f.id)),groundXY,f.coords);
+    if(f.readingLight)return roofLight(m);
+    if(f.readingCourt)readingSquare(m);
+    if(f.libraryWest)libraryWest(m);
+    if (f.w5Gabion || f.w5Guard || f.w5Post!=null || f.w5Beacon || f.w5Cover)plazaFixture(m,f);
+    else if (f.type === "wall" && f.kind === "hedge") {
+      if(f.wellBorder)rimGarden(m,seeded(hashStr(f.id)),tint);
+      else if(f.libraryPlanting==="crest")libraryBank(m,"crest",seeded(hashStr(f.id)),groundXY,f.libraryRim);
+      else if(f.libraryPlanting)libraryPlanting(m,seeded(hashStr(f.id)),tint);
+      else if (plantings) addHedge(m, f, wallAt, tint(rgba(cols.hedge)));
     }
-    else if (f.type === "wall" && f.kind === "fence") addFence(m, f, wallAt, tint(rgba(cols.railing)));
-    else if (f.type === "wall" && f.kind === "rail") addRail(m, f, wallAt, tint(rgba(cols.rail)));
-    else if (f.type === "wall" && f.kind === "bollards") addBollards(m, f, wallAt, tint(rgba(cols.steelHi)), tint(rgba(cols.steelLo)));
+    else if (f.type === "wall" && f.kind === "fence") addFence(m, f, wallAt, tint(rgba(cols.railing)), f.railZ);
+    else if (f.threeGuard) return; // South 3 uses the ramp grade at every handrail support.
+    else if (f.northGuard) {
+      const g0=groundAt(f.groundRef);
+      if(Number.isFinite(g0))northLandingGuard(m,g0);
+    }
+    else if (f.laneGuard) laneGuard(m,f,wallAt,railGround,addTube);
+    else if (f.westStairSide) westStairSide(m,f,addTube);
+    else if (f.type === "wall" && f.kind === "rail") {
+      if(!i1RampRail(m,f,Math.min(1,nightDeck/.6),addTube))addRail(m, f, wallAt,
+        tint(f.stationRail?mix(rgba("#4d392e"),rgba("#261c19"),nightDeck/.6):rgba(cols.rail)));
+    }
+    else if (f.type === "wall" && f.kind === "bollards") {
+      if (f.gateZ) gateSockets(m, addTube, f.coords.map(toXY), f, Math.min(1, nightDeck / .6));
+      else addBollards(m, f, wallAt, tint(rgba(cols.steelHi)), tint(rgba(cols.steelLo)));
+    }
+    else if (f.libraryGuard) entranceGuard(m,glassy,f);
     else if (f.type === "wall" && f.kind === "glass") addGlassRail(m, f, wallAt, tint(rgba(cols.glassRail)), tint(rgba(cols.rail)), tint(rgba(cols.stone)), glassy);
     else if (f.type === "wall" && f.kind === "slant") addSlantFence(m, f, wallAt, tint(rgba(cols.rail)), tint(rgba(cols.stone)));
-    else if (f.type === "wall" && f.kind === "xbrace") addCrossRail(m, f, wallAt, tint(rgba(cols.xbrace)));
+    else if (f.type === "wall" && f.kind === "xbrace") addCrossRail(m, f, wallAt, tint(rgba(f.paired && f.id!=="deck-xrail-ne-end" ?
+      (dark?"#303439":"#696e71"):cols.xbrace)));
     else if (f.type === "wall" && f.kind === "chain") addWireFence(m, f, wallAt, tint(rgba(cols.chainFrame)), tint(rgba(cols.chainWire)), haze);
     else if (f.type === "wall" && f.kind === "mesh") {
       const frame = tint(rgba(cols.meshFrame)), wire = tint(rgba(cols.meshWire));
       const finish = color => f.coating === "white" ? mix(color, rgba("#e4e3d7"), .66) : color;
-      addWireFence(m, f, wallAt, finish(frame), finish(wire), haze);
+      addWireFence(m, f, wallAt, f.wellMesh?mix(frame,rgba("#918f89"),.51):finish(frame), finish(wire), haze);
     }
-    else if (f.type === "wall" && f.kind === "bench") addBench(m, f, wallAt, tint(rgba(cols.benchWood)));
+    else if (f.type === "wall" && f.kind === "bench") addBench(m, f, wallAt, tint(rgba(cols.benchWood)), finishes);
     else if (f.type === "signal") addSignal(m, f, groundAt, cols, tint);
+    else if ((f.id?.startsWith("ts-") || f.id?.startsWith("tsf-")) && addTokyuExterior(marketStock, f, groundAt, nightDeck > .3)) return;
     else if (f.type === "sign") addSign(m, f, groundAt, cols, tint, finishes, f.id === selectedId ? [acc[0], acc[1], acc[2], 0.45] : [0, 0, 0, 0], nightDeck > 0.3);
     else if (f.type === "wall") addWall(m, f, wallAt, tint(rgba(cols.wall)));
-    else if (f.type === "bridge") addBridge(m, f, groundAt, pal, cols, tint, finishes);
+    else if (f.type === "bridge") addBridge(m, f, groundAt, pal, cols, tint, finishes, Math.min(1,nightDeck/.6));
     else if (f.type === "track") addTrack(m, f); // 駅の中の線路：レールとまくらぎ（campus3dInterior.js）
     else if (f.type === "tree") {
-      if (f.grate) addTreeGrate(m, f, groundAt, tint(rgba(cols.frameSteel)), tint(rgba(cols.soil || "#645746")));
+      if(f.approachBranch)cherryBed(f,toXY(f.coords[0]),groundAt(f.coords[0]),m,nightDeck);
+      if(f.w5Pit!=null)plazaTreePit(m,f);
+      if(f.vergePit)vergeRim(m,f,groundAt,tint(rgba("#5c5546")),tint(rgba("#322e26")));
+      if (f.grate) addTreeGrate(m, f, groundAt, tint(rgba(cols.grating)), tint(rgba(cols.soil || "#645746")));
       if (trees) addTree(m, f, groundAt, cols, tint); // 木のレイヤー（campus3dVeg。季節・風）が描くときは描かない（trees: false）
     }
     else if (f.type === "surface" && f.plazaCourses) {
@@ -5680,16 +6479,21 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     else if (f.type === "road" && f.shoppingStreet) addShoppingStreet(marketStock, f, groundAt, features);
     else if (f.type === "building") {
       // 明かりのある店の中の物（indoor と glow）：昼の色のまま、光を受けない色（アルファ 0.5）で
+      if ((f.id==="w6-mesh-s" || f.id==="w6-mesh-n") && f.groundRef && f.coords.length===4) {
+        westSixScreen(m,screen,f,groundAt(f.groundRef),Math.min(1,nightDeck/.6));
+        return;
+      }
       if (f.sculpture) { addHisho(m, f, groundAt, tint); return; }
       if (f.streetFixture === "plazaDirectory") { drawPlazaDirectory(m, f, groundAt, tint); return; }
       if (f.streetFixture) {
         const [a, b, c, d] = f.coords.map(toXY);
         const center = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
         const ground = groundAt(f.groundRef || toLngLat(center));
+        if(f.coopBooth&&Number.isFinite(ground))return coopBooth(m,ground);
         const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
         const width = Math.hypot(b[0] - a[0], b[1] - a[1]), depth = Math.hypot(d[0] - a[0], d[1] - a[1]);
         const enamel = ["#727e80", "#384854", "#718e95", "#a7aaa0", "#64504a"];
-        const color = enamel[Math.abs(Math.round(center[0] * 7 + center[1] * 11)) % enamel.length];
+        const color = f.cycleColor || enamel[Math.abs(Math.round(center[0] * 7 + center[1] * 11)) % enamel.length];
         if (Number.isFinite(ground)) marketStock.add("street/avenue/" + f.streetFixture, center, ground + (f.base || 0),
           angle, [width, depth, f.height - (f.base || 0)], [color, "#c0c4bd"]);
         return;
@@ -5698,21 +6502,32 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       const colsB = shopLit ? COLORS.light : cols;
       const tintB = shopLit ? (cc) => { const t = tint(cc); return [t[0], t[1], t[2], 0.5]; } : tint;
       const streetWall = f.shopfronts && addShoppingFronts(marketStock, f, groundAt);
-      const c = tintB(rgba(streetWall || (f.material ? colsB[MATERIAL_COLOR[f.material]] : bldColor ? bldColor(f) : pal?.bld || "#ffffff")));
+      const finishB = (col, code) => shopLit || f.id===selectedId ? tintB(col) : withFinish(tintB(col),code);
+      const plainWall=rgba(streetWall || (f.material ? colsB[MATERIAL_COLOR[f.material]] : bldColor ? bldColor(f) : pal?.bld || "#ffffff"));
+      const isHall = f.id?.startsWith("hon-");
+      const isPortico = f.id==="hon-porch";
+      const c = isHall && f.material==="tile" ? finishB(mix(rgba("#f8eacf"),rgba("#544d40"),nightDeck/.6),IVORY)
+        : isPortico ? tintB(mix(rgba("#756d67"),rgba("#2d2724"),nightDeck/.6))
+        : isHall && f.id.startsWith("hon-v-plamp-") ? [1,.732,.342,.5]
+        : f.eastPair ? finishB(mix(rgba(f.eastPair==="one"?"#dcdedb":"#eaeae6"),rgba("#495157"),nightDeck/.6),f.eastPair==="one"?IVORY:CLADDING)
+        : f.id?.startsWith("i3-") && f.material==="tile" ? finishB(plainWall,IVORY)
+        : f.id?.startsWith("i1-") && f.material==="stone" ? finishB(mix(rgba("#f1dfcb"),rgba("#49454b"),nightDeck/.6),IVORY)
+        : f.material==="brick" || f.material==="darkbrick" ? finishB(plainWall,BRICK)
+        : f.material==="stone" || f.material==="tile" || f.material==="granite" ? finishB(plainWall,BLOCK) : tintB(plainWall);
       // 白い点の模様のガラス（glassFrit）は、白を混ぜて明るく
       const frit = (k, t) => (f.glassFrit ? mix(rgba(colsB[k]), rgba(colsB.fritWhite), t) : rgba(colsB[k]));
       const look = {
         staticPlanting: plantings, plazaLights,
         tactile: tintB(rgba(colsB.hazardYellow)),
-        glass: [tintB(frit("glassLo", 0.45)), tintB(frit("glassHi", 0.35))], mullion: tintB(rgba(colsB.mullion)), green: tintB(rgba(colsB.roofGreen)),
+        glass: [finishB(frit("glassLo", 0.45),GLAZING),finishB(frit("glassHi", 0.35),GLAZING)], mullion: tintB(rgba(colsB.mullion)), green: tintB(rgba(colsB.roofGreen)),
         eave: f.roof === "green" ? tintB(rgba(colsB.eaveDark)) : c, deck: tintB(rgba(colsB.roofDeck)), riser: tintB(rgba(colsB.roofRiser)),
-        dark: tintB(rgba(colsB.winDark)), reveal: tintB(rgba(colsB.winReveal)), grille: tintB(rgba(colsB.grille)), door: tintB(rgba(colsB.doorPanel)),
+        dark: finishB(rgba(colsB.winDark),GLAZING), reveal: tintB(rgba(colsB.winReveal)), grille: tintB(rgba(colsB.grille)), door: tintB(rgba(colsB.doorPanel)),
         frame: tintB(rgba(colsB.frame)), canopy: tintB(rgba(colsB.canopy)), canopyTop: tintB(rgba(colsB.canopyTop)),
         bronze: tintB(rgba(colsB.bronze)), blind: tintB(mix(rgba(colsB.beige), rgba(colsB.soffitWhite), 0.45)), blindLip: tintB(rgba(colsB.beige)),
-        glassRoof: tintB(mix(rgba(colsB.glassLo), rgba(colsB.glassHi), 0.55)), redRoof: tintB(rgba(colsB.redRoof)),
+        glassRoof: finishB(mix(rgba(colsB.glassLo), rgba(colsB.glassHi), 0.55),GLAZING), redRoof: tintB(rgba(colsB.redRoof)),
         steelHi: tintB(rgba(colsB.steelHi)), steelLo: tintB(rgba(colsB.steelLo)), steelLine: tintB(rgba(colsB.steelLine)), frameSteel: tintB(rgba(colsB.frameSteel)), grating: tintB(rgba(colsB.grating)),
         perforated: tintB(rgba(colsB.perforated)), dome: tintB(rgba(colsB.dome)), domeCurb: c, letter: tintB(rgba(colsB.letter)),
-        solar: tintB(rgba(colsB.solar)), solarLine: tintB(rgba(colsB.solarLine)), parapet: tintB(rgba(colsB.parapet)), fin: tintB(rgba(colsB.fin)), member: tintB(rgba(colsB.member)),
+        solar: finishB(rgba(colsB.solar),SOLAR), solarLine: tintB(rgba(colsB.solarLine)), parapet: tintB(rgba(colsB.parapet)), fin: tintB(rgba(colsB.fin)), member: tintB(rgba(colsB.member)),
         memberIndoor: (() => { const t = tint(rgba(COLORS.light.member)); return [t[0], t[1], t[2], 0.5]; })(), // 屋内の白い鋼（明かりの中：昼の色のまま光を受けない。西5号館の食堂の斜めの柱）
         redPanel: tintB(rgba(colsB.redPanel)), redBrick: tintB(rgba(colsB.redBrick)), graniteDark: tintB(rgba(colsB.graniteDark)),
         frost: [tintB(rgba(colsB.frostLo)), tintB(rgba(colsB.frostHi))],
@@ -5722,6 +6537,13 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
         screen, veil, // 穴あき板と濃色の透明ガラス
         glassy, clear: tintB(rgba(colsB.clearGlass)), // 透明なガラスの板（panels の clear）：ガラスの手すりと同じく半透明で重ねる
       };
+      if (f.glassFrit || f.boardStyle==="openFrame") {
+        look.curtain = look.glass.map(col=>f.id===selectedId?col:withFinish(col,f.glassFrit?FRIT:CURTAIN));
+        if (f.glassFrit) {
+          look.member = finishB(rgba(colsB.member),WHITE_METAL);
+          look.fin = finishB(rgba(colsB.fin),WHITE_METAL);
+        }
+      }
       if (f.soffit === "slotted") {
         const [a, b] = f.coords.slice(0, 2).map(toXY);
         const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy) || 1;
@@ -5732,7 +6554,11 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
         look.soffitSurface = (area, z, normal) => finishes.get("slottedSoffit").push({ area, z, normal, uv, highlight });
       }
       const bond = WALL_BONDS[f.bond];
-      if (bond && !f.carves?.length && !f.shells?.length) {
+      look.districtNight = Math.min(1, nightDeck / .6);
+      if(f.storeArcade||f.storePier!=null)look.storePrints=finishes;
+      if (f.honRims) look.deck = tintB(deckMembrane(f,look.districtNight));
+      if (isPortico) look.graniteDark = tintB(mix(rgba("#532e27"),rgba("#271918"),look.districtNight));
+      if (bond && !f.storeSouthSide && !f.carves?.length && !f.shells?.length) {
         const [finish, repeatX, repeatZ] = bond;
         const highlight = deckTint(f.id);
         if (!finishes.has(finish)) finishes.set(finish, []);
@@ -5755,6 +6581,14 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
         const finish = "takiRoofDeck", highlight = deckTint(f.id);
         if (!finishes.has(finish)) finishes.set(finish, []);
         look.boardSurface = (area, z, normal, uv) => finishes.get(finish).push({ area, z, normal, uv, highlight });
+        // IMG_0406 95.8 / 98.2 / 100.205 s. Light end grain and a
+        // recessed charcoal gap under the timber instead of glazing.
+        // The whole-tile offset selects the face in the same material.
+        if(f.id==="bmvj4e1wfjq0s")look.boardEdge=(face,normal,uv,zt,i)=>{
+          const row=256+(i%8)/8+.088;
+          const uvCorners=face.map(([p,z])=>[uv(p)[0],row-(zt(p)-z)/1.16]);
+          finishes.get(finish).push({face,normal,uvCorners,highlight});
+        };
       }
       if (f.deckGrid || f.roof === "paving") {
         const finish = f.roof === "paving" ? "roofpaving" : f.deckFinish || "deckwood";
@@ -5773,30 +6607,42 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
           const fls = features.filter((x) => x.type === "floor" && x.host && floorHosts(x).includes(f.id));
           const lowest = fls.filter((x) => x.z >= f.base - 0.01).sort((a, b) => a.z - b.z)[0];
           const below = fls.filter((x) => x.ceiling && x.z < f.base - 0.01);
+          if(f.libraryKeel){
+            const ring=f.coords.map(toXY);
+            const base=groundAt(f.groundRef || f.coords[0]);
+            for(const h of below)if(h.libraryFoyer && !h.cut) {
+              lobbyHead(m,h.coords.map(toXY),floorG0(h,groundAt)+h.z+h.ceiling.z,base,buildingSoffit(f,ring));
+            }
+          }
           soffitTop = [
+            // The lobby has its own level ceiling. Clip the lower
+            // inclined skin at the glazing, including the tiny return.
+            ...below.filter(x=>x.libraryFoyer).map(x=>x.coords.map(toXY)),
             ...(lowest?.holes || []).map((h) => (h.coords || []).map(toXY)),
             ...below.flatMap((x) => [...(x.holes || []).filter((h) => h.ceil !== false), ...(x.ceiling.holes || [])].map((h) => (h.coords || []).map(toXY))),
           ];
         }
-        addBuilding(cull, { ...f, carves: buildingOpenings(f, features) }, groundAt, c, clip, { ...look, pane: glassy, under, soffitTop, peer: shellPeer(f) });
+        addBuilding(cull, { ...f, carves: buildingOpenings(f, passages) }, groundAt, c, clip, { ...look, pane: glassy, under, soffitTop, peer: shellPeer(f) });
         // いくつもの建物にまたがる階の殻（本館）で、いちばん上の階の天井が屋根の 4m 内なら、屋根の下の天井は描かない（階の天井に隠れて
         // 見えない。三角形が増えるだけ。2026-11-15）
         if (!(peerOf.get(f.id)?.size && shellTopCeil(f) > groundAt(f.groundRef || toLngLat(f.coords.map(toXY)[0])) + buildingRoof(f).hAt(f.coords.map(toXY)[0]) - 4)) addRoofCeiling(cull, f, groundAt, tint, { ...shellCeiling(f, features, groundAt), skip: sitOnRings(f).map((o) => o.ring) });
       } else {
         // 地下の階（掘らない地下の階も）の上の壁は、外の地面の 0.3m 下から（1m 下まで下ろすと、附属図書館 1 階のロビーの壁が地下 1 階の
         // 天井の下へ板のように出ていた。2026-11-13。中の見える殻の under と同じ決まり）
-        addBuilding(f.indoor ? indoorMesh(m) : m, { ...f, carves: buildingOpenings(f, features) }, bldGround, c, clip, basementsCov.length ? { ...(look || {}), under: basementsCov } : look);
+        const shell = { ...f, carves: buildingOpenings(f, passages) };
+        if (f.id === "k70-vault") shell.hallOpening = auditoriumOpening(f, features, toXY, pointInRing);
+        addBuilding(f.indoor ? indoorMesh(m) : m, shell, bldGround, c, clip, basementsCov.length ? { ...(look || {}), under: basementsCov } : look);
       }
     }
   });
-  const bldBots = !terraces.length ? [] : features.filter((f) => f.type === "building" && f.coords.length >= 3).map((f) => {
+  const bldBots = detached || !terraces.length ? [] : features.filter((f) => f.type === "building" && f.coords.length >= 3).map((f) => {
     const ring = f.coords.map(toXY);
     const mean = ring.reduce((a, p) => [a[0] + p[0] / ring.length, a[1] + p[1] / ring.length], [0, 0]);
     const gs = [groundAt(f.groundRef || toLngLat(mean)), ...ring.map((p) => groundAt(toLngLat(p)))].filter(Number.isFinite);
     return { ring, bot: gs.length ? Math.min(...gs) - 1 : Infinity };
   });
   // 天井のある平地の色（床は踊り場と同じ、ふたは地面に貼った路面の色。路面は光を当てずに描かれるので、上から光の当たるふたは少し暗く）
-  const paints = features.filter((f) => f.type === "surface" && SURFACE_KINDS[f.kind]).map((f) => {
+  const paints = features.filter((f) => f.type === "surface" && !f.terrainOnly && SURFACE_KINDS[f.kind]).map((f) => {
     const ring = f.coords.map(toXY);
     return { f, ring, box: [Math.min(...ring.map((q) => q[0])), Math.min(...ring.map((q) => q[1])), Math.max(...ring.map((q) => q[0])), Math.max(...ring.map((q) => q[1]))] };
   });
@@ -5809,11 +6655,49 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
   const layPaving = (p, area, z) => {
     const finish = p.finish || p.f.paving;
     if (!finishes.has(finish)) finishes.set(finish, []);
-    const highlight = p.f.id === selectedId ? mix(p.color, acc, .45) : p.color;
-    finishes.get(finish).push({ area, uv: p.uv, z, highlight });
+    let highlight = p.f.id === selectedId ? mix(p.color, acc, .45) : p.color;
+    // Paving uses only RGB for its base tint. The spare fourth channel
+    // carries contact-light groups for the South 4 frontage (1..9).
+    if(p.f.storeContact)highlight=[...highlight.slice(0,3),p.f.storeContact/10];
+    // 248 sits above the South 4 groups and below the ordinary opaque base tint.
+    if(p.f.houseFrontage)highlight=[...highlight.slice(0,3),248/255];
+    const rainPitch=p.f?.lawnFlag ? -1 :
+      p.f?.id?.startsWith("deck-") && isDeckPlank(finish) ? p.f.boards?.[0] : null;
+    finishes.get(finish).push({ area, uv: p.uv, z, highlight, rainPitch });
   };
-  const graded = paints.filter(s => s.f.grade).map(s => preparePaving(s.f)).filter(Boolean);
+  const surveyed = features.filter(f => f.grade).map(preparePaving).filter(Boolean);
+  const graded = surveyed.filter(p => !p.f.terrainOnly);
   if (!onlyInside) for (const { f, ring } of paints) {
+    if(f.id==="elsi-asphalt-park"){
+      const sides=[westCourtPaving(features.find(v=>v.id==="i3-main"),f,wallAt),
+        eastCourtPaving(features.find(v=>v.id==="i2-main"),f,wallAt)];
+      for(const road of sides)if(road){
+        const uv=pavingUV(f.paving,f.pavingBearing??90);
+        layPaving({f,finish:"paving/"+f.paving,color:paintTone(surfaceColor(f)),
+          uv:p=>uv(toLngLat(p))},road.area,road.height);
+      }
+    }
+    if(f.holdsWater && ring.length>2) {
+      // The hollow is barely half a metre wide. Using the pavement
+      // mask here would leave square, 12.5 cm steps along the water.
+      const lip=ring.map(p=>wallAt(toLngLat(p)));
+      if(lip.every(Number.isFinite)) {
+        const water=finishes.hollows ||= [];
+        const waterline=Math.max(...lip)+.008;
+        // Both shallow footprints are star-shaped. Give every point on
+        // the irregular rim a distance of one, so a receding waterline
+        // follows the bank instead of cutting across the soil polygon.
+        const N=ring.length, centre=[0,0];
+        for(const [x,y] of ring){centre[0]+=x/N;centre[1]+=y/N;}
+        for(let i=0;i<N;i++){
+          water.push(...centre,waterline,0,0,-2,0);
+          for(let j=i;j<=i+1;j++){
+            const t=j*2*Math.PI/N;
+            water.push(...ring[j%N],waterline,Math.cos(t),Math.sin(t),-2,0);
+          }
+        }
+      }
+    }
     if (!f.stoneLip) continue;
     const stones = f.stepping ? steppingStoneRings(ring, f.stepping) : [ring];
     const uv = pavingUV(f.paving, f.pavingBearing ?? 90), color = paintTone(surfaceColor(f));
@@ -5831,7 +6715,7 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
   }
   // Road paint on a bridge belongs to the upper deck. A terrain grade here would also
   // raise the walking surface in the passage below. Only the renderer sees these faces.
-  if (clip) for (const {f,ring} of paints) {
+  if (clip && !onlyInside) for (const {f,ring} of paints) {
     if (!f.pavingHost) continue;
     const deck = terraces.find(tr => tr.f.id === f.pavingHost);
     if (!deck || !Number.isFinite(deck.elev)) continue;
@@ -5841,11 +6725,11 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       if (piece) graded.push(piece);
     }
   }
-  const surveyGround = prepareSurveyGround(graded);
+  const surveyGround = prepareSurveyGround(surveyed);
   if (!onlyInside) for (const { f, ring, box } of paints) {
     if (!f.roadInset) continue;
     const nearby = graded.filter(g => g.box[0] <= box[2] && g.box[2] >= box[0] && g.box[1] <= box[3] && g.box[3] >= box[1]);
-    if (f.roadInset === "resurfacing" || f.roadInset === "oxideAsphalt" || f.roadInset === "borderCourse") {
+    if (f.roadInset === "resurfacing" || f.roadInset === "oxideAsphalt" || f.roadInset === "borderCourse" || f.roadInset === "arcadeReturn") {
       // Terrain paint is hidden by a surveyed mesh. Clip the inlay onto each of its planes.
       if (!clip || !nearby.length) continue;
       const uv = pavingUV(f.paving, f.pavingBearing ?? 90);
@@ -5862,20 +6746,28 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
         const z = g.heightAt(...p);
         if (z != null) top = Math.max(top,z);
       }
-      return Number.isFinite(top) ? top : wallAt(toLngLat(p));
+      return (Number.isFinite(top) ? top : wallAt(toLngLat(p)))+(f.channelLift||0);
     };
     if (ring.every(p => Number.isFinite(height(p)))) drawRoadHardware(m, ring, f.roadInset, height, paintTone);
   }
   if (!onlyInside) for (const g of graded) {
     const { f, ring } = g, color = paintTone(surfaceColor(f));
+    // The same planes serve the pavement and the collision sampler.
+    // On the W5 stairs red identifies the course and orientation.
+    const stone=f.w5Stone && [.38+.09*f.w5Stone,.52,.494,147/255];
     const uv = f.paving && pavingUV(f.paving, f.boards?.[1] ?? f.pavingBearing ?? 90, f.boards?.[0]);
     const paint = { f, color, finish: isDeckPlank(f.paving) ? f.paving : "paving/" + f.paving, uv: uv && (p => uv(toLngLat(p))) };
     for (const piece of g.pieces) {
-      if (uv) layPaving(paint, [[piece.ring]], piece.at);
+      if (stone) m.polygon([piece.ring],piece.at,[0,0,1],stone);
+      else if(f.circleRamp)m.polygon([piece.ring],piece.at,[0,0,1],[.848,.829,.819,123/255]);
+      else if(f.circleAsphalt)m.polygon([piece.ring],piece.at,[0,0,1],[.17,.157,.159,124/255]);
+      else if (f.porchFloor) m.polygon([piece.ring],piece.at,[0,0,1],[.702,.693,.683,79/255]);
+      else if (uv) layPaving(paint, [[piece.ring]], f.w5Wear ? p=>piece.at(p)+f.w5Wear : piece.at);
       else m.polygon([piece.ring], piece.at, [0, 0, 1], color);
     }
+    if(f.porchFloor)porchGuides(m,graded,Math.min(1,nightDeck/.6));
     if (f.pavingHost) continue;
-    const side = f.riserFinish === "castConcrete" ? [color[0]*.91,color[1]*.90,color[2]*.87,.5] : [color[0] * .64, color[1] * .64, color[2] * .64, 1];
+    const side = stone || (f.riserFinish === "castConcrete" ? [color[0]*.91,color[1]*.90,color[2]*.87,.5] : [color[0] * .64, color[1] * .64, color[2] * .64, 1]);
     const base = f.coords.map((p, i) => {
       const ground = groundAt(p);
       return Math.min(f.grade[i] - .25, Number.isFinite(ground) ? ground - .05 : Infinity);
@@ -5887,7 +6779,7 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       if (length > 0) m.quad([[a, base[i]], [b, base[j]], [b, f.grade[j]], [a, f.grade[i]]], [sign * dy / length, -sign * dx / length, 0], side);
     }
   }
-  const deckTops = addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, look: tone ? { tone } : dark, layPaving });
+  const deckTops = addDeckFloors(m, { terraces, slopes, planks, graded, features, clip, look: tone ? { tone } : dark, layPaving, onlyInside });
   // The terrain drops under the fascia. Replace just the horizontal face exposed there.
   const paintDeckCap = (face, fallback) => {
     const ring = face.map(([p]) => p), z = face[0][1];
@@ -5948,11 +6840,15 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
   const campusGround = pal?.campus ? lit(rgba(pal.campus)) : null;
   const topColor = (f, p) => (f.wallTop === "wall" ? null : f.wallTop ? lit(paintTone(SURFACE_KINDS[f.wallTop])) : paintAt(p) || campusGround);
   // 地下の階（中の見える建物）：平地の壁の外がここなら薄い壁、透明なガラスの面は半透明（glazed にその線。同じ線の建物の中のガラスの壁は描かない）
-  const basements = basementRegions(features);
+  const basements = detached ? [] : basementRegions(features);
   const drawnShells = new Set(features.filter(f => f.detailShell).map(f => f.id));
   const glazed = [];
-  terraces.forEach((tr) => {
+  if (!detached) terraces.forEach((tr) => {
     if (tr.side > 0) return;
+    // For floor-only jobs the sole surviving result of addTerraceWalls
+    // is the clearGlassFace segments pushed to glazed. Keep the complete
+    // terraces array for overlap and clipping in those faces.
+    if (onlyInside && !tr.f.faces?.some(fc => clearGlassFace(fc))) return;
     const tint = tr.f.id === selectedId ? (c) => mix(c, acc, 0.45) : (c) => c;
     // 面の見た目（ガラス・れんが）と梁があれば、その色
     const look = tr.f.faces || tr.f.beams ? {
@@ -5963,7 +6859,15 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     // ウッドデッキの縁（faces の deck）がある平地は、壁の帯も木の縁の色（坂・段が横切るところの帯の端の面・角が白く見えないように。
     // 外の面は縁の板が覆う）
     const deckEdge = tr.f.faces?.some((fc) => fc?.deck);
-    addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths: slopes, buildings: bldBots, lids, covered, boardCap: deckEdge ? paintDeckCap : undefined, deckTop: deckTops.has(tr), topColor: (f, p) => { const col = topColor(f, p); return col ? tint(col) : null; }, basements, basementsCov, glazed, cull, portal }, tint(rgba(deckEdge ? cols.deckFace : cols.wall)), look);
+    const concreteEdge = tr.f.id==="s2-walk" || tr.f.id==="se2-g";
+    const edgeColor = concreteEdge ? mix(rgba(cols.wall),rgba(cols.concrete),.88) : rgba(deckEdge ? cols.deckFace : cols.wall);
+    // The library entry pit is an open stair in a cut-away interior.
+    // Its brick return borders B1 even with the terrain layer enabled.
+    // Use thin retaining walls here to keep the fan out of the desks.
+    const neighbors=tr.f.id==="lib-entr-pit" ? basementsCov : basements;
+    addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths: slopes, buildings: bldBots, lids, covered, boardCap: deckEdge ? paintDeckCap : undefined, deckTop: deckTops.has(tr), topColor: (f, p) => { const col = topColor(f, p); return col ? tint(col) : null; }, basements:neighbors, basementsCov, glazed, cull, portal }, tint(edgeColor), look);
+    if(tr.f.wellScreen)lightWell(m,tr.elev);
+    if(tr.f.roofCourt)roofCourt(m,tr.elev,tr.f.westernSlope);
   });
   // 地形を外したとき（目が地面より下：図書館の地下などを歩くとき）だけ描く、天井のない平地の床。ふだんは地形（と地形に貼った路面）が床なので描かない
   // （campus3dLayer は地形のないときだけ描く）。地下から窓越しに明かり取り（掘った平地）を見ると床が消え、海の高さの地図が見えた（2026-11-14、ユーザー
@@ -5992,7 +6896,12 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
   });
   if (!onlyInside) slopes.forEach((sl) => {
     const tint = sl.f.id === selectedId ? (c) => mix(c, acc, 0.45) : (c) => c;
-    if (sl.f.type === "stairs") addStairs(m, thin, sl, groundAt, cols, tint, finishes, deckTint(sl.f.id));
+    if(sl.f.hillStair) {
+      gardenStair(m,haze,sl.treads || stairSteps(sl.prof,sl.f.riser,sl.cum));
+      return;
+    }
+    if (sl.f.type === "stairs" && !sl.f.courtTreads) addStairs(m, thin, sl, groundAt, cols, tint, finishes, deckTint(sl.f.id));
+    if (i1PavedRamp(sl)) ishikawadaiRamp(m,sl,Math.min(1,nightDeck/.6),tint);
     // 壁の色：坂は material（木の歩道の縁など）、ほかはコンクリート
     if (sl.f.side === 0 && sl.walls) addSlopeWalls(m, sl, groundAt, tint(rgba(cols[sl.f.wallMaterial && MATERIAL_COLOR[sl.f.wallMaterial] ? MATERIAL_COLOR[sl.f.wallMaterial] : sl.f.type === "slope" && sl.f.material ? stairsColorKey(sl.f) : "wall"])));
   });
@@ -6048,15 +6957,30 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     autoEsc = [];
     autoClocks = [];
   }
+  const concourse=[],platforms=[];
   // 詳細モード：建物の階（切り取った階は、その階の壁の上の端より上を描かない）と、地下の階の下を掘ったふちの帯
   features.forEach((f) => {
     if (f.type !== "floor") return;
-    if (inside && !inside.has(f.host)) return; // 中を描かない建物の階（殻を決めるためだけに features に入っている）
+    // 玄関の両開き扉・階段・敷居は外観の一部。外装と一緒に一度だけ作る。
+    const omitted = inside && !inside.has(f.host);
+    if (f.courtEntry) {
+      if (onlyInside && omitted) return;
+      f = courtVestibule(f, onlyInside ? "inside" : omitted ? "shell" : "all");
+    } else if (f.id === "i3-1f") {
+      if (onlyInside && omitted) return;
+      f = i3Vestibule(f, onlyInside ? "inside" : omitted ? "shell" : "all");
+    } else if (f.libraryFoyer || f.id === "hon-int-1f-ent") {
+      // The ramp and the moving doorway form part of the exterior.
+      // Waiting for the inside buffer leaves a grey lid over the portico.
+      if (onlyInside) return;
+    } else if (omitted) return;
     const selected = f.id === selectedId ? (c) => mix(c, acc, 0.45) : (c) => c;
     // The sales floor and its fixtures stay under the shop lights after sunset.
     const tint = f.lit ? (c) => { const [r,g,b] = selected(c); return [r,g,b,.5]; } : selected;
     const host = f.hostRef || null;
     const g0 = floorG0(f, groundAt);
+    if(!f.cut && isConcourse(f) && Number.isFinite(g0))concourse.push(f);
+    if(!f.cut && f.platformLights && Number.isFinite(g0))platforms.push(f);
     if (!f.cut && f.ceiling && Number.isFinite(g0) && ["rubber", "studdedRubber", "cvs", "marketVinyl"].includes(f.finish)) {
       const plan = ceilingLightPlan(f, g0 + f.z, ll => worldOf(toXY(ll)));
       if (plan) F.lightPlans.push(plan);
@@ -6064,10 +6988,20 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     // いくつもの建物にまたがる階（hostRefs。本館）：点の上の屋根の下の天井は、その点を含む建物から（どれにも入らなければ host）
     let ceilAt = host ? roofWallAt(host, groundAt) : null;
     if (f.hostRefs?.length > 1) {
-      const per = f.hostRefs.map((h) => ({ ring: h.coords.map(toXY), at: roofWallAt(h, groundAt) }));
+      // For multi-wing floors the same few roofs are queried at
+      // thousands of vertices. Keep the original overlap priority.
+      const per = f.hostRefs.map((h) => {
+        const ring = h.coords.map(toXY);
+        return { ring, box: ringBoxOf(ring), at: roofWallAt(h, groundAt) };
+      });
       const dflt = ceilAt;
       ceilAt = (q) => {
-        for (const h of per) if (pointInRing(q[0], q[1], h.ring)) return h.at(q);
+        const x = q[0], y = q[1];
+        for (const h of per) {
+          const b = h.box;
+          if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+          if (pointInRing(x, y, h.ring)) return h.at(q);
+        }
         return dflt ? dflt(q) : Infinity;
       };
     }
@@ -6081,10 +7015,50 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       };
     }
     const highlight = f.id === selectedId ? [acc[0], acc[1], acc[2], 0.45] : [0, 0, 0, 0];
-    const shut = drawnShells.has(f.host), n0 = shut ? [F.m.s.n, F.glassy.s.n, F.veil.s.n, F.cull.s.n] : null;
+    const shut = drawnShells.has(f.host) && !f.libraryFoyer, n0 = shut ? [F.m.s.n, F.glassy.s.n, F.veil.s.n, F.cull.s.n] : null;
+    const plaza=f.host===TAKI_SHELL && f.id.startsWith("taki-int-") && Number.isFinite(g0);
+    const room=roomRange(f.id);
+    const reading=isReadingFloor(f);
+    const tsubame=f.id==="w5-2f-floor";
+    const begin=(plaza || room || reading || tsubame) && [F.m.s.n,F.cull.s.n];
+    if(f.courtEntrance && !f.wallsOnly && Number.isFinite(g0))forecourtFixtures(F.m,g0,f.cut,F.glassy);
+    if(f.id==="i2-1f" && f.labLink && !f.wallsOnly && Number.isFinite(g0)){
+      courtLobby(F.m,f,g0+f.z,{addTube,planeText,textWidth,seeded});
+      if(f.labCourt)f={...f,items:f.items.filter(it=>!it.ringSettee)};
+    }
+    if(f.id==="i8-int-1f" && f.eightVestibule && !f.wallsOnly && Number.isFinite(g0)){
+      eightLobby(F.m,f,g0+f.z,{glass:F.glassy,addTube,planeText,textWidth});
+      f={...f,items:f.items.filter(it=>!it.eightFitting)};
+    }
+    if(f.id==="i6-1f" && f.sixCourt && !f.wallsOnly && Number.isFinite(g0))
+      sixLobby(F.m,f,g0+f.z,{addTube,planeText,textWidth,seeded,addBlob,ICO0});
     addFloor({ m: F.m, finishes: F.finishes, glassy: F.glassy, veil: F.veil, cull: F.cull }, f, { groundAt, hostShell:drawnShells.has(f.host), tint, highlight, bookRacks: F.bookRacks, marketStock: F.marketStock, plazaLights, deckTint: deckTint(f.id), paintAt, ceilAt, cutTop: f.cut && Number.isFinite(g0) ? g0 + f.z + f.height - f.slab + 0.05 : Infinity, glazed, doors: autoDoors, psd: autoPsd, esc: autoEsc, clocks: autoClocks, text: FLOOR_TEXT, ...(plenum.get(f.id) || {}) });
+    if(room) {
+      const scale=worldX(1);
+      tagRoom(F.m,begin[0],room,scale,f);
+      tagRoom(F.cull,begin[1],room,scale,f);
+    }
+    if(reading) {
+      tagLibrary(F.m,begin[0]);
+      tagLibrary(F.cull,begin[1]);
+    }
+    if(tsubame) {
+      if(f.supperSurvey)F.finishes.supperSurvey=true;
+      stampDining(F.m,begin[0]);
+      stampDining(F.cull,begin[1]);
+    }
+    if(plaza) {
+      if(!f.cut)addRoomServices(F.m,f,g0+f.z);
+      shadeRoom(F.m,begin[0]);
+      shadeRoom(F.cull,begin[1]);
+    }
     if (shut) [F.m, F.glassy, F.veil, F.cull].forEach((x, i) => { if (x.s.n > n0[i]) interior[INSIDE_KEYS[i]].push([n0[i], x.s.n]); });
   });
+  for(const group of [concourse,platforms])if(group.length) {
+    const f=group[0];
+    const plan=concourseLightPlan(group,floorG0(f,groundAt)+f.z,ll=>worldOf(toXY(ll)),worldOf([1,0])[0]);
+    if(plan)F.lightPlans.push(plan);
+  }
   // 掘らない地下の階に面したふちの帯は、その床から PASS_CLEAR m より上だけ（連絡通路の口。歩く当たり campus3dWalk と同じ形）
   if (!onlyInside) {
     const cutFloors = cutFloorRegions(features, groundAt);

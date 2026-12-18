@@ -1,0 +1,45 @@
+{
+  "scope": "本館・講義棟・70周年記念講堂の屋内と出入口を更新。該当する地物を detailView で拡張する。地盤と案内グラフは現行の大岡山キャンパスと共通。",
+  "buildings": [
+    {
+      "name": "本館",
+      "navId": "main",
+      "floors": [
+        "hon-int-1f-ent",
+        "hon-int-1f",
+        "hon-int-2f",
+        "hon-int-3f",
+        "hon-int-b1"
+      ],
+      "evidence": [
+        "../../foyer-observations.md",
+        "../../class-observations.md"
+      ]
+    },
+    {
+      "name": "本館講義棟",
+      "navId": "main_lec",
+      "floors": [
+        "hon-lect-int"
+      ],
+      "evidence": [
+        "../../class-observations.md"
+      ]
+    },
+    {
+      "name": "70周年記念講堂",
+      "navId": "70th",
+      "floors": [
+        "k70-int-1f",
+        "k70-int-b1",
+        "k70-int-hall-rear",
+        "k70-int-hall"
+      ],
+      "evidence": [
+        "../../hall-observations.md"
+      ]
+    }
+  ],
+  "landmarks": [],
+  "survey": "既存の東京都2023年度区部点群を用いた計測台帳。本館と講堂の実装に記録した地上高に従う。動画・写真の照合先は建物別の evidence を参照。"
+}

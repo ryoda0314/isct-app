@@ -1,0 +1,84 @@
+{
+  "slug": "science-tokyo-ookayama-ishikawadai",
+  "university": "東京科学大学",
+  "campus": "大岡山キャンパス",
+  "officialUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/",
+  "scope": "石川台地区の棟別照合と、正門からの歩行。表示範囲・座標原点は大岡山の既存アプリと共通。",
+  "map": [139.667938, 35.596982, 139.695289, 35.612316],
+  "terrain": [139.663519, 35.593377, 139.699708, 35.615921],
+  "surveyOrigin": [139.6835, 35.6048],
+  "terrainNote": "国土地理院の5mメッシュDEM5Aを標高タイルに加工。石川台は東京都の2023年度区部点群の地面点と屋根点を分けて、既存の地盤に平場・坂・階段の高さを反映。1号館の北側の路面は標高約29.95m、踊り場は30.93m、南側の道は27.70m。点のない区間の勾配は補間。",
+  "defaultAccess": "gate-main",
+  "streetStart": {"id": "gate-main", "yaw": 190.5},
+  "shortcuts": {"from": ["gate-main", "i7", "i3"], "to": ["i1", "i3", "i7"]},
+  "credits": [
+    {"label": "東京科学大学 アクセシビリティマップ 石川台地区", "url": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/"},
+    {"label": "東京都デジタルツイン実現プロジェクト 区部点群データを加工（CC BY 4.0）", "url": "https://www.geospatial.jp/ckan/dataset/tokyopc-23ku-2024"},
+    {"label": "国土地理院の標高タイルを加工", "url": "https://maps.gsi.go.jp/development/ichiran.html"},
+    {"label": "© OpenStreetMap contributors（ODbL）", "url": "https://www.openstreetmap.org/copyright"}
+  ],
+  "navigationNote": "position は NAV_SPOTS の代表点、entry は正門から通常経路で選ばれる既存の屋外到着点。経緯度は経度、緯度の順。entryNode は campusFootpaths.json のグラフ上のID。建物内部や入口の通行可否を示すものではない。正門のみアプリID gate_main を台帳で gate-main と表記。",
+  "places": [
+    {
+      "id": "gate-main", "navId": "gate_main", "name": "正門", "icon": "gate", "path": ["屋外", "門"],
+      "position": [139.68505, 35.60688], "entry": [139.68505, 35.60688], "entryNode": "wp_mmaoabbl",
+      "streetView": {"position": [139.68509874, 35.60702965], "yaw": 190.5, "tilt": 91, "fov": 64}
+    },
+    {
+      "id": "i1", "name": "石川台1号館", "aliases": ["I1", "石1"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68448, 35.60117], "entry": [139.68448598, 35.60127904], "entryNode": "ent_59",
+      "alternativeEntry": {"position": [139.68441748, 35.60127977], "entryNode": "door_i1_w", "description": "西側の折り返しスロープ上端"},
+      "landmarkGroup": "石川台の建築", "overview": true, "type": "中庭南端のガラスの玄関",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg1/",
+      "streetView": {"position": [139.68449725, 35.60137143], "yaw": 186.6, "tilt": 103, "fov": 58}
+    },
+    {
+      "id": "i2", "name": "石川台2号館", "aliases": ["I2"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68447, 35.60162], "entry": [139.68457050, 35.60163001], "entryNode": "ent_58"
+    },
+    {
+      "id": "ie1", "name": "石川台実験棟1", "aliases": ["IE1"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68425, 35.60166], "entry": [139.68410027, 35.60166616], "entryNode": "ie1", "vicinity": true
+    },
+    {
+      "id": "i3", "name": "石川台3号館", "aliases": ["I3", "石3"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68493, 35.60158], "entry": [139.68473678, 35.60175890], "entryNode": "ent_57",
+      "landmarkGroup": "石川台の建築", "type": "中庭東側の西玄関と横長の窓",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg3/",
+      "streetView": {"position": [139.68465127, 35.60176782], "yaw": 103, "tilt": 104, "fov": 62}
+    },
+    {
+      "id": "i4", "name": "石川台4号館", "aliases": ["I4"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68501, 35.60113], "entry": [139.68498869, 35.60124813], "entryNode": "ent_60",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg4/"
+    },
+    {
+      "id": "i5", "name": "石川台5号館", "aliases": ["I5"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68453, 35.60065], "entry": [139.68477103, 35.60058558], "entryNode": "ent_64"
+    },
+    {
+      "id": "i6", "name": "石川台6号館", "aliases": ["I6"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68415, 35.60074], "entry": [139.68416005, 35.60098279], "entryNode": "ent_61"
+    },
+    {
+      "id": "i7", "name": "石川台7号館（ELSI-1）", "aliases": ["I7", "ELSI-1", "地球生命研究所棟"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68467, 35.60193], "entry": [139.68429, 35.60203], "entryNode": "ent_56",
+      "landmarkGroup": "石川台の建築", "type": "石川台通用門から中庭へ抜けるピロティ",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg7/"
+    },
+    {
+      "id": "i8", "name": "石川台8号館（ELSI-2）", "aliases": ["I8", "ELSI-2"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68487, 35.60086], "entry": [139.68485743, 35.60094457], "entryNode": "ent_62",
+      "alternativeEntry": {"position": [139.68512382, 35.60083317], "entryNode": "ent_63"}
+    },
+    {
+      "id": "i9", "name": "石川台9号館", "aliases": ["I9"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68499, 35.60061], "entry": [139.68490561, 35.60069157], "entryNode": "ent_66", "vicinity": true,
+      "alternativeEntry": {"position": [139.68497466, 35.60046345], "entryNode": "ent_65"}
+    },
+    {
+      "id": "kokusai", "name": "国際交流会館", "aliases": ["International House"], "path": ["学内施設", "石川台地区"],
+      "position": [139.68431, 35.60027], "entry": [139.68432787, 35.60044858], "entryNode": "kokusai", "vicinity": true
+    }
+  ]
+}

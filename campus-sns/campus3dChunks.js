@@ -129,8 +129,12 @@ export function frustumOf(M) {
     for (const sign of [-1, 1]) planes.push([0, 4, 8, 12].map((col) => M[col + 3] + sign * M[col + row]));
   return planes;
 }
+// 面を for...of と分割代入で読まない（毎フレーム升目ごとに呼ばれ、反復子を作っていた。スマホで歩いた 150 秒に 0.7 GB。2026-11-28）
 const boxIn = (b, o, planes) => {
-  for (const [x, y, z, w] of planes) if (x * b[o + (x < 0 ? 0 : 3)] + y * b[o + (y < 0 ? 1 : 4)] + z * b[o + (z < 0 ? 2 : 5)] + w < 0) return false;
+  for (let i = 0; i < planes.length; i++) {
+    const p = planes[i], x = p[0], y = p[1], z = p[2], w = p[3];
+    if (x * b[o + (x < 0 ? 0 : 3)] + y * b[o + (y < 0 ? 1 : 4)] + z * b[o + (z < 0 ? 2 : 5)] + w < 0) return false;
+  }
   return true;
 };
 

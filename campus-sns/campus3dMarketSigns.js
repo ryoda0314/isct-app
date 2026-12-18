@@ -1,4 +1,5 @@
 import { MarketModel, unit } from "./campus3dMarketGeometry.js";
+import { marketWordmark, canopyLetters } from "./campus3dTokyuArt.js";
 
 const caseLabels = [
   "カットフルーツ",
@@ -23,7 +24,13 @@ export const MARKET_ART = new Set([
   "fishingFlag",
   "checkoutSign",
   "selfArrow",
+  "queueLead",
+  "queueRedStripe",
+  "queueGreyStripe",
+  "queueBranch",
   "staffedArrow",
+  "leftSelfArrow",
+  "rightStaffedArrow",
   "marketMonitor",
   "fishMural",
   "fishWindow",
@@ -34,6 +41,7 @@ export const MARKET_ART = new Set([
   "pointsSale",
   "entranceWordmark",
   "facadeWordmark",
+  "marketWelcome",
   "deliLetters",
   "produceFascia",
   "meatFascia",
@@ -58,30 +66,6 @@ function outlinedFish(m, x, y, z, w, h, col) {
     [0, -1, 0]
   );
   m.oval(x - w * 0.2, y - 0.36, z + h * 0.06, w * 0.035, 0.09, h * 0.043, ivory, 7, 4);
-}
-function badge(m, x, z, size, bg, fg) {
-  // The two heads and the linking ribbon sit above the square and the circular rim.
-  m.box(x, -0.16, z - size * 0.49, size * 0.98, 0.2, size * 0.98, bg);
-  const pts = Array.from({ length: 33 }, (_, i) => [
-    x + size * 0.39 * Math.cos((i * Math.PI) / 16),
-    -0.33,
-    z + size * 0.39 * Math.sin((i * Math.PI) / 16)
-  ]);
-  m.tube(pts, size * 0.031, fg, 6);
-  for (const d of [-0.15, 0.15])
-    m.oval(x + d * size, -0.36, z + 0.13 * size, 0.09 * size, 0.08, 0.09 * size, fg, 10, 5);
-  m.tube(
-    [
-      [x - size * 0.31, -0.35, z + size * 0.01],
-      [x - size * 0.15, -0.36, z - size * 0.14],
-      [x, -0.37, z - size * 0.25],
-      [x + size * 0.17, -0.36, z - size * 0.1],
-      [x + size * 0.31, -0.35, z + size * 0.01]
-    ],
-    size * 0.045,
-    fg,
-    6
-  );
 }
 function artModel(name, night, aspect) {
   const key = name + (night ? ":night" : "") + ":" + aspect.toFixed(2);
@@ -123,24 +107,54 @@ function artModel(name, night, aspect) {
     text("DELICATESSEN", 0, -0.1, 0.115, 0.97, 0.76, "#af8754", 0.26);
   } else if (name.startsWith("caseLabel")) {
     text(caseLabels[Number(name.slice(9))], 0, -0.14, 0.13, 0.93, 0.72, ivory, 0.12);
-  } else if (name === "queueRed" || name === "queueGrey") {
-    const disk = (x, z, rx, rz, y, c) => m.oval(x, y, z, rx, 0.1, rz, c, 20, 5);
-    disk(0, 0.5, 0.498, 0.497, -0.1, ivory);
-    disk(0, 0.5, 0.465, 0.465, -0.25, name === "queueRed" ? "#ad5440" : "#535651");
-    for (const x of [-0.14, 0.14]) {
-      disk(x, 0.54, 0.08, 0.19, -0.4, ivory);
-      disk(x, 0.3, 0.075, 0.069, -0.4, ivory);
+  } else if (name === "queueLead") {
+    const red="#b4463a", white="#fffdfa";
+    m.box(0,-.02,0,1,.04,1,white);
+    m.box(0,-.113,.016,.981,.14,.966,red);
+    m.box(0,-.206,.286,.982,.063,.296,white);
+    text("セルフレジ",0,-.32,.727,.869,.18,white,0);
+    text("Self-service cash register",0,-.32,.614,.792,.068,white,0);
+    text("先頭位置",0,-.32,.357,.621,.143,red,0);
+    text("お客様ご自身で商品のお会計",0,-.32,.173,.901,.069,white,0);
+    text("Self-checkout",0,-.32,.066,.602,.058,white,0);
+  } else if (name === "queueRedStripe" || name === "queueGreyStripe") {
+    m.box(0,-.038,0,1,.07,1,ivory);
+    m.box(0,-.116,.009,.877,.071,.982,name === "queueRedStripe" ? "#bb493b" : "#494945");
+  } else if (name === "queueBranch") {
+    const arrow=(s,k,y,c)=>{
+      const shape=[[-.193,.5],[-.193,.942],[-.48,.942],[0,1],[.48,.942],[.193,.942],[.193,.5]];
+      m.face(shape.slice(1,4).concat([shape[4]]).map(([x,z])=>[x*k,y,.5+(z-.5)*s*k]),c,[0,-1,0]);
+      m.box(0,y+.028,.5-.45*(s<0?k:0),.39*k,.056,.45*k,c);
+    };
+    for (const s of [-1,1]) {
+      arrow(s,1,-.055,ivory);
+      arrow(s,.923,-.146,"#514e49");
     }
+  } else if (name === "queueRed" || name === "queueGrey") {
+    const disk = (x,z,rx,rz,y,c) => m.face(m.ring(x,z,0,rx,rz,28).map(([a,b])=>[a,y,b]),c,[0,-1,0]);
+    disk(0,.5,.498,.497,-.1,ivory);
+    disk(0,.5,.469,.469,-.25,name==="queueRed"?"#b34b40":"#514f4d");
+    text(name==="queueRed"?"セルフレジ":"有人レジ",0,-.44,.768,.54,.096,ivory,0);
+    for (const x of [-.143,.143]) {
+      disk(x,.524,.102,.178,-.43,ivory);
+      disk(x,.256,.087,.096,-.43,ivory);
+      m.box(x,-.405,.523,.203,.057,.039,ivory);
+    }
+  } else if (name === "marketWelcome") {
+    canopyLetters(m, aspect);
+    for (let i = 0; i < m.v.length; i += 10) m.v[i] /= aspect;
   } else if (name === "facadeWordmark" || name === "entranceWordmark") {
-    const upper = name === "facadeWordmark",
-      col = upper && night ? "#ff983e" : "#ae332b";
-    if (!upper) panel(m, "#fff1d9");
-    const ratio = 1 / aspect;
-    // Use a square for the physical trademark on a wide transom.
-    const start = m.v.length;
-    badge(m, 0, 0.51, 0.87, col, upper && night ? "#fff5cc" : "#fff1da");
-    for (let i = start; i < m.v.length; i += 10) m.v[i] = -0.397 + m.v[i] * ratio;
-    text("Tokyu Store", 0.074, -0.28, 0.203, 0.785, 0.678, col, 0.48, "serif");
+    const upper = name === "facadeWordmark";
+    marketWordmark(m, 0, 0, .5, aspect * (upper ? 1 : .665), upper ? 1 : .958, {
+      red: upper && night ? "#ff662c" : upper ? "#ae0028" : "#ad1a2b",
+      white: "#fffdf8", rim: upper
+    });
+    for (let i = 0; i < m.v.length; i += 10) {
+      m.v[i] /= aspect;
+      m.v[i + 1] /= .115;
+      m.v[i + 3] *= aspect;
+      m.v[i + 4] *= .115;
+    }
   } else if (name === "bakerySign") {
     panel(m, "#8d755b");
     for (let i = 0; i < 16; i++)
@@ -318,19 +332,17 @@ function artModel(name, night, aspect) {
     panel(m, "#e8d2a9");
     text("セルフレジ", 0, -0.17, 0.43, 0.89, 0.43, ink);
     text("Self checkout", 0, -0.17, 0.15, 0.63, 0.14, ink, 0.08);
-  } else if (name === "selfArrow" || name === "staffedArrow") {
-    panel(m, name === "selfArrow" ? "#a63d31" : "#414246");
-    text(name === "selfArrow" ? "セルフレジ" : "有人レジ", 0, -0.16, 0.63, 0.9, 0.24, ivory, 0.08);
-    m.box(0, -0.23, 0.19, 0.13, 0.1, 0.3, ivory);
-    m.face(
-      [
-        [-0.22, -0.3, 0.36],
-        [0, -0.3, 0.56],
-        [0.22, -0.3, 0.36]
-      ],
-      ivory,
-      [0, -1, 0]
-    );
+  } else if (name.endsWith("Arrow")) {
+    const self=name==="selfArrow" || name==="leftSelfArrow";
+    const turn=name==="leftSelfArrow"?-1:name==="rightStaffedArrow"?1:0;
+    panel(m, ivory);
+    m.box(0,-.125,.012,.977,.042,.976,self?"#ba4439":"#373636");
+    text(self?"セルフ":"有人",0,-.178,.39,.837,.184,ivory,0);
+    text("レジ",0,-.178,.17,.63,.165,ivory,0);
+    text(self?"Self-checkout":"Staffed-checkout",0,-.178,.053,.881,.071,ivory,0);
+    const shape=p=>p.map(([x,z])=>[turn?turn*z:x,-.223,.766+(turn?-turn*x:z)*.7]);
+    m.face(shape([[-.081,-.238],[.081,-.238],[.081,.038],[-.081,.038]]),ivory,[0,-1,0]);
+    m.face(shape([[-.211,.026],[.211,.026],[0,.249]]),ivory,[0,-1,0]);
   } else if (name === "saleScreen" || name === "marketMonitor" || name === "pointsSale") {
     panel(m, name === "marketMonitor" ? "#322d34" : "#f5e4b5");
     m.box(0, -0.14, 0.71, 0.94, 0.09, 0.238, name === "marketMonitor" ? "#5e4473" : "#ae3f30");

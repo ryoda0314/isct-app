@@ -131,6 +131,22 @@ export function buildGuide(latlngs, world, { z0 = 0, stairs = [] } = {}) {
   const { xy, mk } = routeXY(latlngs, stairs);
   if (xy.length < 2) return null;
   const { pts, len } = resample(fillet(xy, GUIDE.radius), GUIDE.step);
+  // South 2 has walkable pavement under the outside stair. Nearest
+  // height alone follows that pavement all the way to the upper door.
+  // Prefer a reachable tread only on a marked, aligned stair segment.
+  const flights = [];
+  for (let i = 0; i < mk.length; i++) {
+    if (!mk[i]) continue;
+    const [x, y] = xy[i], [a, b] = xy[i + 1];
+    const run = Math.hypot(a - x, b - y);
+    flights.push({ x, y, run, u: (a - x) / run, v: (b - y) / run });
+  }
+  const onStairs = (x, y, flight) => flights.some(seg => {
+    const dx = x - seg.x, dy = y - seg.y;
+    const s = dx * seg.u + dy * seg.v;
+    return s >= -.1 && s <= seg.run + .1 && Math.abs(dx * seg.v - dy * seg.u) < .6 &&
+      Math.abs(flight.across(x + seg.u, y + seg.v) - flight.across(x, y)) < .35;
+  });
   // 高さ：出発の足もとから、歩く人と同じ足場（surfacesAt：地面・平地・階の床・橋・階段・立体の上）のうち、前の点の高さにいちばん
   // 近いものをたどる（橋の下は地面、橋の上は床、建物の中は同じ階。経路が擁壁・平地のふちを横切るところは、上の面へ移る。
   // 上れる高さで切ると、網の階段の辺が実物の階段とずれたところで下に残って、その先がずっと地面の下になった）
@@ -142,6 +158,10 @@ export function buildGuide(latlngs, world, { z0 = 0, stairs = [] } = {}) {
       for (const c of list) {
         if (!Number.isFinite(c.z)) continue;
         const d = Math.abs(c.z - z);
+        if (c.deck?.flight && d < .46 && onStairs(x, y, c.deck.flight)) {
+          best = c;
+          break;
+        }
         if (!best || d < best.d - 1e-6 || (Math.abs(d - best.d) <= 1e-6 && c.z < best.z)) best = { z: c.z, d };
       }
       if (best) z = best.z;
@@ -352,6 +372,7 @@ uniform float u_mode;
 uniform float u_from;
 uniform float u_shift;
 uniform float u_pulse;
+uniform float u_beam;
 uniform vec3 u_col;
 varying vec2 v_sv;
 void main() {
@@ -371,7 +392,7 @@ void main() {
   } else if (u_mode < 1.5) {
     // 光の柱：下ほどこく、ゆっくり明るさがゆれる
     float h = v_sv.y;
-    float a = (0.62 + 0.12 * sin(u_pulse * 6.2832)) * pow(1.0 - h, 1.2);
+    float a = u_beam * (0.62 + 0.12 * sin(u_pulse * 6.2832)) * pow(1.0 - h, 1.2);
     gl_FragColor = vec4(mix(u_col, vec3(1.0), 0.25) * a, a);
   } else {
     float r = v_sv.x;
@@ -400,6 +421,7 @@ export function createGuideLayer({ exaggeration = 1, color = "#1a8ef0", onProjec
   const parts = { ribbon: null, ring: null, beam: null };
   const dirty = new Set();
   let along = 0;
+  let beam = 1;
   let end = null;
   const col = rgb(color);
   const upload = (key) => {
@@ -438,11 +460,15 @@ export function createGuideLayer({ exaggeration = 1, color = "#1a8ef0", onProjec
       parts.beam = G ? beamMesh(G.end) : null;
       end = G ? G.end : null;
       along = 0;
+      beam = 1;
       ["ribbon", "ring", "beam"].forEach((k) => dirty.add(k));
       map?.triggerRepaint();
     },
-    setProgress(s) {
+    setProgress(s, doorDistance = Infinity) {
       along = Number.isFinite(s) ? s : 0;
+      // An indoor approach may end inside the 1.1 m wide beam.
+      // Fade the vertical cylinder but keep the ring on the ground.
+      beam = Math.max(0,Math.min(1,(doorDistance-1.35)/2.4));
     },
     // 着いたあと：帯は消して、柱と輪だけ（hideRibbon）
     hideRibbon() {
@@ -487,8 +513,11 @@ export function createGuideLayer({ exaggeration = 1, color = "#1a8ef0", onProjec
       gl.uniform1f(prog.loc("u_ref"), 0);
       gl.uniform1f(prog.loc("u_mode"), 2);
       draw("ring");
-      gl.uniform1f(prog.loc("u_mode"), 1);
-      draw("beam");
+      if (beam > 0) {
+        gl.uniform1f(prog.loc("u_mode"), 1);
+        gl.uniform1f(prog.loc("u_beam"), beam);
+        draw("beam");
+      }
       gl.depthMask(true);
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
       // 目的地の名前の札：柱の上（足場 +3m）の画面の位置

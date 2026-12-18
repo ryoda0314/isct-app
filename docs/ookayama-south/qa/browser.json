@@ -1,0 +1,49 @@
+{
+  "overview": {
+    "image": "overview.png",
+    "observation": "駅から南8号館を選ぶと、線が建物の入口まで連続する。キャンパス全体の屋根、通りと方面を見分けられる。",
+    "source": "prod5s8-fromStation.png",
+    "width": 1270,
+    "height": 758
+  },
+  "exterior": {
+    "image": "exterior.png",
+    "observation": "夜のセブン。袖看板、煉瓦柱、金属格子と通りの独立看板が別の奥行にあり、ガラス越しに食事席の脚が見える。",
+    "source": "prod5walk-origin.png",
+    "width": 1270,
+    "height": 758
+  },
+  "route": {
+    "image": "route.png",
+    "observation": "出発地をセブン、到着口を南8北に変更。階段回避を選ぶと東側の通路から西へ曲がる。実際の経路は約87 m。",
+    "source": "prod5s8-ramp.png",
+    "width": 1270,
+    "height": 758
+  },
+  "street": {
+    "image": "street.png",
+    "observation": "経路を歩いて南4と南実験棟4の間へ。青い案内線が植栽の右を進み、シャッター手前で左に曲がる。",
+    "source": "prod5s8-walking8.png",
+    "width": 1270,
+    "height": 758
+  },
+  "mobile": {
+    "image": "mobile.png",
+    "observation": "412×850のスマートフォン表示。縦向き地図から歩行を開始。イートインの格子と通り側の独立看板、行き先選択、歩行ボタンを確認。",
+    "source": "prod5mobile-origin.png",
+    "width": 412,
+    "height": 850
+  },
+  "landmark": {
+    "image": "landmark.png",
+    "observation": "丸椅子の着席視点。円卓、離れた椅子、通路、右手の電子レンジ8台を立体で確認。窓の外は夜景。",
+    "source": "prod5walk-round.png",
+    "width": 1270,
+    "height": 758
+  },
+  "keyboardWalk": "prod5walk.log。PCでナビから夜の歩行を開始。店頭から自動扉を通り、丸椅子と奥のスツールにそれぞれクリックで座り、Spaceで立つ。歩行中の目の標高33.58m、丸椅子33.15m、スツール33.43m。Wで進んだ位置は局所 s=91.436、t=−163.005。形状から求めた限界 t=−163.006 と約1mm差。夜の店頭34.93、着席32.84、店内43.72fps。位置と時間はこの試行の記録。",
+  "touchWalk": "prod5mobile.log。デスクトップ上のChromiumで412×850・DPR 1、横画面に回転した850×412のキャンバス。タッチ2点で移動と視点操作、入店後に丸椅子とスツールで着席・離席。席の縁 s=91.74、t=−162.841 で停止。店頭35.58、丸椅子47.49、スツール56.19、店内28.12fps。実機での速度は未測定。",
+  "choiceAndSearch": "prod5s8.log の検索欄でセブンを選び、南8号館の北口と西の手動扉を切り替えた。階段回避をオンにして3D案内をたどり、北口 (24.103,-171.694) で『到着しました』を確認。districtWalk8.log では南6と南実験棟2の前で止まり、並木に戻った。",
+  "stairsAndReturn": "districtWalk8.log。南2北で工房へ通じる8段を往復し、目線は33.409→32.170→33.408m。南7西と南実験棟1の外階段も昇降。districtWalk9.log で南実験棟3の2区間を往復。南実験棟5は歩き始める位置の変更を反映して districtWalk10.log で階段・2階の玄関まで往復。",
+  "mapAndBuildingStart": "全体地図と共有リンク ?campus3d=seven、?campus3d=s8 から開始。経路の出発地と到着口を画面で変更。南7のラウンジにも移動して着席・離席、南7と南8のエレベーターの呼出しと乗り込みを確認。南7と南8の渡り廊下は5階から開始し、地面への落下がないことを確認。 南1でEV1の低い操作部から2階へ移動。districtWalk11.log で2階到着時の目線37.802m。"
+}

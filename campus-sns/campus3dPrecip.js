@@ -1,7 +1,9 @@
 // 雨粒は地図に固定した二つの範囲を落下する。粒径と風で軌跡が、距離と露光時間で細い雨筋の見え方が変わる。
 // 近景は実際の路面・庇の高さで粒を止め、遠景はキャンパス全体の屋根地図と見通しを使う。濡れと波紋は campus3dRainGround。
 import { PER_M, cameraOf, compile, matrixFor } from "./campus3dLayer.js";
-import { createRainGround, RAIN_COVER } from "./campus3dRainGround.js";
+import { createRainGround, prepareRainGround, RAIN_COVER } from "./campus3dRainGround.js";
+import { createMist, prepareMist, mistExtinction } from "./campus3dMist.js";
+import { reflectorSet, WEATHER_LIGHTS } from "./campus3dWetReflections.js";
 
 export const PRECIP_LAYER_ID = "cb-precip";
 const N_MAX = 18000;
@@ -78,10 +80,14 @@ uniform mat4 u_matrix;
 uniform vec3 u_eye, u_box;
 uniform vec2 u_perM, u_drift, u_wind, u_drop;
 uniform float u_time, u_lens, u_mode, u_snowSize, u_opacity;
+uniform vec4 u_posts[${WEATHER_LIGHTS}],u_bulbs[${WEATHER_LIGHTS}];
+uniform float u_lit;
+varying vec3 v_scatter;
 varying vec3 v_m;
 varying vec2 v_uv;
 varying float v_a, v_glint;
 void main() {
+  v_scatter=vec3(0.);
   if(u_mode>1.5) {
     // Integrate scattering along the view ray. Scene depth and roofs stop each interval.
     vec2 clip=vec2(a_corner.x,2.0*a_corner.y-1.0);
@@ -107,6 +113,18 @@ void main() {
   float dist=max(0.05,length(local));
   vec3 eyeDir=-local/dist;
   vec3 q=u_eye+local;
+  // The same motion through a pool of light as the walk camera. Faster
+  // drops leave longer streaks, while snow scatters more uniformly.
+  if(u_lit>.01) {
+    for(int i=0;i<${WEATHER_LIGHTS};i++){
+      vec3 delta=u_posts[i].xyz+vec3(0.,0.,u_bulbs[i].x)-q;
+      float d2=dot(delta,delta);
+      float beam=.065+.935*smoothstep(-.18,1.08,delta.z);
+      float phase=max(0.,-dot(eyeDir,delta)*inversesqrt(d2+.02));
+      float scatter=u_mode<.5 ? .6+1.7*phase*phase : .92;
+      v_scatter+=u_bulbs[i].yzw*(u_lit*beam*scatter*4.5/(1.+d2));
+    }
+  }
   v_uv=a_corner; v_glint=a_seed.w;
   if(u_mode<0.5) {
     vec3 velocity=vec3(u_wind*drag,-speed);
@@ -124,8 +142,12 @@ void main() {
     q.xy+=vec2(sin(u_time*0.9+ph),cos(u_time*0.7+ph*1.3))*0.35;
     vec3 across=normalize(cross(vec3(0.0,0.0,1.0),eyeDir)+vec3(0.00001,0.0,0.0));
     v_uv=vec2(a_corner.x,a_corner.y*2.0-1.0);
-    q+=max(u_snowSize,dist*0.0016)*(across*v_uv.x+cross(eyeDir,across)*v_uv.y);
-    v_a=u_opacity*smoothstep(0.8,2.2,dist);
+    float radius=max(u_snowSize*(.41+.99*sizeRank),dist*.86/u_lens);
+    float angle=ph+u_time*(.45+.67*sizeRank);
+    float tumble=.7+.3*sin(1.41*angle);
+    vec2 oval=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*vec2(v_uv.x,v_uv.y*tumble);
+    q+=radius*(across*oval.x+cross(eyeDir,across)*oval.y);
+    v_a=u_opacity*smoothstep(.33,1.9,dist)*(.58+.42*tumble)*(.71+.29*sizeRank);
   }
   vec3 edge=abs(local)/u_box;
   v_a*=1.0-smoothstep(0.32,0.50,max(edge.x,max(edge.y,edge.z)));
@@ -137,6 +159,7 @@ precision highp float;
 ${RAIN_COVER}
 uniform vec3 u_color;
 uniform float u_mode;
+varying vec3 v_scatter;
 varying vec3 v_m;
 varying vec2 v_uv;
 varying float v_a, v_glint;
@@ -151,7 +174,9 @@ void main() {
     a*=width*ends*(0.65+0.35*highlight);
   } else if(u_mode<1.5) a*=1.0-smoothstep(0.35,1.0,length(v_uv));
   if(a<0.002) discard;
-  gl_FragColor=vec4(u_color*a,a);
+  float gleam=dot(v_scatter,vec3(.24,.58,.18));
+  a=min(.97,a*(1.+min(1.85,gleam*2.7)));
+  gl_FragColor=vec4(min(vec3(1.),u_color+v_scatter)*a,a);
 }`;
 
 // One ordered random sample per instance lets drizzle submit fewer drops than a downpour.
@@ -170,14 +195,20 @@ export function createPrecipLayer({ lite = false } = {}) {
     corners,
     coverTex,
     near,
+    mist,
+    pendingNear,
+    pendingMist,
     cover = null,
     coverDirty = false;
   let paving = null,
     groundAt = null,
+    deckPlate = null,
     roofAt = null,
     st = null,
     lastTime = 0,
     lastNow = 0;
+  const reflectors=reflectorSet();
+  let lightVersion=-1;
   const drift = [0, 0],
     perM = [Math.hypot(...PER_M.e), Math.hypot(...PER_M.n)];
   let terrainPending = false,
@@ -194,6 +225,7 @@ export function createPrecipLayer({ lite = false } = {}) {
       gl = g;
       map.on("sourcedata", onTerrainTile);
       const program = compile(gl, VS, FS);
+      lightVersion=-1;
       p = program.p;
       u = Object.fromEntries(
         [
@@ -208,6 +240,9 @@ export function createPrecipLayer({ lite = false } = {}) {
           "lens",
           "mode",
           "snowSize",
+          "posts[0]",
+          "bulbs[0]",
+          "lit",
           "opacity",
           "color",
           "cover",
@@ -268,7 +303,10 @@ export function createPrecipLayer({ lite = false } = {}) {
     onRemove() {
       map?.off("sourcedata", onTerrainTile);
       if (gl) {
+        pendingNear?.cancel();
+        pendingMist?.cancel();
         near?.remove();
+        mist?.remove();
         gl.deleteBuffer(seeds);
         gl.deleteBuffer(corners);
         gl.deleteBuffer(bands);
@@ -278,12 +316,23 @@ export function createPrecipLayer({ lite = false } = {}) {
         gl.deleteProgram(p);
       }
       near = null;
+      mist = null;
+      pendingNear = pendingMist = null;
       map = null;
       gl = null;
     },
     setPaving(collection) {
       paving = collection;
       map?.triggerRepaint();
+    },
+    setReflectingTrees(trees) {
+      reflectors.setTrees(trees);
+    },
+    setReflectingLamps(lamps,ground) {
+      reflectors.setLights(lamps,ground);
+    },
+    setDeck(deck) {
+      deckPlate = deck;
     },
     setSurface(ground, roof) {
       groundAt = ground;
@@ -303,8 +352,10 @@ export function createPrecipLayer({ lite = false } = {}) {
       }
       const rain = Math.max(0, Number(w.rain) || 0),
         snow = Math.max(0, Number(w.snow) || 0);
-      const wet = Math.min(1, Math.max(0, Number(w.wet) || 0)) * (1 - Math.min(1, Math.max(0, w.snowCover || 0)));
-      if (rain <= 0.02 && snow <= 0.02 && wet < 0.01) {
+      const settled=Math.min(1, Math.max(0, w.snowCover || 0));
+      const wet = Math.min(1, Math.max(0, Number(w.wet) || 0)) * (1-settled);
+      const mistK=mistExtinction(w);
+      if (rain <= 0.02 && snow <= 0.02 && wet < 0.01 && !mistK && settled<.01) {
         st = null;
         return;
       }
@@ -314,6 +365,9 @@ export function createPrecipLayer({ lite = false } = {}) {
       const sky = horizon || skyRGB(look?.sky?.horizon || "#aeb9c0");
       st = {
         flake,
+        settled,mistK,
+        doy:env.doy,
+        lamp:look?.lamp || 0,
         wet: flake ? 0 : wet,
         ground,
         rate,
@@ -325,7 +379,7 @@ export function createPrecipLayer({ lite = false } = {}) {
         to: ((Number(w.windDir) || 0) + 180) * DEG,
         color: flake
           ? [0.97 - 0.45 * night, 0.98 - 0.45 * night, 1 - 0.4 * night]
-          : sky.map((v, i) => Math.min(0.99, 0.24 + 0.82 * v + 0.025 * i - 0.14 * night)),
+          : sky.map((v, i) => Math.min(0.99, 0.28 + 0.82 * v + 0.025 * i - 0.052 * night)),
       };
       map?.triggerRepaint();
     },
@@ -336,11 +390,35 @@ export function createPrecipLayer({ lite = false } = {}) {
       if (!cam) return;
       const eye = [cam[0] / perM[0], -cam[1] / perM[1], cam[2]],
         alt = Math.max(0, cam[2] - (st.ground ?? cam[2] - 1.6));
-      const local = !!groundAt && alt < 46 && (!st.flake || !!near),
-        wet = st.wet * Math.max(0, Math.min(1, (40 - alt) / 16));
-      if (!st.amount && (!local || wet < 0.01)) return;
-      const prev = gl.getParameter(gl.VERTEX_ARRAY_BINDING),
-        active = gl.getParameter(gl.ACTIVE_TEXTURE);
+      const local = !!groundAt && alt < 46, nearWeight=Math.max(0,Math.min(1,(40-alt)/16));
+      const wet=st.wet*nearWeight,settled=st.settled*nearWeight;
+      // Keep the overview usable and retain distance cues for walking.
+      const mistK=st.mistK*Math.max(0,Math.min(1,(108-alt)/74));
+      if (!st.amount && (!local || Math.max(wet,settled)<.01) && mistK<.0001) return;
+      // Link only on demand. Keep walking and drawing drops against the
+      // campus roof map while the driver compiles the close-up shaders.
+      if (local && !near) {
+        pendingNear ||= prepareRainGround(gl);
+        if (pendingNear.ready()) {
+          near = createRainGround(gl, reflectors, pendingNear.finish());
+          pendingNear = null;
+        } else map.triggerRepaint();
+      }
+      if (mistK>=.0001 && !mist) {
+        pendingMist ||= prepareMist(gl);
+        if (pendingMist.ready()) {
+          mist = createMist(gl, lite, pendingMist.finish());
+          pendingMist = null;
+        } else map.triggerRepaint();
+      }
+      let useNear = local && !!near;
+      const drawGround = useNear && Math.max(wet,settled)>=.01;
+      const drawMist = mistK>=.0001 && !!mist;
+      if (!st.amount && !drawGround && !drawMist) return;
+      // The bundled MapLibre 5.24 translucent custom pass unbinds the VAO,
+      // disables culling and selects TEXTURE0. Its "3d" depth mode is
+      // LEQUAL / ReadWrite. Reading DEPTH_WRITEMASK here can block the main
+      // thread until every earlier layer has finished on the GPU.
       if (coverDirty && cover) {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, coverTex);
@@ -349,8 +427,7 @@ export function createPrecipLayer({ lite = false } = {}) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cover.nx, cover.ny, 0, gl.RGBA, gl.UNSIGNED_BYTE, cover.data);
         coverDirty = false;
       }
-      if (local) {
-        near ||= createRainGround(gl);
+      if (useNear) {
         const hasTerrain = !!map.terrain;
         if (
           hadTerrain !== hasTerrain ||
@@ -360,7 +437,12 @@ export function createPrecipLayer({ lite = false } = {}) {
           hadTerrain = hasTerrain;
           terrainPending = false;
         }
-        near.update(eye, groundAt, roofAt, paving);
+        if (!near.update(eye, groundAt, roofAt, paving, deckPlate)) {
+          // Keep the previous, overlapping field until the new one is
+          // complete. A teleport must never show water from the old site.
+          useNear = near.covers(eye);
+          map.triggerRepaint();
+        }
       }
       const bindCover = (loc) => {
         gl.activeTexture(gl.TEXTURE0);
@@ -374,7 +456,7 @@ export function createPrecipLayer({ lite = false } = {}) {
           gl.uniform4f(loc.coverRect, 0, 0, 1, 1);
           gl.uniform2f(loc.coverBase, 0, 0);
         }
-        if (local) near.bindNear(loc.patch);
+        if (useNear) near.bindNear(loc.patch);
         else {
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, coverTex);
@@ -394,16 +476,12 @@ export function createPrecipLayer({ lite = false } = {}) {
       drift[0] += wx * dt;
       drift[1] += wy * dt;
       const lens = gl.drawingBufferHeight / (2 * Math.tan(map.transform.fovInRadians / 2));
-      const depthWrite = gl.getParameter(gl.DEPTH_WRITEMASK),
-        cull = gl.isEnabled(gl.CULL_FACE),
-        blend = gl.isEnabled(gl.BLEND),
-        depth = gl.isEnabled(gl.DEPTH_TEST);
-      gl.disable(gl.CULL_FACE);
-      gl.enable(gl.DEPTH_TEST);
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.depthMask(false);
-      if (local && wet >= 0.01) near.draw(M, perM, eye, st.sky, wet, st.rate, time, lens, bindCover);
+      if (useNear && drawGround)
+        near.draw(M,perM,eye,st.sky,wet,st.rate,time,lens,bindCover,st.doy,st.lamp,alt<15,settled);
+      if (drawMist) {
+        mist.draw(M,perM,eye,st.sky,mistK,bindCover);
+      }
       if (st.amount > 0) {
         gl.useProgram(p);
         gl.bindVertexArray(vao);
@@ -415,7 +493,16 @@ export function createPrecipLayer({ lite = false } = {}) {
         gl.uniform2fv(u.drop, st.drop);
         gl.uniform1f(u.time, time);
         gl.uniform1f(u.lens, lens);
-        if (!st.flake) {
+        gl.uniform1f(u.lit,local ? st.lamp : 0);
+        if(local && st.lamp>.01) {
+          reflectors.update(eye,st.doy);
+          if(lightVersion!==reflectors.version) {
+            gl.uniform4fv(u["posts[0]"],reflectors.posts);
+            gl.uniform4fv(u["bulbs[0]"],reflectors.bulbs);
+            lightVersion=reflectors.version;
+          }
+        }
+        if (!st.flake && mistK<.0001) {
           gl.bindVertexArray(mistVao);
           gl.uniform1f(u.mode, 2);
           gl.uniform1f(u.opacity, st.extinction);
@@ -424,7 +511,7 @@ export function createPrecipLayer({ lite = false } = {}) {
           gl.bindVertexArray(vao);
         }
         gl.uniform1f(u.mode, st.flake ? 1 : 0);
-        gl.uniform1f(u.snowSize, 0.018 * (1 + alt / 120));
+        gl.uniform1f(u.snowSize, 0.013 * (1 + alt / 120));
         gl.uniform3fv(u.color, st.color);
         const field = (width, height, offset, max, opacity) => {
           gl.uniform3f(u.box, width, width, height);
@@ -445,12 +532,9 @@ export function createPrecipLayer({ lite = false } = {}) {
           field(59, 38, 17.91, 13600, 0.66 * heightFade);
         }
       }
-      gl.depthMask(depthWrite);
-      if (cull) gl.enable(gl.CULL_FACE);
-      if (!blend) gl.disable(gl.BLEND);
-      if (!depth) gl.disable(gl.DEPTH_TEST);
-      gl.bindVertexArray(prev);
-      gl.activeTexture(active);
+      gl.depthMask(true);
+      gl.bindVertexArray(null);
+      gl.activeTexture(gl.TEXTURE0);
     },
   };
   return layer;

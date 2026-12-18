@@ -1,4 +1,16 @@
 import earcut from "earcut";
+import { wallPlanting, islandSaplings } from "./campus3dSouthFivePlants.js";
+import { i1xy, northBed } from "./campus3dIshikawadaiPlan.js";
+import { courtyardTree } from "./campus3dIshikawadaiCourtTrees.js";
+import { courtCherry, approachCherry } from "./campus3dIshikawadaiCherry.js";
+import { libraryCedar } from "./campus3dLibraryCedar.js";
+import { noticeTree, promenadeCherry, youngCherry } from "./campus3dPromenadeTrees.js";
+import { lawnGinkgo } from "./campus3dLawnGinkgo.js";
+import { laneTree } from "./campus3dLaneTrees.js";
+import { cafeBorder, roofMeadow } from "./campus3dGateGarden.js";
+import { courtShoots } from "./campus3dSouthCourtShoots.js";
+import { coopGinkgo } from "./campus3dSouthGinkgo.js";
+import { lowerGinkgo } from "./campus3dSouthWalkTrees.js";
 import { addLimb, hashStr, seeded } from "./campus3dMesh.js";
 import {
   densify,
@@ -16,7 +28,7 @@ import { roofCeiling } from "./campus3dInterior.js";
 
 // Site references in campus-reconstruction: wood-deck S__47104047–59 (forks/supports),
 // library S__47112225–29 (clipped slope), and taki-plaza S__47112196 (roof planting).
-export const PLANT_PART = { trunk: 0, branch: 1, leaf: 2, litter: 3, shrub: 4, herb: 5, panicle: 6 };
+export const PLANT_PART = { trunk: 0, branch: 1, leaf: 2, litter: 3, shrub: 4, herb: 5, panicle: 6, veined: 7, thicket: 8 };
 const TAU = Math.PI * 2;
 const BARK = [0.32, 0.285, 0.23, 1],
   CHERRY_BARK = [0.225, 0.215, 0.184, 1];
@@ -30,7 +42,8 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 
 // Consecutive segments share each ring. Old cherry scaffolds bend and taper continuously.
 function bough(m, pts, radii, color, sides = 7) {
-  if (m.shade && radii[0] >= .065) m.shade.limbs.push(pts.map((p,i) => [p[0],p[1],p[2],radii[i]]));
+  if (m.shade && radii[0] >= (m.shade.promenade ? .039 : .065))
+    m.shade.limbs.push(pts.map((p,i) => [p[0],p[1],p[2],radii[i]]));
   if (sides >= 8 && radii[0] > 0.12) {
     const path = [pts[0]],
       widths = [radii[0]];
@@ -87,6 +100,7 @@ function bough(m, pts, radii, color, sides = 7) {
         m.vert(point, point[2], normal, color);
     }
   }
+  return rings;
 }
 
 function subtractAlong(points, index) {
@@ -98,7 +112,8 @@ function subtractAlong(points, index) {
 // A terminal shoot grows directly out of a scaffold or a side twig. The shared
 // mesh contains its woody axes, petioles and individual three-dimensional blades.
 function foliage(m, end, radius, depth, tree, density, parent = end) {
-  if (m.shade) m.shade.crowns.push([end[0], end[1], end[2], radius, depth]);
+  if (m.shade) m.shade.crowns.push(m.shade.promenade ?
+    [...end,radius,depth,...parent] : [end[0], end[1], end[2], radius, depth]);
   const { rnd, kind, base, h, p } = tree;
   const outward = Math.atan2(end[1] - p[1], end[0] - p[0]);
   const phase = rnd() * TAU;
@@ -109,7 +124,7 @@ function foliage(m, end, radius, depth, tree, density, parent = end) {
     const root = mix(end, parent, (k / count) * 0.51);
     const pitch = kind === "cedar" ? -0.36 + rnd() * 0.47 : -0.48 + 1.43 * rnd();
     const size = radius * (0.85 + 0.46 * rnd());
-    const shade = Math.min(1.09, 0.61 + (0.34 * (root[2] - base)) / h + 0.13 * rnd());
+    const shade = (tree.leafShade ?? 1) * Math.min(1.09, 0.61 + (0.34 * (root[2] - base)) / h + 0.13 * rnd());
     const roll = (rnd() - 0.5) * 1.32,
       width = size * (0.82 + 0.36 * rnd()),
       height = Math.min(size * 1.12, depth * 1.38),
@@ -229,12 +244,158 @@ function branchingTree(m, t, cherry) {
   }
 }
 
+// 本館前の成木。高さ15/19/23mでの複数反射の広がりと、正面から
+// 見た枝下高を合わせる。主枝は先端へ垂れ、葉の房は側枝で重なる。
+function deodar(m,t,profile) {
+  const {p,base,h,w,tr,rnd,bark}=t;
+  const root=[...p,base];
+  const angle=rnd()*TAU, lean=(.15+.6*rnd())*tr;
+  const tip=profile ? [p[0]+profile.dx,p[1]+profile.dy,base+h*.979] : radial(root,angle,lean,h*.984);
+  const axis=k=>profile ? [p[0]+profile.dx*k*k,p[1]+profile.dy*k*k,base+(tip[2]-base)*k] : mix(root,tip,k);
+  const low=.192+.057*rnd(),rad=w*(.572+.048*rnd());
+  m.part(PLANT_PART.trunk);
+  bough(m,[[...p,base-.17],axis(.041),axis(.32),axis(.66),axis(.84),tip],
+    [tr*1.265,tr*.996,tr*.815,tr*.522,tr*.261,.041],bark,11);
+  m.part(PLANT_PART.branch);
+  const phase=rnd()*TAU;
+  for(let i=0;i<6;i++){
+    const a=phase+i*1.0472;
+    bough(m,[mix(root,tip,.026),radial(root,a,tr*.97,.16),radial(root,a,tr*2.03,-.076)],
+      [tr*.359,tr*.346,.049],bark,5);
+  }
+  const whorls=profile ? 12 : 15;
+  for(let k=0;k<whorls;k++){
+    const v=k/(whorls-1);
+    const band=Math.min(3,Math.floor(v*4)), fraction=v*4-band;
+    const reach=profile ? profile.radii[band]*(1-fraction)+profile.radii[band+1]*fraction
+      : rad*(1-.842*Math.pow(v,2.55));
+    const spread=reach*(.931+.11*rnd());
+    const count=profile ? (v>.82?5:7) : k<2?6:k>11?6:8;
+    const phaseV=phase+2.4*k+.46*rnd();
+    for(let j=0;j<count;j++){
+      const a=phaseV+TAU*j/count+.25*(rnd()-.5);
+      const z=low+v*(.969-low)+(profile?.023:.031)*(rnd()-.46);
+      const r=spread*(.792+.266*rnd()),start=axis(z);
+      const lift=r*(.147+.09*rnd()), droop=.14+.49*rnd();
+      const elbow=radial(start,a+.08*(rnd()-.5),r*.39,lift*.774);
+      const end=radial(start,a,r*.758,lift-.39*droop);
+      const thickness=tr*(.241-.16*v)*(.8+.36*rnd());
+      bough(m,[start,elbow,end],[thickness,thickness*.61,.021],bark,4);
+      const length=Math.max(.58,Math.min(r*.53,2.564));
+      if(m.shade){
+        m.shade.crowns.push([end[0],end[1],end[2]-.18,length*.758,length*.354]);
+        m.shade.crowns.push([elbow[0],elbow[1],elbow[2],length*.684,length*.388]);
+      }
+      // All instances share one geometry. The distant canopy samples the
+      // same branches as the near view so the silhouette stays in place.
+      const fill=(at,az,pitch,l,w,h,tone,cover)=>{
+        const shade=(.698+.224*v+.121*rnd())*tone*(profile?1.18:1);
+        const roll=.54*(rnd()-.5),seed=rnd();
+        m.shoot("deodar",at,az,pitch,roll,l,w,h,shade,seed);
+        if(cover)m.shoot("deodar",at,az,pitch,roll,l*1.07,w*1.28,h*1.18,shade,seed,"cover");
+      };
+      fill(elbow,a,.12,length*1.088,length*1.58,length*1.59,.98,true);
+      fill(end,a,-.108-droop*.19,r*.32,length*.854,length,.95,true);
+      for(let side=-1;side<2;side+=2) {
+        const turn=side*(.587+.29*rnd());
+        fill(mix(elbow,end,.38),a+turn,-.162+.12*rnd(),length*.992,length*1.37,length,1.03,true);
+        fill(mix(start,elbow,.611),a+side*.98,.022+rnd()*.215,length*.825,length,length*1.05,.76,false);
+        fill(mix(elbow,end,.88),a+turn*.75,-.193-.21*rnd(),length*.67,length*.85,length*.871,1,false);
+      }
+    }
+  }
+  for(let i=0;i<9;i++){
+    const a=i*2.4,at=mix(root,tip,.938+i*.006);
+    for(const effect of ["crown","cover"])m.shoot("deodar",at,a,.46+i*.076,0,.73,.54,.46,.99,.13*i,effect);
+  }
+}
+
+// 南4・6号館の並木。強く切り戻した太い枝の先から、細い枝が
+// 上向きに何本も伸びる。歩道側の低い位置には短い胴吹きも残す。
+// Lower fans of one ginkgo at South 5. The upper trunk and seasonal
+// shoots stay on the street-tree model. The laser returns 2–5 m above
+// the paving shift from the ramp side to the far side of the trunk.
+function southFiveSpurs(m,t,root,top){
+  const {tr,h,bark,rnd}=t;
+  // Axes are along the east footway and out over the ramp respectively.
+  const pt=(s,d,z)=>[root[0]+.13351*s+.99105*d,root[1]+.99105*s-.13351*d,root[2]+z];
+  const fans=[[2.026,.969,.833,2.726],[2.09,-.471,.698,2.997],[2.117,-1.312,.588,3.433],
+    [2.188,.254,-.493,2.915],[2.494,-1.522,1.66,3.513],[2.62,-.224,1.316,3.661],
+    [3.104,-1.269,-.552,4.323],[3.321,-1.481,-.833,4.801],[3.26,.503,.819,4.263],
+    [3.536,-.843,.288,5.246],[3.736,-1.127,1.371,5.59]];
+  const low={...t,leafShade:1.39};
+  for(const [z,s,d,rise] of fans){
+    const start=mix(root,top,z/(h*.97)),a=pt(.48*s,.48*d,z+.347*(rise-z));
+    const b=pt(.74*s+.123*d,.74*d-.123*s,z+.61*(rise-z)),c=pt(s,d,rise);
+    const u=pt(s*.837-d*.263,d*.837+s*.263,rise+.121);
+    m.part(PLANT_PART.branch);
+    bough(m,[start,a,b,c],[tr*.198,.044,.023,.009],bark,5);
+    bough(m,[a,u],[.026,.007],bark,4);
+    const v=.438+.117*rnd();
+    foliage(m,c,v,v*.946,low,12,b);
+    foliage(m,u,v*.835,v*.937,low,9,a);
+    foliage(m,b,v*.749,v*.851,low,7,a);
+  }
+}
+
+function streetGinkgo(m,t,root,top) {
+  const {w,h,tr,bark,rnd}=t;
+  const at=q=>mix(root,top,q);
+  const clear=t.canopyApron ? 2.43/h : Math.min(.33,Math.max(.164,(2.94+.64*rnd())/h));
+  const phase=rnd()*TAU, reach=.92+.18*rnd();
+  const n=(t.canopyApron?27:t.avenuePit?31:17)+Math.floor(4*rnd());
+  for(let i=0;i<n;i++) {
+    const q=(i+.66*rnd())/n;
+    const start=at(clear+(.915-clear)*q);
+    const a=phase+2.399963*i+(.5-rnd())*.76;
+    const bend=(rnd()>.5?-1:1)*(.21+.59*rnd());
+    const spread=(.28+.73*Math.pow(Math.sin(.24+q*2.94),.56))*(.82+.28*rnd());
+    const skirt=t.canopyApron ? Math.max(0,1-2.5*q) : 0;
+    // The first three entrance trees have a broad tier at 5–9 m and
+    // taper above it. The original 17 spars left open holes in the skirt.
+    const width=t.avenuePit ? 1.31-.47*q : 1;
+    const s=reach*Math.min(w*.293,h*.177)*(spread+.558*skirt)*width;
+    const dz=Math.min(top[2]-start[2]-.14,h*(.12+.1*rnd())*(1-.32*q)*(1-.87*skirt));
+    const r=tr*(.397-.283*q)*(.81+.41*rnd());
+    const joint=radial(start,a,s*.55,dz*(.29+.16*rnd()));
+    const elbow=radial(joint,a+bend*.53,s*.21,dz*.204);
+    const end=radial(elbow,a-bend*.26,s*.174,dz*.396);
+    const fork=radial(joint,a-bend*1.87,s*.412,dz*(.32+.31*rnd()));
+    m.part(PLANT_PART.branch);
+    bough(m,[start,joint,elbow,end],[r,r*.77,r*.43,.014],bark,i<5?6:5);
+    bough(m,[joint,fork],[r*.53,.009],bark,4);
+    const r0=Math.min(1.31,w*(.151+.039*rnd()))*(.61+.39*spread);
+    foliage(m,end,r0,r0*1.09,t,15,elbow);
+    foliage(m,fork,r0*.99,r0*1.13,t,14,joint);
+    foliage(m,elbow,r0*.88,r0*.99,t,10,joint);
+    if(i%3!==2){
+      const spur=radial(elbow,a+bend*1.87,s*.28,dz*.247);
+      bough(m,[elbow,spur],[r*.36,.008],bark,3);
+      foliage(m,spur,r0*.81,r0*.85,t,9,elbow);
+    }
+  }
+  // A handful of short spurs retain their knuckles through the winter.
+  const lo=Math.min(.24,2.34/h), shoots=5+Math.floor(4*rnd());
+  for(let k=0;k<shoots;k++) {
+    const z=lo+(.47-lo)*(k+rnd())/shoots;
+    const a=phase+2.4*k+1.39*rnd();
+    const start=at(z), stump=radial(start,a,tr*(1.19+.48*rnd()),.255+.35*rnd());
+    const tip=radial(stump,a+rnd()-.5,.085+.13*rnd(),.3+.47*rnd());
+    bough(m,[start,stump,tip],[tr*.276,tr*.16,.009],bark,5);
+    if(k>0||rnd()>.42){
+      foliage(m,stump,.398,.46,t,9,start);
+      foliage(m,tip,.427,.478,t,8,stump);
+    }
+  }
+  for(let i=0;i<4;i++)foliage(m,at(.923+i*.021),w*.111,w*.118,t,9,at(.874));
+}
+
 function tieredTree(m, t, sp) {
   const { p, base, h, w, tr, rnd, bark } = t,
     root = [...p, base],
     top = radial(root, rnd() * TAU, tr * 0.75, h * 0.97);
   const mature = sp === "ginkgo" && tr >= .31;
-  m.part(PLANT_PART.trunk);
+  m.part(PLANT_PART.trunk,t.workshopTree==="s4av-ginkgo-11" ? 1 : 0);
   if (mature) {
     // Irregular flutes widen into exposed roots at pavement level. A continuous
     // ring gives the trunk a different outline as the walker goes around it.
@@ -257,14 +418,25 @@ function tieredTree(m, t, sp) {
     bark,
     mature ? 14 : 9,
   );
+  if (mature && t.lawnCrown) {
+    lawnGinkgo(m,t,root,top,{part:PLANT_PART,bough,foliage});
+    return;
+  }
+  if (mature && t.street) {
+    streetGinkgo(m,t,root,top);
+    if(t.southFiveTree)southFiveSpurs(m,t,root,top);
+    if(t.workshopTree)lowerGinkgo(m,t,root,top,bough,foliage,PLANT_PART.branch);
+    if(t.coopGinkgo)coopGinkgo(m,t,bough,foliage,PLANT_PART.branch);
+    return;
+  }
   const conifer = sp === "cedar",
     ginkgo = sp === "ginkgo",
     tiers = conifer ? 8 : ginkgo ? 7 : 6,
-    clear = conifer ? t.clear : ginkgo ? 0.22 : 0.3;
+    clear = conifer ? t.clear : t.verge ? .10 : ginkgo ? 0.22 : 0.3;
   for (let k = 0; k < tiers; k++) {
     const u = (k + 0.25) / tiers,
       z = clear + u * (0.95 - clear);
-    const width = conifer
+    const width = t.verge ? Math.pow(Math.sin(Math.PI*(.28+u*.7)),.58) : conifer
       ? 1 - 0.86 * u
       : (ginkgo ? Math.pow(1 - u, 0.65) : Math.sin(Math.PI * (0.17 + u * 0.76))) * (ginkgo ? 1 : 1.05);
     const count = conifer ? 6 : mature ? 5 : ginkgo ? 4 : 5,
@@ -273,7 +445,7 @@ function tieredTree(m, t, sp) {
       const a = phase + (i * TAU) / count + (rnd() - 0.5) * 0.5,
         start = mix(root, top, z);
       const r = w * 0.38 * width * (0.83 + 0.18 * rnd()),
-        rise = conifer ? 0.04 * h : (ginkgo ? 0.13 : 0.09) * h * (1 - 0.55 * u);
+        rise = t.verge ? h*(.064*u+.021) : conifer ? 0.04 * h : (ginkgo ? 0.13 : 0.09) * h * (1 - 0.55 * u);
       const end = radial(start, a, r, rise),
         mid = radial(start, a + 0.13, r * 0.52, rise + (conifer ? 0.025 * h : -0.05 * h));
       m.part(PLANT_PART.branch);
@@ -281,6 +453,11 @@ function tieredTree(m, t, sp) {
       const cr = Math.max(w * 0.045, w * (conifer ? 0.15 : ginkgo ? 0.14 : 0.2) * width);
       foliage(m, end, cr, conifer ? cr * 0.48 : cr * 1.05, t, conifer ? 10 : ginkgo ? 12 : 17, mid);
       foliage(m, mid, cr * 0.83, conifer ? cr * 0.45 : cr * 0.82, t, conifer ? 6 : 8, start);
+      if(t.verge) {
+        const side=radial(mid,a+(i%2?1:-1)*.94,.45*r,(rnd()-.42)*.056*h);
+        bough(m,[mid,side],[tr*.126,.028],bark,5);
+        foliage(m,side,cr*1.12,cr*1.17,t,10,mid);
+      }
       if (mature && k<5) {
         const fork=radial(mid,a+(i%2 ? .75 : -.75),r*.64,rise*.48);
         bough(m,[mid,fork],[tr*.14,.018],bark,5);
@@ -291,6 +468,49 @@ function tieredTree(m, t, sp) {
   foliage(m, mix(root, top, 0.93), w * 0.08, h * 0.08, t, 8);
 }
 
+// The four fan palms by I2. Their lower skirts are dry leaves hanging
+// below the green fans, not a second crown. Keep the existing instanced
+// fan LODs, seasonal wind and shadow data for every live leaf.
+function courtPalm(m,t,lean){
+  const {p,base,h,w,tr,rnd}=t;
+  const root=[...p,base],head=h-1.045;
+  const axis=z=>radial(root,3.02,lean*(1-(1-z/head)**3),z);
+  const hub=axis(head),wood=[.179,.139,.108,1],stem=[.301,.287,.199,1];
+  m.part(PLANT_PART.trunk);
+  bough(m,[-.14,.13,head*.28,head*.55,head*.79,head-.224,head].map(axis),
+    [1.063,1,.9,.94,1.18,1.33,1.182].map(k=>tr*k),wood,9);
+  m.part(PLANT_PART.branch);
+  for(let i=0;i<23;i++){
+    const z=.09+i*(head-.25)/23,irreg=.92+.13*rnd();
+    const r=tr*(z<head*.62?.935:1.23);
+    addLimb(m,axis(z),axis(z+.023+rnd()*.047),r*irreg,r*1.08,[.231,.195,.137,1],7);
+  }
+  const dry=[[.38,.314,.222,1],[.517,.44,.315,1],[.29,.229,.156,1],[.586,.521,.416,1]];
+  // Fold each old fan lengthwise, split at the tips, and vary the
+  // silhouette independently on the far side of each trunk.
+  for(let i=0;i<23;i++){
+    const a=i*2.4+rnd()*.212,r=(.078+.218*rnd())*w,start=radial(hub,a,tr*.56,-.067-rnd()*.285);
+    const rib=radial(start,a,r,-.143-rnd()*.206);
+    addLimb(m,start,rib,.019,.011,dry[i%4],4);
+    const reach=.473+rnd()*.363;
+    const fan=(j,t,y=0)=>radial(radial(rib,a,t*(.102+(j%2)*.093),-reach*t+y),
+      a+Math.PI/2,t*(j-5)*.061,0);
+    for(let j=0;j<10;j++){
+      const A=fan(j,.48),B=fan(j+1,.48),C=fan(j+.5,.966,.12*rnd());
+      const normal=unit(cross(A.map((v,k)=>v-rib[k]),B.map((v,k)=>v-rib[k])));
+      const col=dry[(i+2*j+Math.floor(2*rnd()))%4];
+      for(const q of [rib,A,B,A,C,B])m.vert(q,q[2],normal,col);
+    }
+  }
+  for(let i=0;i<33;i++){
+    const a=i*2.4+rnd()*.243,k=i%4,angle=[1.103,.524,.141,-.311][k]+rnd()*.278;
+    const reach=w*(.137+.086*rnd()),z=.137-.088*k;
+    const mid=radial(hub,a,Math.cos(angle)*reach,z+Math.sin(angle)*reach*.91);
+    addLimb(m,radial(hub,a,tr*.63,z-.122),mid,.021,.011,stem,4);
+    const size=w*(.327+.062*rnd());
+    m.shoot("palm",mid,a,angle-.091,rnd()*.746-.373,size,size*1.38,size,.711+rnd()*.243,rnd());
+  }
+}
 function palm(m, t) {
   const { p, base, h, w, tr, rnd, bark } = t,
     root = [...p, base],
@@ -322,6 +542,157 @@ function palm(m, t) {
   }
 }
 
+// 正門から採光部を望むケヤキ。09LD4656 で高さを区切ったときの
+// 樹冠の広がり（東から反時計回り、30度ごとの9割値、単位m）。
+// Keep the distinctive short southwest flank and overhanging northern arm.
+const zelkovaCrown=[
+  [4.67,5.20,4.64,12.99],[5.93,6.45,5.24,12.88],[5.70,6.45,6.60,12.92],
+  [7.38,6.34,5.98,12.94],[6.03,5.70,5.53,13.25],[5.34,6.00,4.33,13.42],
+  [3.80,4.49,4.10,13.60],[3.29,3.37,3.27,13.17],[3.55,4.82,2.63,12.75],
+  [5.34,4.83,4.02,12.91],[6.17,4.62,4.59,13.20],[5.92,5.85,3.78,12.99]
+];
+// IMG_0382 32.667 / 34.333 / 35.60 s. The single narrow band follows
+// the ridges of the actual fluted bole at about 1.4 m above the paving.
+function trunkBand(m,rings,z) {
+  const rail=rings[0].map((_,k)=>{
+    const i=rings.findIndex(r=>r[k].p[2]>=z);
+    if(i<1)return null;
+    const a=rings[i-1][k],b=rings[i][k];
+    const t=(z-a.p[2])/(b.p[2]-a.p[2]);
+    const p=mix(a.p,b.p,t),n=unit(mix(a.normal,b.normal,t));
+    return [[-.002,-.011],[.012,-.01],[.018,0],[.012,.011],[-.002,.012]].map(([r,h])=>[
+      [p[0]+r*n[0],p[1]+r*n[1],z+h],unit([n[0],n[1],h*108])
+    ]);
+  });
+  const enamel=[.111,.099,.098,1];
+  for(let i=0;i<rail.length;i++){
+    const a=rail[i],b=rail[(i+1)%rail.length];
+    if(!a||!b)continue;
+    for(let j=1;j<a.length;j++)for(const [p,n] of [a[j-1],b[j-1],a[j],a[j],b[j-1],b[j]])
+      m.vert(p,p[2],n,enamel);
+  }
+}
+
+function entranceZelkova(m,t) {
+  const {p,base,tr,rnd}=t;
+  const bark=t.bark=[.327,.304,.297,1];
+  const here=(x,y,z)=>[p[0]+x,p[1]+y,base+z];
+  const wood=(points,widths,sides=7)=>bough(m,points,widths,bark,sides);
+  const root=here(0,0,0), fork=here(-.05,.06,2.45);
+  m.part(PLANT_PART.trunk,1);
+  const trunk=wood([here(0,0,-.18),here(.01,0,.2),here(-.03,.03,.76),here(-.05,.03,1.74),fork,here(.02,.015,2.92)],
+    [1.58*tr,1.23*tr,tr,.94*tr,1.10*tr,.83*tr],20);
+  m.part(PLANT_PART.trunk);
+  trunkBand(m,trunk,base+1.4);
+  for(let i=0;i<9;i++){
+    const a=i*2.40+.08*rnd(), len=.82+.44*rnd();
+    wood([radial(root,a,.31,.74+.36*rnd()),radial(root,a,.52,.25),radial(root,a+.06,len*.71,.076),
+      radial(root,a+.17,len,-.022)],[.13,.154,.084,.012],7);
+  }
+  // Primary scaffolds spring in pairs from the first fork. Each forks
+  // again into three tiers. The photo shows open air under the lower twigs.
+  m.part(PLANT_PART.branch);
+  for(let i=0;i<6;i++) {
+    const az=(i+.21)*TAU/6, a=az-.09+rnd()*.18;
+    const start=radial(fork,a,.245,-.33+rnd()*.29);
+    const elbow=radial(root,a,.73+rnd()*.41,3.97+rnd()*.31);
+    const out=radial(root,az,1.62+.68*rnd(),5.54+.43*rnd());
+    const radius=i%2?.223:.253;
+    wood([start,radial(root,a,.472,2.92),elbow,out],[radius,.91*radius,.74*radius,.107],11);
+    // Lighter inner branches carry leaves above the dark fans of the trunk.
+    const inner=radial(root,az-.27,.71+1.33*rnd(),11.67+.41*rnd());
+    const mid=radial(root,az-.22,1.01+.52*rnd(),8.38);
+    wood([elbow,mix(elbow,mid,.46),mid,inner],[.124,.084,.069,.012]);
+    foliage(m,inner,1.52,1.30,t,21,mid);
+    // Side twigs break the silhouette below the main crown. Keep the
+    // central stem legible through the shallower eastern undergrowth.
+    for(let j=0;j<3;j++) {
+      const from=mix(elbow,out,.17+.38*j);
+      const turn=az+.015+(j-1)*.47, reach=zelkovaCrown[i*2][0];
+      const to=radial(root,turn,Math.min(reach*.67,2.99)+.41*rnd(),5.1+.86*j+.27*rnd());
+      twigFork(m,from,to,.044,turn,t);
+      foliage(m,to,.63+j*.16,.65+.14*j,t,7,from);
+    }
+    for(let j=0;j<2;j++) {
+      const k=i*2+j, [low,r,cap,high]=zelkovaCrown[k];
+      const angle=k*TAU/12+.04*(rnd()-.5), lead=radial(root,angle,.53*r,7.47+.43*rnd());
+      const reach=radial(root,angle,.79*r,10.01+.45*rnd());
+      wood([out,mix(out,lead,.55),lead,reach],[.094,.071,.052,.015]);
+      const lower=radial(root,angle-.048,low*.83,8.40+.38*rnd());
+      const top=radial(root,angle+.068,cap*.79,high-1.17);
+      twigFork(m,mix(out,lead,.55),lower,.052,angle,t);
+      twigFork(m,mix(lead,reach,.61),top,.049,angle,t);
+      foliage(m,lower,1.24,1.18,t,12,lead);
+      foliage(m,reach,1.44,1.6,t,15,lead);
+      foliage(m,top,1.44,1.21,t,13,reach);
+      for(let n=0;n<4;n++){
+        const from=mix(lead,reach,.16+.23*n);
+        const turn=(n%2?.22:-.21)+angle+(rnd()-.5)*.087;
+        const end=radial(root,turn,(n===0?low:r)*(.78+.14*rnd()),8.91+n*.92+.42*rnd());
+        const a0=radial(from,turn,.51,.63);
+        wood([from,a0,end],[.051,.038,.009],4);
+        foliage(m,end,1.07,1.06,t,10,a0);
+      }
+    }
+  }
+}
+
+// The two pruned street trees leaf out directly along the stem as
+// well as at the crown (IMG_0729 43.40–44.77).
+function gateSapling(m,t){
+  const {p,base,h,bark,rnd,tr}=t;
+  const root=[...p,base],joint=radial(root,1.51,.126,h*.553);
+  m.part(PLANT_PART.trunk);
+  bough(m,[[...p,base-.216],radial(root,.593,.071,h*.237),joint,radial(joint,2.83,.139,h*.231)],
+    [tr*1.294,tr,tr*.817,tr*.522],bark,10);
+  m.part(PLANT_PART.branch);
+  for(let i=0;i<7;i++){
+    const a=i*2.4+rnd()*.612;
+    const b=radial(joint,a,.329+.16*rnd(),h*(.103+.113*rnd()));
+    const end=radial(b,a+.59*rnd()-.295,.391*rnd(),.29*rnd()+.15);
+    bough(m,[joint,b,end],[tr*(.33+.15*rnd()),tr*.208,.007],bark,6);
+    foliage(m,end,.394,.459,t,11,b);
+    foliage(m,b,.298,.307,t,8,joint);
+  }
+  for(let i=0;i<13;i++){
+    const from=mix(root,joint,.115+.059*i);
+    if(i%4)shrubShoot(m,from,i*2.4,.55,.343,.367,.943,rnd);
+  }
+}
+
+// A planted margin on the high side of the retaining curb. A change
+// in direction near the middle follows the west rail. The precise
+// number of stems hidden in the thicket is not resolved in either film.
+function gateMargin(m,ring,rnd){
+  const points=[ring[0],ring[6],ring[5]];
+  for(let j=0;j<32;j++){
+    const north=j>17;
+    const v=north?(j-18+.55*rnd())/14:(j+.55*rnd())/18;
+    const p=mix(points[north?1:0],points[north?2:1],v);
+    const x=p[0]+.115+.63*rnd(),y=p[1]-.058-.18*rnd();
+    m.base=30.39-.0056*j;
+    const base=m.base-.174,h=2.612+2.417*rnd();
+    const root=[x,y,base],az=TAU*rnd(),tip=radial(root,az,.214+.574*rnd(),h);
+    const bend=radial(mix(root,tip,.54),az+1.57,.131,0);
+    const d=.021+.037*rnd();
+    const bark=rnd()<.38?[.317,.336,.183,1]:[.246,.213,.174,1];
+    m.part(PLANT_PART.branch);
+    bough(m,[root,bend,tip],[d,.917*d,.354*d],bark,5);
+    for(let i=0;i<6;i++){
+      const a=i*2.398+az;
+      const b=mix(root,tip,.26+.117*i);
+      const end=radial(b,a,.29+.496*rnd(),.348+.224*rnd());
+      addLimb(m,b,end,.013,.002,bark,4);
+      for(let k=0;k<6;k++){
+        const shoot=mix(b,end,.439+.112*k);
+        const w=.429+rnd()*.248;
+        shrubShoot(m,shoot,a+Math.cos(k*2.48),.58-.317*rnd(),w,.41+.181*rnd(),.684+i*.061,rnd);
+      }
+    }
+    for(let k=0;k<6;k++)shrubShoot(m,tip,az+1.046*k,.527,.493,.69,.812+.15*rnd(),rnd);
+  }
+}
+
 export function treeModel(m, f, p, g, sp, clear, tr, rnd) {
   const t = {
     p,
@@ -332,17 +703,57 @@ export function treeModel(m, f, p, g, sp, clear, tr, rnd) {
     clear,
     rnd,
     kind: sp,
+    street:sp==="ginkgo" && f.height>8 && /^(s4av-ginkgo|ave-|sg-tree|jm-tree|deck-ginkgo|ent-ginkgo)/.test(f.id||""),
     forkHeight: f.forkHeight,
+    verge: f.vergeCrown,
+    canopyApron:f.canopyApron,
+    coopGinkgo:f.coopGinkgo,
+    workshopTree:f.avenueGrate || f.oppositeGinkgo ? f.id : null,
+    avenuePit:f.avenuePit,
+    lawnCrown:f.lawnCrown,
+    southFiveTree:f.southFiveTree,
     bark: sp === "cherry" ? CHERRY_BARK : BARK,
   };
-  if (f.kind === "conifer") {
+  if(t.street)t.bark=t.coopGinkgo?[.337,.309,.286,1]:[.298,.268,.238,1];
+  if(t.workshopTree && !f.oppositeGinkgo){
+    t.bark=[.392,.336,.281,1];
+    t.leafShade=1.08;
+  }
+  if(f.gateTree) {
+    gateSapling(m,t);
+  } else if(f.laneTree) {
+    laneTree(m,t,f.laneTree,{bough,foliage,twigFork,part:PLANT_PART});
+  } else if(f.libraryCedar && sp==="cedar") {
+    libraryCedar(m,t,{bough,part:PLANT_PART});
+  } else if(f.vergeCrown && sp==="evergreen") {
+    noticeTree(m,t,{bough,foliage,part:PLANT_PART});
+  } else if(f.sapling && sp==="cherry") {
+    youngCherry(m,t,f,{bough,foliage,twigFork,part:PLANT_PART});
+  } else if(f.promenade && sp==="cherry") {
+    promenadeCherry(m,t,f.promenade,{bough,foliage,twigFork,herbBlade,part:PLANT_PART});
+  } else if((f.courtForm==="south" || f.courtForm==="ramp" || f.courtForm==="low") && (sp==="evergreen" || sp==="zelkova")) {
+    courtyardTree(m,t,f.courtForm,{bough,foliage,part:PLANT_PART});
+  } else if(f.courtCherry && sp==="cherry") {
+    courtCherry(m,t,f.courtCherry,{bough,foliage,twigFork,part:PLANT_PART});
+  } else if(f.approachBranch && sp==="cherry") {
+    approachCherry(m,t,f.approachBranch,{bough,foliage,twigFork,part:PLANT_PART});
+  } else if(f.plazaCrown && sp==="zelkova") {
+    entranceZelkova(m,t);
+  } else if (sp==="cedar" && f.skylineCedar) {
+    t.bark=[.235,.21,.189,1];
+    deodar(m,t,f.skylineCedar);
+  } else if (sp==="cedar" && f.id?.startsWith("hon-cedar-")) {
+    t.bark=[.224,.19,.158,1];
+    deodar(m,t);
+  } else if (f.kind === "conifer") {
     t.kind = "cedar";
     t.clear = 0.1;
     tieredTree(m, t, "cedar");
   } else if (sp === "cherry" || sp === "zelkova") branchingTree(m, t, sp === "cherry");
+  else if (sp === "palm" && f.courtLean) courtPalm(m,t,f.courtLean);
   else if (sp === "palm") palm(m, t);
   else tieredTree(m, t, sp);
-  if (f.staked) {
+  if (f.staked && !f.sapling) {
     const tan = [0.51, 0.39, 0.24, 1],
       hub = [p[0], p[1], g + Math.min(1.45, t.h * 0.35)];
     m.part(PLANT_PART.branch);
@@ -405,7 +816,7 @@ function shrub(m, p, z, r, h, rnd, groundSlope) {
 
 // Clipped beds form a continuous canopy on the library slope and on each planted Taki roof step.
 // Split the polygon's own triangles, so neither stairs nor the skylight can acquire leaves.
-function continuousCover(m, ring, heightAt, h) {
+function continuousCover(m, ring, heightAt, h, fill=.26, riseAt) {
   const step = Math.min(0.78, h * 1.18);
   const limit = step * step;
   const spacing = h * 2.65,
@@ -436,7 +847,10 @@ function continuousCover(m, ring, heightAt, h) {
         const profile = 1 - ((p[0] - x) * rx) ** 2 - ((p[1] - y) * ry) ** 2;
         if (profile > 0) top = Math.max(top, height * Math.sqrt(profile));
       }
-    return heightAt(p) + h * (0.26 + top * (0.32 + 0.48 * rounded));
+    // Clipped faces and narrow planters reach much nearer the crown
+    // height at the edge than separated shrubs in broad planting beds.
+    const rise=riseAt ? riseAt(p) : h;
+    return heightAt(p) + rise * (fill + (1-fill)/.74 * top * (.32 + .48 * rounded));
   };
   const cache = new Map();
   const sample = (p) => {
@@ -506,7 +920,7 @@ function continuousCover(m, ring, heightAt, h) {
   return topAt;
 }
 
-function bed(m, ring, heightAt, pitch, h, rnd, dense = false) {
+function bed(m, ring, heightAt, pitch, h, rnd, dense = false, fill) {
   // On the library curb the clipped face has short live tips all the way down.
   // Recess the woody core so those tips can sit outside it, within the planting boundary.
   const edgeDepth = 0.14;
@@ -521,7 +935,7 @@ function bed(m, ring, heightAt, pitch, h, rnd, dense = false) {
     inset.every(
       (p, i) => pointInRing(...p, ring) && Math.hypot(p[0] - ring[i][0], p[1] - ring[i][1]) < edgeDepth * 4,
     );
-  const topAt = continuousCover(m, hasMargin ? inset : ring, heightAt, h);
+  const topAt = continuousCover(m, hasMargin ? inset : ring, heightAt, h, fill);
   if (hasMargin) {
     const winding = Math.sign(ringArea(ring));
     for (let i = 0; i < ring.length; i++) {
@@ -598,6 +1012,7 @@ function bed(m, ring, heightAt, pitch, h, rnd, dense = false) {
   }
   // A narrow isolated green board can fall entirely between two rows.
   if (!planted) plantAt(ring.reduce((a, p) => [a[0] + p[0] / ring.length, a[1] + p[1] / ring.length], [0, 0]));
+  return topAt;
 }
 
 function hedge(m, f, groundAt, rnd) {
@@ -730,29 +1145,315 @@ function herbBlade(m, rim, top, underside, color) {
   }
 }
 
+// S__47071247–48. The low clumps on the roots reach a fraction of
+// the height of the bushes around the inclined plate. Leave soil exposed
+// on the turn towards the lightwell.
+function lowGarden(m,f,groundAt,rnd) {
+  const ring=f.coords.map(toXY),xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]);
+  const root=f.plazaGarden==="roots", strip=f.plazaGarden==="strip";
+  const verge=f.plazaGarden==="border";
+  const spacing=root?.109:verge?.23:strip?.29:.55;
+  const x1=Math.max(...xs),y1=Math.max(...ys);
+  for(let x=Math.min(...xs);x<x1;x+=spacing)for(let y=Math.min(...ys);y<y1;y+=spacing) {
+    const p=[x+spacing*rnd(),y+spacing*rnd()];
+    if(!pointInRing(...p,ring))continue;
+    const margin=distToRing(...p,ring);
+    if(margin<.079 || rnd()<(root?.021:.068))continue;
+    const z=groundAt(toLngLat(p));
+    if(!Number.isFinite(z))continue;
+    const d=Math.hypot(p[0]-124.52,p[1]-194.42);
+    let density=1;
+    if(root) {
+      // Bare soil along the cafe side, dense tufts around the trunk and
+      // at the sign. IMG_0382 32.67, 34.33, 35.60 s. S__47071247–48.
+      const west=Math.max(0,124.52-p[0]),south=Math.max(0,194.42-p[1]);
+      const cap=1.49+Math.min(1.54,.57*west)+.15*south+.131*Math.sin(6.3*x+1.3*y);
+      density=Math.max(0,Math.min(1,(cap+.28-d)*1.85));
+      if(d<.51 || rnd()>density*density*.92+.07*density+.006)continue;
+    }
+    const radius=Math.min(margin+.02,spacing*(.54+.49*rnd())*(root?1.55:1));
+    const h=root ? (.123+.16*rnd())*(.35+.65*density) :
+      strip?.163+.14*rnd():.107+.173*rnd();
+    m.base=z;
+    if(!root && !verge) {
+      shrub(m,p,z,radius,h,rnd,[0,0]);
+      continue;
+    }
+    m.part(PLANT_PART.shrub);
+    const angle=rnd()*TAU, foot=[...p,z+.018], shade=(verge?.82:.78)+.24*rnd();
+    // Bent blades radiate from a single tuft, independent of view.
+    for(let i=0;i<(verge?6:10);i++) {
+      const az=angle+2.4*i, spread=radius*(.73+.78*rnd()), peak=h*(.66+.43*rnd());
+      const mid=radial(foot,az,.49*spread,peak*.87);
+      const tip=radial(foot,az,spread,peak*((root?.56:.47)+.44*rnd()));
+      const left=radial(mid,az+Math.PI*.5,.014,.004);
+      const right=radial(mid,az-Math.PI*.5,.014,.004);
+      const n=unit([Math.cos(az)*.55,Math.sin(az)*.55,1]);
+      for(const a of [foot,right,left,left,right,tip]) {
+        const k=a===foot?.42:a===tip?1.24:.94;
+        m.vert(a,a[2],n,[Math.min(.999,shade*k),0,0,1]);
+      }
+    }
+    if(d<2.36)shrubShoot(m,radial(foot,angle,.027,h*.29),angle,.65,radius*.93,h,.92,rnd);
+  }
+}
+
+
+// Low, continuously clipped azaleas. The branches inside a trimmed
+// bed share a silhouette. More shoots face the pavement and turn up
+// over the shoulder so the edge stays irregular at walking height.
+function clippedBed(m,rnd,lo,hi,t0,t1,z,peak) {
+  m.base=z;
+  m.part(PLANT_PART.shrub);
+  const n=Math.ceil((hi-lo)*9.7),rows=[
+    [.054,0,-.83,.02],[.013,.42,-.96,.19],[.05,.731,-.79,.43],
+    [.18,.893,-.35,.74],[.37,.929,-.09,.96],[.66,.91,.163,.91],
+    [.875,.849,.55,.68],[.988,.628,.9,.38],[.988,.280,.98,.097],[.89,.016,.97,.12]
+  ];
+  const section=i=>{
+    const x=lo+i*(hi-lo)/n;
+    const taper=Math.min(1,Math.min(i,n-i)*.54+.25);
+    const h=peak(x)*(.914+.11*rnd())*(.61+.39*taper);
+    const v=.872+.122*rnd();
+    return rows.map(([q,f,ny,nz])=>{
+      const s=x+.066*(rnd()-.5);
+      const t=t0+(t1-t0)*(.5+(q-.5)*taper)+.049*(rnd()-.5);
+      const p=i1xy(s,t);
+      const normal=unit([.115*ny+.62*(rnd()-.5),.993*ny+.193*(rnd()-.5),nz+.274*(rnd()-.5)]);
+      const shade=Math.min(.998,v*(.35+.77*f)*(.72+.427*rnd()));
+      return [p,z+h*(f+.132*(rnd()-.5)),normal,[shade,0,0,1]];
+    });
+  };
+  let a=section(0);
+  for(let i=1;i<=n;i++){
+    const b=section(i);
+    for(let j=1;j<a.length;j++){
+      for(const p of [a[j-1],b[j-1],a[j],a[j],b[j-1],b[j]])m.vert(...p);
+      // Face both rails and road. The top surface has scattered fresh tips.
+      const count=j===1?0:j>5?2:1;
+      for(let k=0;k<count;k++){
+        const f=(rnd()+k)/count,v=rnd(),w=rnd();
+        const mixPoint=(A,B)=>mix([...A[0],A[1]],[...B[0],B[1]],f);
+        const q=mix(mixPoint(a[j],b[j]),mixPoint(a[j-1],b[j-1]),v);
+        const angle=j>5?1.426:j<4?-1.771:rnd()*TAU;
+        shrubShoot(m,q,angle+.963*(w-.5),j<3||j>7?.111+.423*rnd():.363+.996*rnd(),
+          .164+.079*rnd(),.154+.05*rnd(),.771+.623*rnd(),rnd);
+        // Coarse shoots thin out at close range. The small evergreen
+        // rosettes remain on the clipped top and the side facing the road.
+        if(j<3)continue;
+        const light=.68+.32*rnd()-(j>7?.15:0);
+        const bud=radial(q,angle,j>6?.041:.017,j<8?.032:.014);
+        m.part(PLANT_PART.leaf);
+        for(let l=0;l<5;l++){
+          const a=angle+l*2.39996, r=.026+.058*rnd();
+          const center=radial(bud,a,r*.54,.022*rnd());
+          const leaf=.011+.013*rnd(),Y=.73+.366*rnd();
+          const A=radial(center,a+1.571,leaf,-.003),B=radial(center,a-1.571,leaf,.001);
+          const tip=radial(bud,a,r,.008+.046*rnd());
+          const normal=unit([.59*Math.cos(a),.59*Math.sin(a),.24+.649*rnd()]);
+          for(const v of [bud,A,B,A,tip,B]){
+            const k=(v===tip?1.33:v===bud?.461:v===B?.841:1)*light;
+            m.vert(v,v[2],normal,[.373*k*Y,.527*k,.211*k,1]);
+          }
+        }
+        m.part(PLANT_PART.shrub);
+      }
+    }
+    if(i===1||i===n){
+      const cap=i===1?a:b;
+      for(let j=1;j<cap.length-1;j++)for(const p of [cap[0],cap[j],cap[j+1]])m.vert(...p);
+    }
+    a=b;
+  }
+}
+
+// Crown heights sampled along the narrow bed north of the switchback,
+// 09LD4676. Individual stems and small changes in height are estimates.
+function switchbackShrubs(m,rnd){
+  const levels=[.62,.74,.689,.856,.876,.757,.696,.652,.589,.514,.508];
+  clippedBed(m,rnd,14.664,25.09,26.309,26.833,30.003,s=>{
+    const k=Math.max(0,Math.min(levels.length-1.0001,s-14.72));
+    const j=Math.floor(k);
+    return levels[j]+(levels[j+1]-levels[j])*(k-j);
+  });
+}
+
+// Round, separate shrubs at the west entrance to the South 4 pilotis.
+// The survey bounds contain the crowns, not a flat clipped hedge.
+function courtShrubs(m, f, groundAt, rnd) {
+  if(f.id==="s4-court-entry")courtShoots(m,groundAt,seeded(418),{unit,cross,bough,part:PLANT_PART});
+  const ring=f.coords.map(toXY);
+  const xs=ring.map(p=>p[0]),ys=ring.map(p=>p[1]);
+  const left=Math.min(...xs),right=Math.max(...xs);
+  const low=Math.min(...ys),high=Math.max(...ys);
+  const step=Math.min(.916,.506+.27*f.height);
+  for(let i=0,x=left+.246;x<right;i++,x+=step){
+    for(let y=low+.24+.269*(i%2);y<high;y+=step*.827){
+      const p=[x+.14*(rnd()-.5),y+.14*(rnd()-.5)];
+      if(!pointInRing(...p,ring))continue;
+      const d=distToRing(...p,ring);
+      if(d<.102)continue;
+      const z=groundAt(toLngLat(p));
+      if(!Number.isFinite(z))continue;
+      const radius=Math.min(.168+d,step*(.629+.33*rnd()));
+      const h=f.height*(.78+.386*rnd())*(.686+.32*Math.min(1,d/.41));
+      shrub(m,p,z+.03,radius,h,rnd,[0,0]);
+    }
+  }
+}
+
+// Shoots of the shrubs on the precast planting shelves. In the lower
+// view at 181.933 s some stems reach below the lip of their own pocket.
+// Start at the soil and carry the stem over the edge before dropping.
+function shelfShoots(m,f,groundAt,rnd) {
+  const [a,b,c]=f.coords.map(toXY);
+  const g=groundAt(f.groundRef)+(f.base||0),size=f.cribCanopy;
+  if(!Number.isFinite(g))return;
+  const x=(a[0]+c[0])*.5,y=(a[1]+c[1])*.5;
+  const az=Math.atan2(b[1]-a[1],b[0]-a[0])+Math.PI*.5;
+  const ux=Math.cos(az),uy=Math.sin(az);
+  const pt=(d,s,z)=>[x+d*ux+s*uy,y+d*uy-s*ux,g+z];
+  const color=[.273,.248,.145,1];
+  m.base=g;
+  m.part(PLANT_PART.branch);
+  const n=3+Math.floor(size*3);
+  for(let j=0;j<n;j++){
+    const side=rnd()-.5,reach=size*(.245+.25*rnd());
+    const root=pt(-.019,.17*side,.03);
+    const hip=pt(.192,side*reach,.072+.104*rnd());
+    const tip=pt(.183+reach*.63,side*reach*2.33,j%3?.177+.248*rnd():-.417*size);
+    bough(m,[root,hip,tip],[.013,.007,.003],color,4);
+    for(let k=0;k<6;k++){
+      const q=mix(hip,tip,(k+.44)/6);
+      const w=(.184+.19*rnd())*(.48+.47*size);
+      shrubShoot(m,q,az+side*1.42+(k%2?1:-1)*(.19+.94*rnd()),
+        j%3?.53*rnd():-.34,w,w*.84,.63+.454*rnd(),rnd);
+    }
+  }
+}
+
 export function plantingModel(m, f, groundAt, wallAt) {
   const rnd = seeded(hashStr(f.id));
+  if(f.cafeGarden)return cafeBorder(m,f.coords.map(toXY),p=>wallAt(toLngLat(p)),rnd,
+    {bed,shoot:shrubShoot,shrub:PLANT_PART.shrub});
+  if(f.cribCanopy)return shelfShoots(m,f,groundAt,rnd);
+  if (f.courtShrubs) return courtShrubs(m,f,groundAt,rnd);
+  if(f.plazaGarden)return lowGarden(m,f,groundAt,rnd);
+  if(f.i1RaisedBed)return clippedBed(m,rnd,46.073,49.781,23.2,24.05,31.56,
+    s=>.289+.044*Math.sin(s*4.62));
   if (f.plant === "goldenrod") return goldenrod(m, f, groundAt, rnd);
-  if (f.type === "wall") return hedge(m, f, wallAt, rnd);
+  if (f.type === "wall") {
+    if(f.laneBed==="stair")return;
+    if(f.laneBed==="edge"){
+      // Open crowns between the posts. Near the stair coping these
+      // are separate low plants, not a rectangular continuous hedge.
+      const line=f.coords.map(toXY);
+      for(let j=1;j<line.length;j++){
+        const a=line[j-1],b=line[j],l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        const count=Math.max(1,Math.ceil(l/.213));
+        if(l<.01)continue;
+        for(let k=0;k<count;k++){
+          const t=(k+.21+.56*rnd())/count,off=.24*(rnd()-.5);
+          const p=mix(a,b,t);
+          p[0]+=off*(b[1]-a[1])/l;
+          p[1]-=off*(b[0]-a[0])/l;
+          const g=wallAt(toLngLat(p));
+          if(!Number.isFinite(g))continue;
+          const size=f.height*(.65+.57*rnd());
+          shrub(m,p,g,.176+.152*rnd(),size,rnd,[0,0]);
+          if(k%2===1)shrub(m,mix(a,b,t-.052),g,.198,size*.77,rnd,[0,0]);
+        }
+      }
+      return;
+    }
+    if(f.laneBed==="bank"){
+      const [a,b]=f.coords.map(toXY),l=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for(let i=0;i<48;i++){
+        const s=(i+.14+.69*rnd())/48;
+        const p=mix(a,b,s), offset=rnd()*.206-.104;
+        p[0]-=offset*(b[1]-a[1])/l;
+        p[1]+=offset*(b[0]-a[0])/l;
+        const g=wallAt(toLngLat(p));
+        if(!Number.isFinite(g))continue;
+        const size=(s<.07||s>.82?.53:1)*(.72+.45*rnd());
+        shrub(m,p,g,.43*size,.73*size,rnd,[0,0]);
+        if(i%2===1)shrub(m,mix(a,b,s-.011),g,.337*size,.46*size,rnd,[0,0]);
+      }
+      return;
+    }
+    if (f.id==="gate-sign-shrub" && f.height===.658) {
+      const [a,b]=f.coords.map(toXY), dir=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      for(let i=0;i<13;i++){
+        const mid=mix(a,b,(i+.1)/12),width=.14+.08*rnd();
+        const p=radial([...mid,0],dir+Math.PI*.5,(i%2?-.29:.24)+rnd()*.12,0).slice(0,2);
+        const g=wallAt(toLngLat(p));
+        if(!Number.isFinite(g))continue;
+        m.base=g;
+        const tall=i%2?.27+.11*rnd():.49+.23*rnd();
+        shrub(m,p,g,width,tall*.65,rnd,[0,0]);
+        m.part(PLANT_PART.branch);
+        for(let j=0;j<4;j++){
+          const angle=1.57*j+rnd();
+          const lower=[...p,g+.026],high=radial(lower,angle,.124+.083*rnd(),tall*(.73+.27*rnd()));
+          addLimb(m,lower,high,.012,.003,BARK,4);
+          for(let k=0;k<4;k++)shrubShoot(m,mix(lower,high,.41+.19*k),angle+k*2.39,.66,width,.163,.96,rnd);
+        }
+      }
+      return;
+    }
+    if (f.id==="ent-hedge1" || f.id==="lw-north-plant" || f.id==="gate-sign-shrub") {
+      // The planting by the entrance and lightwell is a row of low,
+      // rounded masses. Round off both ends within the surveyed strip.
+      const line=f.coords.map(toXY), a=line[0], b=line.at(-1);
+      const arg=Math.atan2(b[1]-a[1],b[0]-a[0]), r=f.thickness*.5;
+      const ring=[];
+      for(const [p,sign] of [[a,1],[b,-1]]) for(let j=0;j<=6;j++){
+        const t=arg+Math.PI*(.5+j/6);
+        ring.push([p[0]+sign*r*(Math.cos(arg)+Math.cos(t)),p[1]+sign*r*(Math.sin(arg)+Math.sin(t))]);
+      }
+      return bed(m,ring,p=>wallAt(toLngLat(p)),.79,Math.min(f.height,.745),rnd,true);
+    }
+    return hedge(m, f, wallAt, rnd);
+  }
   if (f.type === "surface") {
+    if(northBed(f))return switchbackShrubs(m,rnd);
+    if(f.id==="s5-drive-rim-hedge"||f.id==="s5-island-young"){
+      const kit={shrub,shoot:shrubShoot,limb:addLimb,part:PLANT_PART,bark:BARK};
+      if(f.id==="s5-island-young")return islandSaplings(m,rnd,kit);
+      return wallPlanting(m,f,rnd,kit);
+    }
+    if(f.id==="s5-island-shrubs")return bed(m,f.coords.map(toXY),()=>31.518,.39,.917,rnd,true);
+    if(f.id==="s5-west-bed")return bed(m,f.coords.map(toXY),()=>31.228,.497,.83,rnd,true);
+    if(f.id?.startsWith("elsi-gate-shrub-")){
+      const ring=f.coords.map(toXY);
+      if(f.id.endsWith("-bridge"))return bed(m,ring,()=>30.46,.417,f.height,rnd,true);
+      if(f.id.endsWith("-fence")){
+        gateMargin(m,ring,rnd);
+        return bed(m,ring,p=>wallAt(toLngLat(p)),.53,f.height,rnd,true);
+      }
+      return bed(m,ring,p=>wallAt(toLngLat(p)),.412,f.height,rnd,true);
+    }
     const height = f.height ?? .84;
     return bed(m, f.coords.map(toXY), p => groundAt(toLngLat(p)), height < .4 ? .57 : 1.13, height, rnd, m.libraryBed);
   }
-  const boards = roofBoards(f).list.filter((b) => b.kind === "green");
+  const panels=roofBoards(f);
+  const boards = panels.list.filter((b) => b.kind === "green");
   const mean = f.coords.reduce((a, p) => [a[0] + p[0] / f.coords.length, a[1] + p[1] / f.coords.length], [0, 0]);
   const g = groundAt(f.groundRef || mean);
   if (!Number.isFinite(g)) return;
   const ceiling = f.detailShell ? roofCeiling(f, groundAt) : null;
-  for (const b of boards)
-    bed(
-      m,
-      b.ring,
-      (p) => {
-        const top = g + b.zAt(p);
-        return ceiling && ceiling.at(p) > top + 0.02 ? NaN : top;
-      },
-      0.74,
-      0.5,
+  const meadow=f.id==="bmvj4e1wfjq0s" && f.boardStyle==="openFrame";
+  const tall=meadow && f.detailShell ? seeded(hashStr(f.id+"/terrace-perennials")) : null;
+  for (const b of boards) {
+    const heightAt=p=>{
+      const top=g+b.zAt(p);
+      return ceiling && ceiling.at(p)>top+.02 ? NaN : top;
+    };
+    if(meadow && roofMeadow(m,b,panels,heightAt,rnd,{cover:continuousCover,shoot:shrubShoot,part:PLANT_PART,distToRing,tall}))continue;
+    bed(m,b.ring,heightAt,
+      f.boardStyle==="openFrame" ? .602 : .74,
+      f.boardStyle==="openFrame" ? .438+.067*rnd() : .5,
       rnd,
     );
+  }
 }

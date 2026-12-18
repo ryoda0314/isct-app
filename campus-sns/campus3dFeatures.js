@@ -201,9 +201,52 @@
 // 地面は「元の地面 → 平地 → 坂道・階段」の順に重ねて作る（坂道・階段の高さは平地を入れたあとの地面から）
 // DOM も MapLibre も使わない（3D表示・エディタ・テストから共通で使う）
 import earcut from "earcut";
+import { openNorthPortal } from "./campus3dPortal.js";
+import { ishikawadaiLounge } from "./campus3dIshikawadaiEight.js";
+import { mainGate } from "./campus3dGatePlan.js";
+import { promenadePlan } from "./campus3dPromenadePlan.js";
+import { avenueLanding, southWalk } from "./campus3dSouthWalk.js";
+import { plazaFloorPlan } from "./campus3dTakiPlan.js";
+import { foyerPlan, honkanPortal, landingSection } from "./campus3dHonkanFoyerPlan.js";
+import { carriagePorch } from "./campus3dHonkanPorchPlan.js";
+import { auditoriumFloor, lobbyPlan } from "./campus3dAuditoriumPlan.js";
+import { honkanClassPlan } from "./campus3dHonkanClassPlan.js";
+import { galleryPlan } from "./campus3dHonkanCorridors.js";
+import { matchWellWindows } from "./campus3dHonkanLowerWings.js";
+import { diningLoggia } from "./campus3dHonkanLoggia.js";
+import { lowerHallPlan } from "./campus3dHonkanBasement.js";
+import { courtPlan } from "./campus3dHonkanCourt.js";
+import { readingPlan, libraryStreetPlan } from "./campus3dLibraryPlan.js";
+import { ridgePlan } from "./campus3dRidgePlan.js";
+import { diningShell, tsubamePlan } from "./campus3dTsubamePlan.js";
+import { supperSurvey } from "./campus3dTsubameTables.js";
+import { diningDeck } from "./campus3dTsubameDeck.js";
+import { circleWest } from "./campus3dCircle2West.js";
+import { westCourts } from "./campus3dWestCourts.js";
+import { forecourtPlan } from "./campus3dTsubameForecourt.js";
+import { gardenLevel } from "./campus3dLibraryHillPlan.js";
+import { libraryApproach } from "./campus3dLibraryApproach.js";
+import { plazaShell, plazaRecess } from "./campus3dTakiLayout.js";
+import { wellExterior, wellSiteIds, layWellFill, wellStairRecess } from "./campus3dTakiWellPlan.js";
+import { southLabPlanting } from "./campus3dSouthLab.js";
+import { stationLobby } from "./campus3dTicketHall.js";
+import { mountTrackName, platformPlan, stationDisplays } from "./campus3dPlatform.js";
+import { stationTerraces, aboveStationCut, overStationTracks } from "./campus3dStationVolume.js";
 import { STREET_SHOPS } from "./campus3dStreetCatalog.js";
 import { avenueFixtures } from "./campus3dAvenueFixtures.js";
-import { CAMPUS_CENTER } from "./hooks/useLocationSharing.js";
+import { toXY, toLngLat } from "./campusCoordinates.js";
+import { i1Approach, i1Forecourt } from "./campus3dIshikawadaiPlan.js";
+import { internationalDrive, serviceRoad } from "./campus3dEntrancePlan.js";
+import { residenceSite } from "./campus3dIshikawadaiResidenceSite.js";
+import { pairCourtEntrances } from "./campus3dIshikawadaiCourtPlan.js";
+import { fiveApproach } from "./campus3dIshikawadaiFivePlan.js";
+import { eightApproach } from "./campus3dIshikawadaiEightPlan.js";
+import { threeApproach } from "./campus3dIshikawadaiThreePlan.js";
+import { lectureApproach } from "./campus3dSouthLecturePlan.js";
+import { southFivePlan } from "./campus3dSouthFivePlan.js";
+import { sevenApproach } from "./campus3dIshikawadaiSevenPlan.js";
+import { southStore } from "./campus3dSouthStorePlan.js";
+export { toXY, toLngLat, lngOfX, latOfY } from "./campusCoordinates.js";
 import { tsubameMenuLayout } from "./campus3dTsubameMenu.js";
 import { SHOP_PRINTS, SHOP_STOCK } from "./campus3dShop.js";
 import { MARKET_STYLES } from "./campus3dMarket.js";
@@ -333,7 +376,7 @@ export const FLOOR_STAIR_KINDS = ["wood", "white", "stone", "escalator", "oak", 
 export const FLOOR_RAIL_KINDS = ["mesh", "rail", "glass", "expanded"];
 export const TYPE_LABEL = { terrace: "平地", slope: "坂道", stairs: "階段", wall: "壁", bridge: "橋", passage: "通り抜け", building: "建物", road: "道路", surface: "路面", marking: "白線", crosswalk: "横断歩道", tree: "木", signal: "信号機", sign: "看板", floor: "階（建物の中）", track: "線路（駅の中）" };
 // 路面と白線の種類（色・幅は campus3dPaint.js）
-export const SURFACE_KIND_KEYS = ["road", "darkAsphalt", "walk", "plaza", "tile", "deck", "red", "green", "zebra", "gravel", "stones", "brick", "darkbrick", "redbrick", "wood", "lawn", "slab", "soil", "blue", "shrubs", "turf"];
+export const SURFACE_KIND_KEYS = ["road", "darkAsphalt", "walk", "plaza", "tile", "deck", "red", "green", "zebra", "gravel", "stones", "brick", "darkbrick", "redbrick", "wood", "lawn", "slab", "soil", "blue", "shrubs", "turf", "grove", "yard", "court", "courtApron", "pond"];
 export const MARKING_KIND_KEYS = ["solid", "dashed", "stop", "yellow", "wide", "tactile", "tactileWarning", "groove", "arrow", "orange", "thin", "text"];
 // 壁の種類（なしは壁）：生け垣・縦の格子の柵・ガードパイプ
 export const WALL_KIND_KEYS = ["hedge", "fence", "rail", "glass", "slant", "xbrace", "bench", "chain", "mesh", "bollards"];
@@ -393,21 +436,14 @@ export const DEFAULTS = {
 };
 // bronze：青さびのブロンズの銘板（浮き出た暗い字と縁。東工大時代の正門の「東京工業大學」。2026-11-16）
 export const SIGN_STYLES = ["steel", "white", "notice", "dark", "red", "cream", "green", "seven", "sevenstand", "hazard", "bronze"];
-export const SIGN_PRINT_IMAGES = {
-  libraryGuide: "/map-3d/library-guide.webp",
-  tsubameNotice: "/map-3d/tsubame-notice.jpg",
-  takiCafeLunch: "/map-3d/taki-cafe-lunch.webp",
-  takiCafeDrinks: "/map-3d/taki-cafe-drinks.webp",
-};
+// 立体地図で文字・図形・階平面から描く案内板。以前の保存データの名前は変えない。
+export const SIGN_PRINTS = new Set(["libraryGuide","tsubameNotice","takiCafeLunch","takiCafeDrinks"]);
 export const SURFACE_PRINT_IMAGES = {
-  ...SIGN_PRINT_IMAGES,
   ivoryStackTile: "/map-3d/w9-ivory-tile.webp",
   sandStackTile: "/map-3d/w9-sand-tile.webp",
   slottedSoffit: "/map-3d/w9-slotted-soffit.webp",
   sevenShop: "/map-3d/seven-shop.webp",
   ochreBrick: "/map-3d/seven-brick.webp",
-  takiRoofDeck: "/map-3d/taki-roof-deck.webp",
-  takiConcrete: "/map-3d/taki-lobby-concrete.webp",
 };
 // 看板の絵（icons の種類。campus3dSignText の SVG の形）：man 男・woman 女・wheel 車いす・baby おむつ替え・ostomy オストメイト・esc エスカレーター・
 // lift エレベーター・exit 非常口の人・arrow 矢印（右向き。rotate は種類の名前 arrowL / arrowU / arrowD / arrowUL / arrowDL / arrowUR / arrowDR）・
@@ -423,14 +459,7 @@ export const RANGE = {
 };
 const clampTo = (v, [lo, hi], dflt) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : dflt);
 
-// ── 平面の座標（キャンパスの中心からの東・北 m）──
 const DEG = Math.PI / 180;
-const LNG0 = CAMPUS_CENTER.lng;
-const LAT0 = CAMPUS_CENTER.lat;
-const KX = 111320 * Math.cos(LAT0 * DEG);
-const KY = 110950;
-export const toXY = ([lng, lat]) => [(lng - LNG0) * KX, (lat - LAT0) * KY];
-export const toLngLat = ([x, y]) => [LNG0 + x / KX, LAT0 + y / KY];
 
 // ── データの読み込み・書き出し ──
 const round7 = (v) => Math.round(v * 1e7) / 1e7;
@@ -621,7 +650,7 @@ export function normalizeFeature(f) {
     if (f.back === true) out.back = true;
     if (hx(f.face)) out.face = hx(f.face);
     if (!f.wrap && MARKET_ART.has(f.relief ?? f.print)) out.relief = f.relief ?? f.print;
-    if (!f.wrap && (Object.hasOwn(SIGN_PRINT_IMAGES, f.print) || Object.hasOwn(SHOP_PRINTS, f.print) || tsubameMenuLayout(f.print))) out.print = f.print;
+    if (!f.wrap && (SIGN_PRINTS.has(f.print) || Object.hasOwn(SHOP_PRINTS, f.print) || tsubameMenuLayout(f.print))) out.print = f.print;
     const wrap = numOr(f.wrap, [0.1, 3], 0);
     if (wrap) out.wrap = wrap;
     // 発車標（2026-11-12）：dep＝[[番線, x, y, 幅]]：その番線の次の 2 本（種別・行き先・時刻）を、時刻表（public/map-3d/departures.json）から
@@ -1037,6 +1066,11 @@ export function normalizeFeature(f) {
       if (f.sections === true && coords.length >= 4 && coords.length % 2 === 0) out.sections = true;
       // この面が地盤そのものの実測値なら、外周から指定幅 (m) で周囲の地面へ戻す。
       if (Number.isFinite(f.groundBlend) && f.groundBlend >= 0) out.groundBlend = round2(Math.min(12, f.groundBlend));
+      // A bare-earth survey shapes the terrain beneath the existing road paint.
+      if (out.groundBlend != null && f.terrainOnly === true) out.terrainOnly = true;
+      // An excavation limits the top of a bank. Never fill in a lower
+      // pedestrian passage just because a rail bed crosses above it.
+      if (out.terrainOnly && f.cutOnly === true) out.cutOnly = true;
       if (f.riserFinish === "castConcrete") out.riserFinish = f.riserFinish;
       if (out.paving && out.pavingBearing == null) out.pavingBearing = 90;
     }
@@ -1414,12 +1448,14 @@ function normalizeFloor(f, out, d) {
     if (hx(it.color2)) o.color2 = hx(it.color2);
     if (FLOOR_ITEM_STYLES[o.kind]?.includes(it.style)) o.style = it.style;
     if (o.kind === "tvm" && Number.isInteger(it.machineNo) && it.machineNo >= 1 && it.machineNo <= 99) o.machineNo = it.machineNo;
-    if (o.kind === "poster" && (Object.hasOwn(SIGN_PRINT_IMAGES, it.print) || Object.hasOwn(SHOP_PRINTS, it.print))) o.print = it.print;
+    if (o.kind === "poster" && (SIGN_PRINTS.has(it.print) || Object.hasOwn(SHOP_PRINTS, it.print))) o.print = it.print;
     if ((o.kind === "poster" || o.kind === "mat") && MARKET_ART.has(it.relief ?? it.print)) o.relief = it.relief ?? it.print;
     if (o.kind === "market") {
       o.style ??= "gondola";
       const assortment = MARKET_STYLES[o.style];
       if (assortment.length) o.stock = assortment.includes(it.stock) ? it.stock : assortment[0];
+      if (o.style === "gondola" && assortment.includes(it.stock2)) o.stock2 = it.stock2;
+      if (o.style === "gondola" && it.endShelves === false) o.endShelves = false;
       if ((o.style === "selfCheckout" || o.style === "payment") && Number.isInteger(it.n)) o.n = Math.max(1, Math.min(99, it.n));
     }
     if (SHOP_STOCK[o.kind]?.includes(it.stock)) o.stock = it.stock;
@@ -1575,6 +1611,36 @@ function normalizeFloor(f, out, d) {
 // 階が中にある建物の id（host と hosts）
 export const floorHosts = (f) => (f.hosts?.length ? [f.host, ...f.hosts] : [f.host]);
 export function detailView(features, { detail = false, level = "all" } = {}) {
+  features=lobbyPlan(features,toXY,toLngLat,foldedScreenBays);
+  features=honkanPortal(features,toXY,toLngLat);
+  features=carriagePorch(features,toXY,toLngLat);
+  features=openNorthPortal(features,toXY,toLngLat);
+  features=diningLoggia(features,toXY,toLngLat);
+  features=lowerHallPlan(features,toXY,toLngLat);
+  features=courtPlan(features,toXY,toLngLat);
+  features=southLabPlanting(features,toXY,toLngLat);
+  features=stationTerraces(features,toXY,toLngLat);
+  features=libraryApproach(libraryStreetPlan(features));
+  features=ridgePlan(features);
+  // Walking also streams the interior in the default campus view.
+  // Its envelope, signs and deck must follow the same survey as 2F.
+  features=diningDeck(features);
+  features=forecourtPlan(features,preparePaving);
+  features=westCourts(circleWest(features));
+  features=mainGate(features,toXY,toLngLat);
+  features=promenadePlan(features);
+  features=southWalk(features);
+  features=i1Forecourt(features.map(i1Approach));
+  features=serviceRoad(features);
+  features=internationalDrive(features);
+  features=residenceSite(features);
+  features=pairCourtEntrances(features);
+  features=threeApproach(features);
+  features=fiveApproach(features);
+  features=eightApproach(features);
+  features=sevenApproach(features);
+  features=southFivePlan(lectureApproach(features));
+  features=avenueLanding(southStore(features));
   const floors = features.filter((f) => f.type === "floor" && f.host);
   if (!floors.length) return features;
   const hosts = new Set(floors.flatMap(floorHosts));
@@ -1584,14 +1650,36 @@ export function detailView(features, { detail = false, level = "all" } = {}) {
   const hides = new Set(floors.flatMap((f) => f.hides || []));
   const all = !detail || level === "all";
   const cutHides = all ? null : new Set(floors.flatMap((f) => f.cutHides || []));
+  const stationCut=!all && hosts.has("stn-under") && features.some(f=>f.stationBase);
+  const overTracks=stationCut ? overStationTracks(features,level,toXY,pointInRing) : null;
+  const trackBed=floors.find(f=>f.id==="stnb1-bed");
   const out = [];
   for (const f of features) {
+    if(stationCut && (aboveStationCut(f,level) || overTracks?.(f)))continue;
+    if(wellSiteIds.has(f.id) && floorIds.has("taki-int-b2")){
+      out.push(wellExterior(f));
+      continue;
+    }
+    if(f.id==="lw-b1-recess" && floorIds.has("taki-int-b1")){
+      out.push(plazaRecess(f));
+      continue;
+    }
     if (f.type === "floor") {
       // hostRef：建物（屋根の下の天井の高さ。campus3dMesh.js）
       // noLid：地下の階を見るときは、地面の高さの床（lids）を描かない（上から地下の階が見えるように）
       // hostRefs：hosts もあるとき、全部の建物（点の上の屋根の高さは、その点を含む建物から。campus3dMesh.js）
       if (f.host && (all || f.order <= level)) {
-        const o = { ...f, cut: !all && f.order === level, noLid: !all && level < 0, hostRef: hostById.get(f.host) || null };
+        let floor=plazaFloorPlan(platformPlan(stationLobby(f,toXY,toLngLat),toXY,toLngLat,features));
+        // One plan for streaming, collisions, seat picks and cutaways.
+        if (f.id.startsWith("lib-int-")) floor=readingPlan(floor);
+        if (f.id==="w5-2f-floor") floor=tsubamePlan(floor);
+        if (f.id==="hon-int-1f" || f.id==="hon-int-2f" || f.id==="hon-int-3f" || f.id==="hon-int-b1") floor=landingSection(floor,toXY,toLngLat);
+        if (f.id==="hon-int-1f" || f.id==="hon-int-1f-ent") floor=foyerPlan(floor,toXY,toLngLat);
+        if (/^hon-int-[123]f$/.test(f.id) || floor.lowerHall) floor=galleryPlan(floor,toXY,toLngLat);
+        if (f.id==="hon-int-b1" || f.id==="hon-lect-int") floor=honkanClassPlan(floor,toXY,toLngLat);
+        if (f.id==="k70-int-hall" || f.id==="k70-int-hall-rear") floor=auditoriumFloor(floor,toXY,toLngLat);
+        if(f.id==="i8-int-1f-e")floor=ishikawadaiLounge(floor,toXY,toLngLat);
+        const o = { ...floor, cut: !all && f.order === level, noLid: !all && level < 0, hostRef: hostById.get(f.host) || null };
         if (all && o.hostRef?.windows?.some(w => w.frame === "silverSash")) o.hostSashes = true;
         if (f.hosts?.length) o.hostRefs = floorHosts(f).map((id) => hostById.get(id)).filter(Boolean);
         out.push(o);
@@ -1600,9 +1688,24 @@ export function detailView(features, { detail = false, level = "all" } = {}) {
     }
     if (detail && hides.has(f.id)) continue;
     if (cutHides?.has(f.id)) continue;
+    if ((f.circleSteel || f.sevenSteel || f.labSteel || f.oneSteel) && !all) {
+      if(level>=0)out.push({...f,steelCut:level});
+      continue;
+    }
+    if(trackBed && f.type==="sign" && f.id.startsWith("stnb1-name-")){
+      out.push(mountTrackName(f,trackBed,toXY,toLngLat));
+      continue;
+    }
+    if(f.type==="sign" && f.led && f.dep){
+      const displays=stationDisplays(f,signFrame(f),toLngLat);
+      if(displays){
+        out.push(...displays);
+        continue;
+      }
+    }
     if (f.type === "building" && hosts.has(f.id)) {
       if (all) {
-        const shell = { ...f, detailShell: true };
+        const shell = { ...(f.id==="bmvj4e1wfjq0s"?plazaShell(f):f.id==="w5-2f"?diningShell(f):f), detailShell: true };
         // 階の開き戸が動く開口は、外殻の固定ガラスと中桟を重ねない。
         if (f.windows?.some(hasFloorLeaf)) {
           shell.windows = f.windows.map(w => hasFloorLeaf(w) ? { ...w, kind: "opening" } : w);
@@ -1613,14 +1716,43 @@ export function detailView(features, { detail = false, level = "all" } = {}) {
     }
     out.push(f);
   }
+  if(all && floorIds.has("hon-int-b1"))matchWellWindows(out,toXY,toLngLat);
   // digMode "cut" の地下の階（大岡山駅の地下ホーム：広場・道路の下）は、詳細モードで地下の階を切り取って見るときだけ掘る（ふだんは
   // 地面をそのまま＝道路・横断歩道の塗りを守る。歩いて見るときは CampusMap3D がカメラを地面の下へ入れる）。digs（エスカレーターの口・
   // 改札の中の床の下など）はいつも掘る。帯（band: false）は描かない：ふちの壁は階の壁で作る
+  if(floorIds.has("taki-int-b2")){
+    layWellFill(out);
+    // The exterior curtain used to extend nine metres down behind the
+    // separately framed B2 court. Clip only that part of the host, and
+    // only if its replacement actually made it into the displayed floor.
+    if(all && out.some(f=>f.dryGarden)){
+      const t=out.find(f=>f.id==="bmvj4e1wfjq0s" && f.shellReturns?.[8]);
+      if(t)t.curtainBases={6:[.666,1,-4.524],7:[0,1,-4.524],8:[0,t.shellReturns[8].end,-4.524]};
+    }
+    // The six-stool kitchen carries the lettering on the wall itself.
+    // Keep the stand-alone sign if the original room was edited.
+    if(out.some(f=>f.kitchenIsland)){
+      const i=out.findIndex(f=>f.id==="taki-b2-kitchen-sign" && f.type==="sign" &&
+        f.z===1.82 && f.width===.9 && f.texts?.[0]?.t==="KITCHEN");
+      if(i!==-1)out.splice(i,1);
+    }
+  }
   const cutBasement = detail && level !== "all" && level < 0;
   for (const f of floors) {
     if (!(f.z < -0.5)) continue;
     const depth = round2(f.z - f.slab - 0.35);
-    if (f.digMode !== "cut" || cutBasement) out.push({ id: `dig:${f.id}`, type: "dig", coords: f.coords, holes: f.holes, groundRef: f.groundRef, depth });
+    if (f.digMode !== "cut" || cutBasement) {
+      const dig={ id: `dig:${f.id}`, type: "dig", coords: f.coords, holes: f.holes, groundRef: f.groundRef, depth };
+      // A covered pocket shares the slab above, not the basement wall's
+      // soil skirt. The latter must end inside the pocket's side lining.
+      if(f.id==="taki-int-b2"){
+        const bay=features.find(t=>t.id==="lw-b2-sw" && t.ceiling>0);
+        if(bay)dig.bandRecess=bay.coords.map(toXY);
+      }
+      if(f.id==="taki-int-b1" && features.some(t=>t.id==="smv8u1f9u5xbl"))
+        dig.bandRecess=wellStairRecess(f);
+      out.push(dig);
+    }
     (f.digs || []).forEach((d, i) => out.push({ id: `dig:${f.id}:${i}`, type: "dig", coords: d.coords, groundRef: f.groundRef, depth, band: false }));
   }
   return out;
@@ -1630,6 +1762,15 @@ export function detailView(features, { detail = false, level = "all" } = {}) {
 // 上だけの梁で、ガラスは半透明（向こうの建物の中が見える。campus3dMesh の addTerraceWalls・addCovered、歩く当たりは campus3dWalk）。
 // 中の見える建物の殻（detailShell）の壁も、外がここなら地面の少し下まで（地下の階の中へ殻の壁を下ろさない。地下は階の壁）
 export const WALL_IN = 0.3;
+
+// These strips replace the old *surface* after the Taki light court
+// was moved. The retaining walls belong to taki-pit. Extruding the fills
+// down to the lower DEM samples would wall off both ends of the B1 walk
+// from the meeting rooms to the Global Lounge (0723, 372–388 seconds).
+export function courtFillBase(f){
+  return (f.id==="taki-move-fill-6" || f.id==="taki-move-fill-7") && Number.isFinite(f.elev)
+    ? f.elev-.36 : -Infinity;
+}
 // エレベーター（階の物 kind "lift"：4 点の四角の昇降路。1 本目の辺が扉の面）の扉の口の幅・高さと、昇降路の壁の厚さ（m）
 export const LIFT_DOOR_W = 0.9;
 export const LIFT_DOOR_H = 2.1;
@@ -1662,11 +1803,14 @@ export function prepareDig(f, groundAt) {
   if (!Number.isFinite(g0)) return null;
   const level = g0 + f.depth;
   const box = bboxOf(ring, WALL_T + 1);
+  // A surveyed, fenced light well can border a stair. Its retaining
+  // wall is narrower than the default cut around a basement floor.
+  const margin = f.burnMargin ?? WALL_T * .75;
   const burn = (x, y, v) => {
     if (!(level < v) || !inBox(box, x, y)) return v;
     if (holes.some((h) => pointInRing(x, y, h))) return v;
     if (pointInRing(x, y, ring)) return level;
-    return distToRing(x, y, ring) < WALL_T * 0.75 ? level : v;
+    return distToRing(x, y, ring) < margin ? level : v;
   };
   return { f, ring, holes, level, g0, box, burn };
 }
@@ -1685,13 +1829,18 @@ export function normDay(v) {
 }
 export const isDated = (f) => !!(f && (f.from || f.until));
 export const aliveOn = (f, day) => !day || ((!f.from || f.from <= day) && (!f.until || day < f.until));
-// その日にある feature の並び。日付のついたものがなければ元の並び（同じ配列）のまま
+// Only the filmed date has the earlier table and queue arrangement.
+// Pass it on the floor so mesh, collision and seat builds use the same plan.
+const supperOn = (features, day) => day===supperSurvey && features.some(f=>f.id==="w5-2f-floor");
 export function featuresAt(features, day) {
-  if (!day || !features.some(isDated)) return features;
-  return features.filter((f) => aliveOn(f, day));
+  const current = day && features.some(isDated) ? features.filter(f=>aliveOn(f,day)) : features;
+  return supperOn(current,day)
+    ? current.map(f=>f.id==="w5-2f-floor"?{...f,supperSurvey:true}:f)
+    : current;
 }
 // その日にある「日付のついた feature」の id（これが変わったときだけ描き直す）
-export const eraKey = (features, day) => features.filter((f) => isDated(f) && aliveOn(f, day)).map((f) => f.id).join("|");
+export const eraKey = (features, day) => features.filter((f) => isDated(f) && aliveOn(f, day)).map((f) => f.id).join("|")+
+  (supperOn(features,day)?"|w5-supper":"");
 
 export function parseFeatures(json) {
   const list = Array.isArray(json) ? json : json && Array.isArray(json.features) ? json.features : [];
@@ -1750,7 +1899,9 @@ export function pathProfile(f, groundAt) {
   const xy = f.coords.map(toXY);
   const cum = cumulative(xy);
   const n = xy.length;
-  const fixed = f.coords.map((c, i) => (f.z && typeof f.z[i] === "number" ? groundAt(c) + f.z[i] : i === 0 || i === n - 1 ? groundAt(c) : null));
+  // The landings of stairs inside an excavation share the measured
+  // levels of the adjoining terraces, independent of the grade above.
+  const fixed = f.fixedHeights || f.coords.map((c, i) => (f.z && typeof f.z[i] === "number" ? groundAt(c) + f.z[i] : i === 0 || i === n - 1 ? groundAt(c) : null));
   const knots = cum.map((s, v) => ({ s, v }));
   const zones = []; // 曲がり角の踊り場 [s0, s1]
   if (f.corner && f.width) {
@@ -2126,7 +2277,7 @@ export function prepareSlope(f, baseAt) {
   const cutOnly = f.type === "stairs" && side === 0;
   // 壁なしの階段は、高いほうの端から WALL_T のあいだだけ盛りもする：地面の段差を端の外（段のない所）でなく段の下に置く。
   // 低いほうの端は盛らない（下の段は床のすぐ上にあり、段の角に触れる下の地面が表示の地面の補間で段の上に出る）
-  const fillEnds = isOpenStairs(f) ? WALL_T : 0;
+  const fillEnds = isOpenStairs(f) && !f.fanOverhang ? WALL_T : 0;
   const hiStart = under.e[0] >= under.e[under.e.length - 1];
   const hEnd = hiStart ? under.e[0] : under.e[under.e.length - 1]; // 高いほうの端の、段の下の地面（いちばん上の段の高さ）
   const len = cum[cum.length - 1];
@@ -2140,6 +2291,9 @@ export function prepareSlope(f, baseAt) {
       const { D, s } = stripDistance(xy, cum, hwv, [x, y], cv);
       const h = lerpAlong(under.s, under.e, s);
       if (cutOnly) {
+        // I6 and South 3 have level landing tiles adjoining a separate ramp.
+        // The generic 3 cm stair-edge cut would lower both across the join.
+        if ((f.courtTreads || f.threeTreads) && D > 0) return v;
         // 盛るところは段の下の地面より一段＋0.08m 下：表示の地面は標高タイルの px の値を px の角に置いて補間する（＝焼き込んだ位置から
         // 東と南へ半 px＝0.24m ずれる）ので、段の角にちょうど触れる地面は、ずれた先で段の上の面より上に出て白い筋になる
         if (D <= 0) return (s < fillEnds && hiStart) || (s > len - fillEnds && !hiStart) ? Math.max(Math.min(h, v), h - rise - 0.08) : Math.min(h, v);
@@ -2159,11 +2313,13 @@ export function prepareSlope(f, baseAt) {
 
 // ── 平地：囲んだ範囲を平らにする ──
 // 多角形 ring（平面の m 座標、閉じない）の中か
+// 点を分割代入で読まない（[xi, yi] = ring[i] は最適化される前のコードで反復子を作る。歩くあいだ毎フレーム何千回も呼ばれ、
+// スマホで歩いた 150 秒に 1.6 GB の一時的な物を作っていた。2026-11-28）
 export function pointInRing(x, y, ring) {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [xi, yi] = ring[i];
-    const [xj, yj] = ring[j];
+    const pi = ring[i], pj = ring[j];
+    const xi = pi[0], yi = pi[1], xj = pj[0], yj = pj[1];
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
@@ -2305,7 +2461,18 @@ export function terraceLid(f, ring, elev, ground) {
     return true;
   });
   if (!Number.isFinite(top)) return null;
-  return { walls, under, top, poly: offsetRingBy(ring, walls.map((w) => (w ? WALL_T + WALL_CAP : 0))), floor: offsetRingBy(ring, walls.map((w) => (w ? 0 : 0.05))) };
+  const caps = walls.map((w,i) => w ? (f.faces?.[i]?.returnDepth ?? WALL_T + WALL_CAP) : 0);
+  // At the entrance the opening lies on a straight lintel between
+  // two short, almost collinear wall ends. Extending the ends by
+  // WALL_CAP would slice across the headroom over the first steps.
+  if (f.libraryPorch) {
+    caps[0]=caps[2]=0;
+    // The high sample near the trees must not lift the whole plaza
+    // or leave a step through the 1F doorway. The lobby walk surface
+    // follows the actual ramp from this grade to the raised sill.
+    top=Math.min(top,33.88);
+  }
+  return { walls, under, top, poly: offsetRingBy(ring, caps), floor: offsetRingBy(ring, walls.map((w) => (w ? 0 : 0.05))) };
 }
 
 export function prepareTerrace(f, baseAt, opens = []) {
@@ -2343,7 +2510,8 @@ export function prepareTerrace(f, baseAt, opens = []) {
   // 平地の高さと外の地面のあいだを飛ばないように）
   const level = (x, y, v) => {
     if (!inBox(box, x, y)) return v;
-    return pointInRing(x, y, ring) ? elev : edgeBlend(distToRing(x, y, ring), elev, v, side);
+    const top = f.libraryGarden ? gardenLevel(x, y) : elev;
+    return pointInRing(x, y, ring) ? top : edgeBlend(distToRing(x, y, ring), top, v, side);
   };
   return {
     f, ring, elev, side, box, deck, stats: { min, mean, max }, level,
@@ -2473,9 +2641,11 @@ function pathOf(f, xy, cum, deckAt, hwv = null, cv = null) {
   return { f, xy, cum, hw, hwv: hv, cv: cc, segs, box: bboxOf(xy, hw + 1), deckAt };
 }
 export function prepareBridge(f, groundAt) {
-  const xy = f.coords.map(toXY);
+  // Level aprons can extend past the bends of a route (W5 switchback).
+  const profile = f.profile || f;
+  const xy = profile.coords.map(toXY);
   const datum = f.groundRef && groundAt(f.groundRef);
-  const { cum, elev } = vertexElevations(f.coords, f.z, f.groundRef ? () => datum : groundAt);
+  const { cum, elev } = vertexElevations(profile.coords, profile.z, f.groundRef ? () => datum : groundAt);
   if (elev.some((v) => !Number.isFinite(v))) return null;
   const path = { ...pathOf(f, xy, cum, s => lerpAlong(cum, elev, s)), elev };
   if (!f.steps || xy.length !== 2 || !cum[1] || elev[0] === elev[1]) return path;
@@ -2755,12 +2925,18 @@ export function buildingOpenings(f, features) {
   const ring = (f.coords || []).map(toXY);
   const out = [...(f.carves || [])];
   if (ring.length < 3) return out;
+  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  for(const [x,y] of ring){
+    minX=Math.min(minX,x); minY=Math.min(minY,y);
+    maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+  }
   for (const p of features) {
     if (p.type !== "passage" || !(p.coords?.length > 1)) continue;
     // 宙に浮いた建物（base）は、天井が下の端より低い通り抜けには穴をあけない（下をくぐるだけ。浮いた建物のくり抜きは壁が地面から立つ。
     // 2026-11-15、西8号館：1・2 階の腰の殻と 3 階から上の殻を重ね、1 階のピロティの通り抜けが上の殻にも縦のすき間をあけていた）
     if (f.base > 0 && p.height <= f.base) continue;
     const xy = p.coords.map(toXY);
+    if(xy.every(q=>q[0]<minX)||xy.every(q=>q[0]>maxX)||xy.every(q=>q[1]<minY)||xy.every(q=>q[1]>maxY)) continue;
     const L = cumulative(xy).at(-1);
     let crosses = false;
     for (let s = 0; s <= L && !crosses; s += 0.5) {
@@ -2878,7 +3054,22 @@ export function buildingRoof(f) {
   const bd = roofBoards(f);
   const hAt = !bd.list.length ? shaped : (p) => {
     const t = bd.topAt(p);
-    return t != null ? t : Math.max(0, smooth(p) - BOARD_BASE_DROP);
+    if(t!=null)return t;
+    if(f.boardStyle==="openFrame" && f.roofFrame){
+      // Small joints in the measured fan of timber boards can be entirely
+      // over the lobby. The old cutting plane reached the *floor* through
+      // some of these. Span hairline joints, otherwise use the same RC slab
+      // that the player actually sees. Do not bridge a change in storey.
+      const [x,y]=p;
+      for(const [dx,dy] of [[.026,0],[0,.026]]) {
+        const a=bd.topAt([x-dx,y-dy]),b=bd.topAt([x+dx,y+dy]);
+        if(a!=null && b!=null && Math.abs(a-b)<.36)return Math.min(a,b);
+      }
+      const slab=roofSlab(f);
+      const z=slab?.at(p) ?? slab?.atC(p);
+      if(Number.isFinite(z))return z;
+    }
+    return Math.max(0,smooth(p)-BOARD_BASE_DROP);
   };
   return { H, cuts, arch, dome, sloped: cuts.length > 0 || !!arch || !!dome, step, level, hSmooth: smooth, hAt, boards: bd };
 }
@@ -3248,6 +3439,20 @@ export function preparePaving(f) {
 // 地面として測った舗装・法面を一続きに扱う。境目では面上の高さを優先し、外側だけを補間する。
 // 検索は 8 m 区画単位。地形タイルの各画素や歩行のたびに全測線を走査しない。
 export function prepareSurveyGround(plates) {
+  if (!plates.some(p=>p.f.cutOnly)) return surveySheet(plates);
+  const earth=surveySheet(plates.filter(p=>!p.f.cutOnly));
+  const limit=surveySheet(plates.filter(p=>p.f.cutOnly));
+  if(!limit)return earth;
+  const b=limit.box,a=earth?.box||b;
+  const clipped=method=>(x,y,base)=>{
+    const h=earth ? earth[method](x,y,base) : base;
+    return inBox(b,x,y) ? Math.min(h,limit[method](x,y,h)) : h;
+  };
+  return {box:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])],
+    at:clipped("at"),burn:clipped("burn"),
+    crossesRim:(...args)=>!!(earth?.crossesRim(...args)||limit.crossesRim(...args))};
+}
+function surveySheet(plates) {
   const surveys = plates.filter(p => p.f.groundBlend != null);
   if (!surveys.length) return null;
   const cell = 8, bins = new Map(), box = [Infinity, Infinity, -Infinity, -Infinity];
@@ -3264,19 +3469,24 @@ export function prepareSurveyGround(plates) {
     }
   }
   const nearby = (x, y) => inBox(box, x, y) && bins.get(Math.floor(x/cell) + "," + Math.floor(y/cell));
-  const surfaceHeight = (x, y, local) => {
-    let top = -Infinity;
+  const surfaceHeight = (x, y, local, clearance = 0) => {
+    let pavement = -Infinity, earth = -Infinity;
     for (const p of local) {
       const z = p.heightAt(x, y);
-      if (z != null) top = Math.max(top, z);
+      if (z == null) continue;
+      if (p.f.terrainOnly) earth = Math.max(earth, z);
+      else pavement = Math.max(pavement, z);
     }
-    return top;
+    if (!Number.isFinite(pavement)) return earth;
+    // The bare-earth strip extends under the last section of a modelled road.
+    // Leave only a small recess there so the adjoining exposed terrain meets its lip.
+    return pavement - (Number.isFinite(earth) ? Math.min(clearance, .035) : clearance);
   };
   const sample = (x, y, base, clearance) => {
     const local = nearby(x, y);
     if (!local) return base;
-    const top = surfaceHeight(x, y, local);
-    if (Number.isFinite(top)) return top - clearance;
+    const top = surfaceHeight(x, y, local, clearance);
+    if (Number.isFinite(top)) return top;
     let best = 1, edgeZ = base;
     for (const { f, ring } of local) {
       const width = f.groundBlend;
@@ -3290,7 +3500,7 @@ export function prepareSurveyGround(plates) {
         const ratio = Math.hypot(x - a[0] - t*dx, y - a[1] - t*dy) / width;
         if (ratio >= best) continue;
         best = ratio;
-        edgeZ = f.grade[i] + t * (f.grade[j] - f.grade[i]) - clearance;
+        edgeZ = f.grade[i] + t * (f.grade[j] - f.grade[i]) - (f.terrainOnly ? 0 : clearance);
       }
     }
     if (best === 1) return base;
@@ -3302,7 +3512,15 @@ export function prepareSurveyGround(plates) {
     const local = nearby(x, y);
     return local && Number.isFinite(surfaceHeight(x, y, local));
   };
-  const crossesRim = (x, y, nx, ny) => covers(x, y) && covers(x - .4*nx, y - .4*ny) && covers(x + .4*nx, y + .4*ny);
+  const crossesRim = (x, y, nx, ny) => {
+    if (covers(x,y) && covers(x-.4*nx,y-.4*ny) && covers(x+.4*nx,y+.4*ny)) return true;
+    // An apron that terminates against a modelled wall cannot extend
+    // 40 cm into the room. Check the exterior side of that same plate
+    // instead, so both the visible rim and its collision end at the wall.
+    const local = nearby(x,y);
+    return !!local && local.some(p => p.f.atWall && !p.f.terrainOnly &&
+      p.heightAt(x+.04*nx,y+.04*ny)!=null && p.heightAt(x+.4*nx,y+.4*ny)!=null);
+  };
   // タイルの粗い三角形が狭い谷の上に張っても、上に描く実測メッシュを突き抜けにくくする。
   return { box, crossesRim, at: (x, y, base) => sample(x, y, base, 0), burn: (x, y, base) => sample(x, y, base, .45) };
 }
@@ -3820,16 +4038,27 @@ export function defaultSlope(coords) {
 }
 
 // 置きかえる地図の建物（BASEMAP.buildings の番号）：中心 c（[緯度, 経度]）が、どれかの「建物」の形の中にあるもの。
-// 返すのは 番号 → その建物を置きかえる「建物」
-export function replacedBuildings(features, buildings) {
+// 返すのは 番号 → 置きかえた建物または測量で確認した舗装。描画と歩行で同じ対応を使う。
+export function replacedBuildings(features, buildings, view = features) {
   const out = new Map();
   const blds = features.filter((f) => f.type === "building" && f.coords.length >= 3).map((f) => ({ f, ring: f.coords.map(toXY) }));
-  if (!blds.length) return out;
+  // A surveyed open pad can replace an anonymous outline only when its
+  // original centre AND radius still match. A real building takes priority.
+  const pads = view.filter(f => f.type === "surface" && f.basemapPad &&
+    f.coords.length >= 3 && f.grade?.length === f.coords.length);
+  if (!blds.length && !pads.length) return out;
   buildings.forEach((b, i) => {
     if (!b.c) return;
     const [x, y] = toXY([b.c[1], b.c[0]]);
     const hit = blds.find(({ ring }) => pointInRing(x, y, ring));
     if (hit) out.set(i, hit.f);
+    else if (pads.length && !b.s && !b.n && !b.l && b.z == null && b.p?.length === 4) {
+      const pad = pads.find(f => {
+        const [lat, lng, r] = f.basemapPad;
+        return lat === b.c[0] && lng === b.c[1] && r === b.r && pointInRing(x, y, f.coords.map(toXY));
+      });
+      if (pad) out.set(i, { ...pad, height: 0 });
+    }
   });
   return out;
 }

@@ -1,0 +1,9 @@
+{
+  "name": "ookayama-south-qa",
+  "private": true,
+  "scripts": {
+    "test": "cd ../.. && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 scripts/test-campus-seven-eleven.mjs scripts/test-campus-south-store.mjs scripts/test-campus-south-stair.mjs scripts/test-campus-south-workshop.mjs scripts/test-campus-south-three.mjs scripts/test-campus-south-circle.mjs scripts/test-campus-south-passes.mjs scripts/test-campus-south-district.mjs scripts/test-campus-avenue.mjs scripts/test-campus-plants.mjs scripts/test-campus-ishikawadai.mjs scripts/test-campus-ookayama-materials.mjs scripts/test-campus-wayfinding.mjs scripts/test-campus-phone.mjs",
+    "build": "node build-preview.mjs",
+    "start": "node build-preview.mjs start"
+  }
+}

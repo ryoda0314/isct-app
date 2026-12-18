@@ -1,0 +1,140 @@
+{
+  "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/",
+  "checkedOn": "2026-12-17",
+  "scope": "東京科学大学 大岡山キャンパスの石川台地区。大学の建物情報10項目のうち2号館と実験棟1を分けた11棟。今回の照合対象は1・3・4号館の外装と8号館1階東ラウンジの高卓周辺。7号館のピロティを中庭の撮影位置と向きの基準とした。",
+  "modelNote": "featureIds は public/map-3d/features.json の代表地物。棟の一部を複数の立体で表す。階数は大学案内の地上階数。周辺棟の既存の造形も記録し、未撮影面の窓や設備の個数は確定しない。",
+  "buildings": [
+    {
+      "id": "i1", "name": "石川台1号館", "role": "landmark", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg1/",
+      "storeys": 7,
+      "featureIds": ["i1-base", "i1-e", "i1-w", "i1-bay", "i1-entry-steps", "i1-ramp-n", "i1-ramp-s", "i1-stair-e", "i1-stair-w"],
+      "signature": "北面の縦長の青いガラスと傾斜した庇、円筒形の玄関、東側の浅いアーチ。西側の屋根は低い。",
+      "observed": "別日の本人撮影2方向で塔、アーチ、台と手すりの左右関係を照合。大学の正面・斜め写真で北玄関6段、ガラス庇の横8列・奥行き5列、吊り照明3灯、上階の標準窓1組6枚、西側の折り返しスロープを確認。点群と正射画像で屋根の低いパネル群は東3群・西2群、塔屋上の円形の隆起1つ、東西の端に低い白い屋根各1か所を確認。",
+      "implementation": "中央に鉄骨とガラスの庇、曲面の引き戸2枚と風除室を設置。東側は浅いアーチの前に赤茶の柱2本、台と植栽を配置。上階の窓台、換気口、段違いの屋根、塔屋と屋上設備を立体化。見える範囲を超えて館内や台の着席位置は追加していない。",
+      "estimateReason": "北面の長さ約64.7mと連続して読める3組の窓から、中央の塔を含む9区画を推定。ガラスの細かな桟割り、背面の窓、扉の移動量と速度、外階段の細部、夜の点灯は推定。屋上のパネルを太陽光発電設備、棒状の点列をアンテナとして描いた。用途、分割数や接合部は未確認。東側の台の用途も不明。",
+      "photoEvidence": ["i1-2.jpeg", "i1ent1.jpg", "i1ent1-3.jpg", "i1ent2.jpeg", "i1ent4.jpeg", "ishikawadai_bldg1-0.jpeg"],
+      "surveyEvidence": ["09LD4676-lp.las", "09LD4676-ortho.tif"],
+      "videoEvidence": ["IMG_0729.MOV 121.99–122.17 s", "IMG_1139.MOV 75.83–76.98 s"],
+      "elevationM": {"southRoad": 27.70, "northRoad": 29.95, "landing": 30.93, "westRoof": 50.30, "eastRoof": 57.90}
+    },
+    {
+      "id": "i2", "name": "石川台2号館", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg2_lab-bldg1/",
+      "storeys": 3, "featureIds": ["i2-main", "i2-canopy", "i2-canopy-col-1", "i2-canopy-col-4"],
+      "signature": "東玄関の柱と平たい庇。実験棟1とつながる。",
+      "videoEvidence": ["IMG_0729.MOV 121.99–122.70 s"]
+    },
+    {
+      "id": "ie1", "name": "石川台実験棟1", "role": "annex", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg2_lab-bldg1/",
+      "featureIds": ["i2-lab1", "i2-lab1-para-w"],
+      "signature": "2号館の西側に接続する低層部。",
+      "estimateReason": "大学案内は2号館と同じ項目。独立した玄関位置と未撮影面の割付は未確認。ナビの終点は西側の通路。"
+    },
+    {
+      "id": "i3", "name": "石川台3号館", "role": "landmark", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg3/",
+      "storeys": 5, "featureIds": ["i3-main", "i3-canopy-w", "i3-stack-t", "i3-bal-2", "i3-east-n", "i3-east-s"],
+      "signature": "西側の入口庇とその南に続く床際までの2組の窓、南の突出部とバルコニー。東に低層部が付く。",
+      "observed": "別日の動画で西玄関の庇1枚と丸柱2本、中央の引き戸2枚、右の赤い表示と縦樋1本を照合。南隣の床際まで続く窓2区画のうち入口寄りは縦6列。2階の連続する3区画のうち玄関直上に横桟。大学写真で風除室の自動扉が内外2列、南面のバルコニーが4層と確認。点群では西面中央で窓台列が途切れ、南寄りは北寄りより約1m高い。東面の4・5階は各7区画。",
+      "implementation": "庇下の格子、丸柱、縦樋、奥行きのある窓と窓台、開き方の違う縦ブラインドを立体化。丸柱の位置と半径は描画と衝突判定で共用。既存の室内階段と家具、南面のバルコニーは維持。",
+      "estimateReason": "北面14列・南面12列の窓割り、東面3階の7区画、柱径、ブラインドの羽根数と角度、駐車区画の間隔、夜の点灯は推定。映像では室内階段や家具の全数を確認できず、簡略化した室内の窓と外装の一部にはずれがある。",
+      "photoEvidence": ["amap_i3ent1-3.jpg", "amap_i3ent1-2.jpg", "amap_i3-1.jpg", "amap_i3ent2-1.jpg"],
+      "surveyEvidence": ["09LD4666-lp.las", "09LD4676-lp.las"],
+      "videoEvidence": ["IMG_0729.MOV 120.91–121.99 s", "IMG_0729.MOV 138.50–140.10 s", "IMG_1139.MOV 66.96–68.00 s", "IMG_1139.MOV 72.50, 75.50, 77.50 s"],
+      "elevationM": {"mainRoof": 52.25, "parapet": 55.17, "eastRoof": 39.72, "westCanopy": 33.50}
+    },
+    {
+      "id": "i4", "name": "石川台4号館", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg4/",
+      "storeys": 4, "featureIds": ["oky-b-i4"],
+      "signature": "西面の格子状の深い開口、北の白い壁、角を回るガラスの塔、北西の階段と濃色の玄関庇。",
+      "observed": "大学の写真と平面図で地上4階、西面の開口は横6区画・縦4段。北端の区画は奥がほぼ壁で小窓がある。さらに上の横長窓2つは塔屋。北の突出部の西面が玄関で、階段は東へ上る。外側だけの手すりに横材4本、庇下に照明2灯、扉右側に赤い表示。",
+      "implementation": "西面の開口と奥の壁、塔屋、ガラスの塔、玄関の庇と階段、手すりを立体化。扉は閉じた外観とし、館内や家具は追加していない。",
+      "estimateReason": "本人撮影では樹木と隣棟が重なり開口や階段を数えられない。大学の近景写真の明暗の反復から階段を11段と推定。点群では各段を分離できない。奥の窓の寸法、見えない東面・南面の窓、屋上設備の個数、点灯は推定。",
+      "photoEvidence": ["ishikawadai_bldg4-0.jpg", "ishikawadai_bldg4-4.jpg", "ishikawadai_bldg4-6.jpg"],
+      "planEvidence": ["ishikawadai_bldg4-5.jpg"],
+      "surveyEvidence": ["09LD4676-lp.las"],
+      "videoEvidence": ["IMG_1139.MOV 75.50, 76.81, 77.50 s（遮蔽を確認）"]
+    },
+    {
+      "id": "i5", "name": "石川台5号館", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg5/",
+      "storeys": 3, "featureIds": ["i5-drum", "i5-e", "i5-n", "i5-ent1-canopy"],
+      "signature": "曲面のある南西部と東側の半円形の玄関庇。",
+      "estimateReason": "大学案内は地上3階。点群で北の屋根は約39.0m、東は約42.4m。既存モデルが東側を4層とする点は資料の差として保留。"
+    },
+    {
+      "id": "i6", "name": "石川台6号館", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg6/",
+      "storeys": 4, "featureIds": ["i6-main"],
+      "signature": "機械系研究実験棟。北側の玄関と横に伸びる窓。"
+    },
+    {
+      "id": "i7", "name": "石川台7号館（ELSI-1）", "role": "landmark", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg7/",
+      "architect": "意匠は東京工業大学塚本由晴研究室、構造は竹内徹研究室。",
+      "storeys": 3, "featureIds": ["elsi-up", "elsi-col-07n", "elsi-col-07s", "elsi-box-w", "elsi-box-e"],
+      "signature": "上階は東西に長い連続窓。ガラスで囲まれた1階の中央に、前後に並ぶ独立柱2本のあるピロティが通る。",
+      "videoEvidence": ["IMG_0729.MOV 102.31–121.99 s", "IMG_1139.MOV 50.22–59.09 s"]
+    },
+    {
+      "id": "i8", "name": "石川台8号館（ELSI-2）", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg8/",
+      "storeys": 4, "featureIds": ["i8-main", "i8-nw", "i8-arch", "i8-int-1f-e"],
+      "signature": "玄関の石のアーチと丸い支柱、北西の細い翼。1階東ラウンジの西側に流しと木製の高卓。",
+      "observed": "同じ夜の映像を南と東から照合。高卓1台の両端に板脚が各1枚あり、長手に貫が通る。南端に青いふたの小箱1個。48.41秒で東側の両端寄りに丸スツール2脚を同時に確認。西壁の流しの北に黒い機器、カウンター下に南から大1個・小4個の分別箱。",
+      "implementation": "既存の天板を生かして板脚、貫、小箱を立体化。流しと分別箱を並べ直し、卓の東側は4脚から2脚へ変更。描画、歩行時の衝突、着席で同じ家具を使用。",
+      "estimateReason": "卓の西側は貫に隠れ、卓全体の席数は不明。別日の映像は未確認。卓と座面の高さは既存寸法を採用。脚や貫の厚さ、箱の色、家具の細かな位置は推定。ほかの机、ソファ、和室や階段の全数は今回の照合対象外。",
+      "videoEvidence": ["IMG_1391.MOV 0.00–4.70 s", "IMG_1391.MOV 16.02–16.44 s", "IMG_1391.MOV 47.03, 47.53, 48.01, 48.41, 48.72, 49.01 s"]
+    },
+    {
+      "id": "i9", "name": "石川台9号館", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg9/",
+      "storeys": 3, "featureIds": ["oky-b-i9"],
+      "signature": "矩形の開口が並ぶ低層棟。",
+      "estimateReason": "屋上設備・窓割りは概略。北西側のナビ到着点から玄関までの段差は未確認。"
+    },
+    {
+      "id": "kokusai", "name": "国際交流会館", "role": "building", "status": "modelled",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/international-house/",
+      "storeys": 2, "featureIds": ["oky-b-kokusai"],
+      "signature": "地区南端の低層棟。連続窓と入口のガラス面。",
+      "estimateReason": "屋根の端部と窓割りは推定。ナビの終点は北側通路。"
+    }
+  ],
+  "landmarks": [
+    {"id": "i1", "name": "石川台1号館", "representation": "building", "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg1/"},
+    {"id": "i3", "name": "石川台3号館", "representation": "building", "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg3/"},
+    {"id": "i7", "name": "石川台7号館（ELSI-1）", "representation": "building", "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg7/"}
+  ],
+  "architecture": {
+    "ids": ["i7"],
+    "sourceUrl": "https://www.arch.ens.isct.ac.jp/toukakai/TokyoTech/2015-01.html",
+    "finding": "7号館は意匠と構造の担当が異なる。設計者の解説にある1階の通り抜けと上階の水平連窓を、大学の配置図と本人撮影の映像で照合した。1・3号館の設計担当は未確認。"
+  },
+  "terrain": {
+    "sourceUrl": "https://maps.gsi.go.jp/development/ichiran.html",
+    "resolutionM": 5,
+    "datum": "WGS84経緯度。アプリの標高は東京湾平均海面基準のメートル。東京都の点群は平面直角座標系第IX系（JGD2011、EPSG:6677）から変換。",
+    "pointCloud": {
+      "status": "used",
+      "sourceUrl": "https://www.geospatial.jp/ckan/dataset/tokyopc-23ku-2024",
+      "note": "東京都デジタルツイン実現プロジェクト 区部点群データ（2023年度、CC BY 4.0）を加工。石川台1号館は09LD4676、通用門と7号館は09LD4666・09LD4676を参照。地面高にはLAS分類2、建物には地面以外の点も使用。地表の補間、樹冠から求めた幹位置、遮蔽部の形状は概算。"
+    }
+  },
+  "routeNote": "2026-12-17の既存歩行グラフを computeRoute で検索した結果。距離はアプリの丸め値。通常は1号館北側の6段、階段回避時は西の折り返しスロープを通る。stepFree は階段属性のない経路の存在を示す。現地の勾配や通行条件は別途確認が必要。",
+  "routeChecks": [
+    {
+      "from": "gate-main", "to": "i1", "hasSteps": true, "stepFree": true,
+      "distanceM": 679, "avoidStairsDistanceM": 710, "endNode": "ent_59", "avoidStairsEndNode": "door_i1_w",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg1/"
+    },
+    {
+      "from": "i3", "to": "i1", "hasSteps": true, "stepFree": true,
+      "distanceM": 69, "avoidStairsDistanceM": 103, "endNode": "ent_59", "avoidStairsEndNode": "door_i1_w",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/ishikawadai/bldg1/"
+    }
+  ]
+}

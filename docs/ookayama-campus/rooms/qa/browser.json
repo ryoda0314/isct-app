@@ -1,0 +1,49 @@
+{
+  "overview": {
+    "image": "overview.png",
+    "observation": "本館の時計塔、中央の並木と芝生、手前の講堂の赤い屋根とTaki Plazaの位置関係を確認。俯瞰と歩行は同じ大岡山キャンパスを使用。"
+  },
+  "exterior": {
+    "image": "exterior.png",
+    "observation": "本館正面の時計と庇、左右の棟の段差、手前から3つの入口に続く道を確認。"
+  },
+  "route": {
+    "image": "route.png",
+    "observation": "大岡山駅から70周年記念講堂まで、青い経路と施設名、徒歩約272 m・4分が同じ画面内にある。"
+  },
+  "street": {
+    "image": "street.png",
+    "observation": "講堂から本館玄関への移動で、内装を読み込んでから視点を移す。正面の三連ガラスと時計、柱、壁灯、説明板がそろった状態で始まる。"
+  },
+  "mobile": {
+    "image": "mobile.png",
+    "observation": "412×850、20時。講堂の屋根、隣の歩道灯、時刻と『ここから歩く』を縦画面で確認。歩行を始めると既存の横向き表示に切り替わる。"
+  },
+  "choiceAndSearch": "大岡山の全景から視点一覧で本館を選択。M-B107 で検索すると本館の教室として1件を表示し、カードの『周辺を歩く』で正面へ移動した。",
+  "keyboardWalk": "講堂の後方から W で進み S で上り直した。舞台背面で後退を続けても壁を越えず、位置の変化は約1mm。講堂、本館M-B107、第2食堂で座席をクリック後に『立つ』の表示と目線の低下を確認。Space で通路に復帰。",
+  "touchWalk": "412×850 CSS pxのChromiumタッチ端末エミュレーション。20時の講堂で左のスティックと右の視点移動を同時操作。約3.85 m進み、方位が−82.3°から−74.5°、目線標高が35.969 mから35.107 mに変化。舞台、玄関、講義室、食堂に切り替えて地図に復帰。実機の測定ではない。",
+  "stairsAndReturn": "講堂で目線標高が35.97→33.96→35.97 mと変化。本館玄関で2段を進んだ後、歩行を終了して地図に復帰。駅から講堂へは『道順』『階段を避ける』を順に選択。階段回避時も経路長は約272 m。",
+  "mapAndBuildingStart": "本館の上空で地図上の『歩いて見る』から壁の目前に出たため、選択した本館または屋内の視点が中心にある場合は専用の開始位置を使うよう修正。再実行では (44.68,47.90) m から時計塔と正面玄関を確認（approach.png）。建物カードの『周辺を歩く』も正面から開始。",
+  "measurement": {
+    "on": "Chromium / ANGLE Intel Arc, D3D11",
+    "sample": "MapLibre render event (stationary, approx. 3.6 seconds, menus closed)",
+    "dayAuditorium": {
+      "frames": 184,
+      "ms": 3615.8,
+      "medianMs": 17.9,
+      "p95Ms": 21.9
+    },
+    "dayDining": {
+      "frames": 197,
+      "ms": 3613.9,
+      "medianMs": 18.2,
+      "p95Ms": 22.2
+    },
+    "touchNightLecture": {
+      "frames": 132,
+      "ms": 3604.2,
+      "medianMs": 26.3,
+      "p95Ms": 36.6
+    }
+  }
+}

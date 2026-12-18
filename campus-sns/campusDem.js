@@ -4,7 +4,12 @@
 // - dem.levelAt：平地だけ入れた地面（坂道・階段の高さの基準）、dem.baseAt：元の地面
 // - MapLibre には campusdem://{z}/{x}/{y} のタイルとして渡す。坂のないタイルは元のまま、ズーム16・17は15から補間して作る
 import { TERRAIN } from "./campusTerrain.js";
+import { burnTileRows, oversampleTile } from "./campusDemGrid.js";
+import { i1PavedRamp } from "./campus3dIshikawadaiPlan.js";
+import { promenadeSubgrade } from "./campus3dPromenadePlan.js";
 import { isOpenStairs, pointInRing, prepareDig, preparePaving, prepareShellBurns, prepareSlope, prepareSurveyGround, prepareTerrace, stairSteps, stairsOpening, toXY, withAutoOpenStairs } from "./campus3dFeatures.js";
+import { northRelief } from "./campus3dNorthRelief.js";
+import { westGrade } from "./campus3dWestGrade.js";
 
 export const DEM_PROTOCOL = "campusdem";
 export const BURN_MAXZOOM = 18; // 段差が壁の中に収まるよう、ズーム18（1px ≒ 0.5m）まで作る
@@ -118,8 +123,11 @@ class Dem {
     this.deckFloors = []; // 張り出した板を含む足場。標高タイルに描く土台とは別の輪郭
     this.paving = [];
     this.surveyGround = null;
+    this.north = null;
+    this.west = null;
     this.shells = []; // ねじれた面の下とふちの外の地面（prepareShellBurns の結果）
     this.slopes = []; // 坂道・階段（prepareSlope の結果）
+    this.terrainSlopes = [];
     this.digs = []; // 詳細モードで地下の階の下を掘る（prepareDig の結果）。表示の地面と歩く足もとだけ（groundAt は掘らない）
     this.burnKey = "[]";
     this.version = 0; // 坂が変わるたびに増やす（タイルの URL に入れて作り直させる）
@@ -192,8 +200,10 @@ class Dem {
   // 平地（とねじれた面）だけ入れた地面の標高（坂道・階段の高さの基準）。shown なら表示する地面（壁なしの階段が横切るふちの外は掘らない）
   levelAt(ll, shown = false) {
     let v = this.baseAt(ll);
-    if ((!this.terraces.length && !this.shells.length) || !Number.isFinite(v)) return v;
+    if ((!this.north && !this.west && !this.terraces.length && !this.shells.length) || !Number.isFinite(v)) return v;
     const [x, y] = toXY(ll);
+    if (this.north) v=this.north.burn(x,y,v);
+    if (this.west) v=this.west.burn(x,y,v);
     for (const t of burnsNear(this.terraces, x, y)) v = shown ? t.burn(x, y, v) : t.level(x, y, v);
     if (!shown) v = this.deckHeight(x, y, v);
     for (const s of burnsNear(this.shells, x, y)) v = s.burn(x, y, v);
@@ -224,6 +234,8 @@ class Dem {
     const key = JSON.stringify(features0);
     if (key === this.burnKey) return false;
     this.burnKey = key;
+    this.north = features0.some(f=>f.id==="oky-land-courts") ? northRelief : null;
+    this.west = features0.some(f=>f.id==="deck-ground" && f.westGrade) ? westGrade : null;
     // 両わきとも平地のふちに沿う階段は、壁なしの階段として焼き込む（壁も dem.slopes の f を見て同じにそろう）
     const features = withAutoOpenStairs(features0);
     const opens = features.filter(isOpenStairs).map(stairsOpening); // 壁なしの階段が横切る平地のふちは掘らない
@@ -236,8 +248,15 @@ class Dem {
     this.shells = [];
     this.shells = features.flatMap((f) => prepareShellBurns(f, (ll) => this.levelAt(ll)));
     this.slopes = features.filter((f) => f.type === "slope" || f.type === "stairs").map((f) => prepareSlope(f, (ll) => this.levelAt(ll))).filter(Boolean);
+    // The narrow I1 and I2 ramps have a solid mesh. Only the rendered terrain
+    // needs the underlying road. groundAt, navigation and feet use slopes.
+    this.terrainSlopes = this.slopes.filter(sl => !i1PavedRamp(sl) && !sl.f.courtRamp)
+      .map(promenadeSubgrade);
     for (const sl of this.slopes) {
-      if (sl.f.type === "stairs" && (sl.f.walkTreads || [sl.xy[0], sl.xy.at(-1)].some(([x, y]) => Number.isFinite(this.deckHeight(x, y, NaN))))) {
+      // The ramp and the last tread share the landing at these entrances.
+      // Use the same top faces as the renderer all the way to the door.
+      const entry=["i1-entry-steps","i2-porch-steps","i2-porch-steps2","i6-g-steps"].includes(sl.f.id);
+      if (sl.f.type === "stairs" && (sl.f.walkTreads || entry || [sl.xy[0], sl.xy.at(-1)].some(([x, y]) => Number.isFinite(this.deckHeight(x, y, NaN))))) {
         sl.treads = stairSteps(sl.prof, sl.f.riser, sl.cum);
       }
     }
@@ -266,7 +285,7 @@ class Dem {
     const [x0m, y1m] = toXY([xToLng(x, z), yToLat(y, z)]);
     const [x1m, y0m] = toXY([xToLng(x + 1, z), yToLat(y + 1, z)]);
     // 舗装の下地は表示タイルだけで下げる。隣接する建物の基準標高は従来の地盤で測る。
-    const slopes = [...this.terraces, ...this.shells, ...this.slopes, ...(this.surveyGround ? [this.surveyGround] : []), ...this.digs, ...this.paving].filter((s) => !(s.box[2] < x0m || s.box[0] > x1m || s.box[3] < y0m || s.box[1] > y1m));
+    const slopes = [this.north, this.west, ...this.terraces.filter(t=>!t.f.courtDeck), ...this.shells, ...this.terrainSlopes, this.surveyGround, ...this.digs, ...this.paving].filter((s) => s && !(s.box[2] < x0m || s.box[0] > x1m || s.box[3] < y0m || s.box[1] > y1m));
     let vals;
     if (z <= BZ) {
       const r = await fetch(staticUrl(z, x, y));
@@ -278,25 +297,15 @@ class Dem {
       // ズーム16・17：15の値を補間する。端の補間には隣のタイルの px も使うので、2px ぶん広く読む
       const pad = (2 * 360) / (256 * 2 ** BZ);
       await this.ensure([xToLng(x, z) - pad, yToLat(y + 1, z) - pad, xToLng(x + 1, z) + pad, yToLat(y, z) + pad]);
-      vals = new Float32Array(65536);
-      const f = 2 ** (z - BZ);
-      for (let py = 0; py < 256; py++) {
-        const Y = (y * 256 + py + 0.5) / f - 0.5;
-        for (let px = 0; px < 256; px++) vals[py * 256 + px] = this._bilinear((x * 256 + px + 0.5) / f - 0.5, Y);
-      }
+      vals = oversampleTile(x,y,2 ** (z - BZ),(px,py)=>this._px(px,py));
     }
     if (slopes.length) {
-      const lngs = new Float64Array(256);
-      for (let px = 0; px < 256; px++) lngs[px] = xToLng(x + (px + 0.5) / 256, z);
-      for (let py = 0; py < 256; py++) {
-        const lat = yToLat(y + (py + 0.5) / 256, z);
-        for (let px = 0; px < 256; px++) {
-          const [mx, my] = toXY([lngs[px], lat]);
-          let v = vals[py * 256 + px];
-          for (const s of slopes) v = s.burn(mx, my, v);
-          vals[py * 256 + px] = v;
-        }
+      const xs=new Float64Array(256),ys=new Float64Array(256);
+      for(let j=0;j<256;j++){
+        const t=(j+.5)/256;
+        [xs[j],ys[j]]=toXY([xToLng(x+t,z),yToLat(y+t,z)]);
       }
+      burnTileRows(vals,xs,ys,slopes);
     }
     return encodePng(vals);
   }
@@ -319,3 +328,24 @@ export function registerDemProtocol(ml) {
 }
 // 坂を焼き込んだタイルの URL（坂を変えたら version が変わる）
 export const demTileUrl = () => `${DEM_PROTOCOL}://{z}/{x}/{y}?v=${dem.version}`;
+
+// The renderer borrows the edge texels of neighbouring elevation tiles.
+// During a cut to B1, reloading the old source in place can borrow one
+// neighbour's pre-cut data. This leaves a one-pixel, 9 m ridge across the
+// platforms even though both new tile interiors are correct. Give each
+// side of an underground transition a fresh set of neighbours. The
+// independent hillshade and the cached source ground samples stay valid.
+export function updateTerrainSource(map, resetEdges=false) {
+  const id="cbDem", source=map.getSource(id);
+  if(!source)return;
+  const tiles=[demTileUrl()];
+  if(!resetEdges) {source.setTiles(tiles);return;}
+  const terrain=map.getTerrain();
+  const options={...source.serialize(),tiles};
+  const attached=terrain?.source===id;
+  if(attached)map.setTerrain(null);
+  map.removeSource(id);
+  map.addSource(id,options);
+  // A walker beneath the terrain has intentionally detached it.
+  if(attached)map.setTerrain(terrain);
+}

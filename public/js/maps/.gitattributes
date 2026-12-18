@@ -1,0 +1,3 @@
+# SRI in shared.jsx verifies the original release bytes on every platform.
+*.min.js -text
+*.min.css -text

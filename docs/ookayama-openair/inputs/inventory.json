@@ -1,0 +1,170 @@
+{
+  "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/",
+  "checkedOn": "2026-12-18",
+  "scope": "屋外の照合。桜並木と西芝生、正門から滝プラザ、西1号館と西9号館の段差、南2号館東側。ひょうたん池ほかは既存の経路の参照点。",
+  "modelNote": "記載の建物は屋外からの目標物。外壁・室内は既存および並行の担当範囲。本人撮影のファイル名、時刻、確認できた本数と推定箇所は field-notes.md に記録。",
+  "buildings": [
+    {
+      "id": "w1",
+      "name": "西1号館",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/west/bldg1/"
+    },
+    {
+      "id": "w9",
+      "name": "西9号館",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/west/bldg9/"
+    },
+    {
+      "id": "s2",
+      "name": "南2号館",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg2/"
+    },
+    {
+      "id": "s4",
+      "name": "南4号館",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg4/"
+    },
+    {
+      "id": "taki",
+      "name": "Taki Plaza",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/east/hisaohiroko-taki-plaza/"
+    },
+    {
+      "id": "lib",
+      "name": "図書館",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/east/institute-library/"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "gate-main",
+      "name": "正門から滝プラザまでの広場・ケヤキ",
+      "representation": "model",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/",
+      "observation": "IMG_0382.MOV 17.867、21.000、26.067秒。IMG_0406.MOV 58.467、64.267、67.933秒。"
+    },
+    {
+      "id": "taki-steps",
+      "name": "滝プラザの階段と植え込み",
+      "representation": "model",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/east/hisaohiroko-taki-plaza/",
+      "observation": "IMG_0406.MOV 72.467～98.200秒と S__47112195・196。7段と18段、手すりの中間支持列5本。"
+    },
+    {
+      "id": "sakura",
+      "name": "桜並木と芝生",
+      "representation": "surface",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/",
+      "observation": "IMG_0492.HEIC、IMG_0493.HEIC、IMG_0727.MOV の冒頭、112～119秒、S__47104049ほか。円盤灯、座板、横断する板の配置を照合。"
+    },
+    {
+      "id": "south-avenue",
+      "name": "南2号館東のイチョウと低い道",
+      "representation": "model",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg2/",
+      "observation": "IMG_1138.MOV 4.833～27.568秒、IMG_1392.MOV 8.867～13.333秒。"
+    },
+    {
+      "id": "west-lane",
+      "name": "西1号館と西9号館付近の上下の道",
+      "representation": "surface",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/west/bldg9/",
+      "observation": "IMG_1382.MOV 165.533～263.633秒。樹列、手すり、横断帯、擁壁を照合。"
+    }
+  ],
+  "terrain": {
+    "pointCloud": {
+      "status": "used",
+      "sourceUrl": "https://www.geospatial.jp/ckan/dataset/tokyopc-23ku-2024",
+      "source": "東京都区部点群 09LD4655、4656、4665、4666。ヘッダーの作成年は2023年。2024年公開。平面直角座標第IX系。樹冠の季節差や遮蔽がある。"
+    },
+    "elevation": {
+      "sourceUrl": "https://maps.gsi.go.jp/development/ichiran.html",
+      "method": "国土地理院の標高タイルを基に歩道、取付坂、階段の高さを補正。東京都の区部点群で路面、幹、段差、植え込みなどを補い、本人撮影の映像を優先。季節や遮蔽による欠測は field-notes.md に記録。"
+    }
+  },
+  "routeNote": "入口は campus.json の entryNode に対応。hasSteps は経路グラフ上の階段辺の有無。踊り場と1段ずつの蹴上げは実写・歩行試験で別に照合。階段回避は車いすでの利用可否を保証しない。",
+  "routeChecks": [
+    {
+      "from": "gate-main",
+      "to": "main",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 264,
+      "avoidingStairsMeters": 264,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/"
+    },
+    {
+      "from": "gate-main",
+      "to": "70th",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 184,
+      "avoidingStairsMeters": 184,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/"
+    },
+    {
+      "from": "gate-main",
+      "to": "w1",
+      "hasSteps": true,
+      "stepFree": true,
+      "modelMeters": 297,
+      "avoidingStairsMeters": 358,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/west/bldg1/"
+    },
+    {
+      "from": "gate-main",
+      "to": "w9",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 254,
+      "avoidingStairsMeters": 254,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/west/bldg9/"
+    },
+    {
+      "from": "gate-main",
+      "to": "s2",
+      "hasSteps": true,
+      "stepFree": true,
+      "modelMeters": 429,
+      "avoidingStairsMeters": 497,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg2/"
+    },
+    {
+      "from": "gate-main",
+      "to": "s4",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 422,
+      "avoidingStairsMeters": 422,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg4/"
+    },
+    {
+      "from": "gate-main",
+      "to": "lib",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 127,
+      "avoidingStairsMeters": 127,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/east/institute-library/"
+    },
+    {
+      "from": "gate-main",
+      "to": "taki",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 74,
+      "avoidingStairsMeters": 74,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/east/hisaohiroko-taki-plaza/"
+    },
+    {
+      "from": "gate-main",
+      "to": "sakura",
+      "hasSteps": false,
+      "stepFree": true,
+      "modelMeters": 180,
+      "avoidingStairsMeters": 180,
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/"
+    }
+  ]
+}

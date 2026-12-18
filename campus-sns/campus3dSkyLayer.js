@@ -3,9 +3,11 @@
 // その上に、太陽（大気を通った色・まわりの光）、月（太陽の向きから満ち欠け）、星表の恒星・肉眼で見える惑星、
 // 雲（量・暗さ・種類・風で流れる）、霧（見通し）、稲光。夜は街の明かりで空の下のほうと雲の底が明るい（東京）。
 // 状態は campus3dEnv の envAt（setEnv）。DOM は使わない
-import { PER_M, compile, matrixFor } from "./campus3dLayer.js";
+import { PER_M, matrixFor } from "./campus3dLayer.js";
+import { linkProgram } from "./campus3dPrograms.js";
 import { BOLT_SEGS, dirOf, lightningCreate, lightningStep } from "./campus3dEnv.js";
-import { createStarField, twilightLimit } from "./campus3dStars.js";
+import { createStarField } from "./campus3dStars.js";
+import { guideChoices, guideGeometry, stellarAir } from "./campus3dStarGuide.js";
 import { createMoonTextures, MOON_SURFACE, moonFromEye } from "./campus3dMoonSurface.js";
 
 export const SKY_LAYER_ID = "cb-sky";
@@ -64,14 +66,13 @@ function buildTrans(turb) {
   }
   return T;
 }
-function transAt(T, h, mu) {
+function transAt(T, h, mu, out = [0, 0, 0]) {
   const fi = Math.sqrt(Math.min(1, Math.max(0, h / (R_A - R_E)))) * (TH - 1);
   const fj = ((Math.min(1, Math.max(MU0, mu)) - MU0) / (1 - MU0)) * (TMU - 1);
   const i0 = Math.min(TH - 2, Math.floor(fi));
   const j0 = Math.min(TMU - 2, Math.floor(fj));
   const a = fi - i0;
   const b = fj - j0;
-  const out = [0, 0, 0];
   for (let c = 0; c < 3; c++) {
     const v00 = T[(i0 * TMU + j0) * 3 + c];
     const v01 = T[(i0 * TMU + j0 + 1) * 3 + c];
@@ -99,70 +100,66 @@ const FIB = (() => {
   }
   return out;
 })();
+// Air density, optical depth and path length are independent of the
+// direction to the sun. Integrate them once per ray for all 28 columns.
+// Keep the old sampling order per column and round only at the final LUT.
+const solarMu=Float64Array.from({length:MMU},(_,j)=>MMU0+((1-MMU0)*j)/(MMU-1));
+const solarX=solarMu.map(mu=>Math.sqrt(Math.max(0,1-mu*mu)));
 function buildMulti(T, turb) {
   const out = new Float32Array(MH * MMU * 3);
   const NS = 12;
+  const L2=new Float64Array(MMU*3), ts=[0,0,0], power=[0,0,0];
   for (let i = 0; i < MH; i++) {
     const h = ((i / (MH - 1)) ** 2) * (R_A - R_E);
     const r = R_E + h;
-    for (let j = 0; j < MMU; j++) {
-      const mu = MMU0 + ((1 - MMU0) * j) / (MMU - 1);
-      const sd = [Math.sqrt(Math.max(0, 1 - mu * mu)), 0, mu];
-      const L2 = [0, 0, 0];
-      const fms = [0, 0, 0];
-      for (const w of FIB) {
-        const b = r * w[2];
-        const dg = b * b - (r * r - R_E * R_E);
-        const ground = w[2] < 0 && dg > 0;
-        const tmax = ground ? -b - Math.sqrt(dg) : -b + Math.sqrt(Math.max(0, b * b - (r * r - R_A * R_A)));
-        const ds = tmax / NS;
-        const tau = [0, 0, 0];
-        for (let k = 0; k < NS; k++) {
-          const t = (k + 0.5) * ds;
-          const p = [w[0] * t, w[1] * t, r + w[2] * t];
-          const rp = Math.hypot(p[0], p[1], p[2]);
-          const hp = Math.max(0, rp - R_E);
-          const d = dens(hp);
-          const mus = (p[0] * sd[0] + p[2] * sd[2]) / rp;
-          const ts = transAt(T, hp, mus);
-          for (let c = 0; c < 3; c++) {
-            const ss = B_R[c] * d[0] + MIE_S * turb * d[1];
-            const se = B_R[c] * d[0] + MIE_E * turb * d[1] + B_O[c] * d[2];
-            const tr = Math.exp(-(tau[c] + (se * ds) / 2));
-            L2[c] += (tr * ss * ts[c] * ds) / (4 * Math.PI);
-            fms[c] += tr * ss * ds;
-            tau[c] += se * ds;
-          }
+    const fms=[0,0,0];
+    L2.fill(0);
+    for(const w of FIB) {
+      const b = r * w[2];
+      const dg = b * b - (r * r - R_E * R_E);
+      const ground = w[2] < 0 && dg > 0;
+      const tmax = ground ? -b - Math.sqrt(dg) : -b + Math.sqrt(Math.max(0, b * b - (r * r - R_A * R_A)));
+      const ds=tmax/NS, tau=[0,0,0];
+      for(let k=0;k<NS;k++){
+        const t=(k+.5)*ds, x=w[0]*t, z=r+w[2]*t;
+        const rp=Math.hypot(x,w[1]*t,z),hp=Math.max(0,rp-R_E);
+        const d=dens(hp);
+        for(let c=0;c<3;c++){
+          const ss = B_R[c] * d[0] + MIE_S * turb * d[1];
+          const se = B_R[c] * d[0] + MIE_E * turb * d[1] + B_O[c] * d[2];
+          power[c]=Math.exp(-(tau[c]+se*ds/2))*ss;
+          fms[c]+=power[c]*ds;
+          tau[c]+=se*ds;
         }
-        if (ground) {
-          const gp = [w[0] * tmax, w[1] * tmax, r + w[2] * tmax];
-          const gr = Math.hypot(gp[0], gp[1], gp[2]);
-          const mug = (gp[0] * sd[0] + gp[2] * sd[2]) / gr;
-          if (mug > 0) {
-            const tg = transAt(T, 0, mug);
-            for (let c = 0; c < 3; c++) L2[c] += (Math.exp(-tau[c]) * tg[c] * mug * ALBEDO) / Math.PI;
-          }
+        for(let j=0;j<MMU;j++){
+          transAt(T,hp,(x*solarX[j]+z*solarMu[j])/rp,ts);
+          for(let c=0;c<3;c++) L2[j*3+c]+=power[c]*ts[c]*ds/(4*Math.PI);
         }
       }
-      const o = (i * MMU + j) * 3;
-      for (let c = 0; c < 3; c++) {
-        // 球の積分（等方の位相 1/4π × 1 本あたり 4π/本数）。何度でも散る分は 1/(1 - f) の等比級数
-        const l2 = L2[c] / FIB.length;
-        const f = fms[c] / FIB.length;
-        out[o + c] = l2 / Math.max(0.05, 1 - f);
+      if(!ground)continue;
+      const x=w[0]*tmax,z=r+w[2]*tmax,gr=Math.hypot(x,w[1]*tmax,z);
+      for(let c=0;c<3;c++)power[c]=Math.exp(-tau[c]);
+      for(let j=0;j<MMU;j++){
+        const mug=(x*solarX[j]+z*solarMu[j])/gr;
+        if(mug<=0)continue;
+        transAt(T,0,mug,ts);
+        for(let c=0;c<3;c++) L2[j*3+c]+=power[c]*ts[c]*mug*ALBEDO/Math.PI;
       }
+    }
+    for(let j=0;j<MMU;j++)for(let c=0;c<3;c++){
+      const l2=L2[3*j+c]/FIB.length;
+      out[(i*MMU+j)*3+c]=l2/Math.max(.05,1-fms[c]/FIB.length);
     }
   }
   return out;
 }
-function multiAt(Mt, h, mu) {
+function multiAt(Mt, h, mu, out = [0, 0, 0]) {
   const fi = Math.sqrt(Math.min(1, Math.max(0, h / (R_A - R_E)))) * (MH - 1);
   const fj = ((Math.min(1, Math.max(MMU0, mu)) - MMU0) / (1 - MMU0)) * (MMU - 1);
   const i0 = Math.min(MH - 2, Math.floor(fi));
   const j0 = Math.min(MMU - 2, Math.floor(fj));
   const a = fi - i0;
   const b = fj - j0;
-  const out = [0, 0, 0];
   for (let c = 0; c < 3; c++) {
     const v00 = Mt[(i0 * MMU + j0) * 3 + c];
     const v01 = Mt[(i0 * MMU + j0 + 1) * 3 + c];
@@ -224,50 +221,49 @@ export function skyTable(sunEl, { turbidity = 1.6, T = null, Mt = null, gain = 1
   const Mm = Mt || buildMulti(Tt, turbidity);
   const night = smooth(-6, -16, sunEl);
   const ex = (exposure ?? exposureAt(sunEl)) * gain;
-  const s = [0, Math.cos(sunEl * DEG), Math.sin(sunEl * DEG)];
-  const P0 = [0, 0, R_E + OBS];
+  const sy=Math.cos(sunEl*DEG),sz=Math.sin(sunEl*DEG),r0=R_E+OBS;
   const data = new Uint8Array(SW * SH * 4);
   const lin = new Float32Array(SW * SH * 3);
-  const N = 22;
+  const N=22, ts=[0,0,0],ms=[0,0,0];
+  const column=new Float64Array(SW*3),cosine=new Float64Array(SW);
+  const rayleigh=new Float64Array(SW),mie=new Float64Array(SW);
   for (let yi = 0; yi < SH; yi++) {
+    // At a given elevation the radial profile is the same for all
+    // azimuths. Only the angle to the sun and its illumination vary.
     const e = ((yi / (SH - 1)) ** 2) * 90 * DEG;
-    for (let xi = 0; xi < SW; xi++) {
-      const ph = (xi / (SW - 1)) * Math.PI;
-      const v = [Math.cos(e) * Math.sin(ph), Math.cos(e) * Math.cos(ph), Math.sin(e)];
-      const b = P0[2] * v[2];
-      const L = -b + Math.sqrt(b * b - (P0[2] * P0[2] - R_A * R_A));
-      const cth = v[0] * s[0] + v[1] * s[1] + v[2] * s[2];
-      const pr = PHASE_R(cth);
-      const pm = PHASE_M(cth);
-      let tr = 0;
-      let tm = 0;
-      let to = 0;
-      const acc = [0, 0, 0];
-      for (let k = 0; k < N; k++) {
-        const ta = L * (k / N) ** 2;
-        const tb = L * ((k + 1) / N) ** 2;
-        const ds = tb - ta;
-        const t = (ta + tb) / 2;
-        const p = [v[0] * t, v[1] * t, P0[2] + v[2] * t];
-        const r = Math.hypot(p[0], p[1], p[2]);
-        const h = Math.max(0, r - R_E);
-        const d = dens(h);
-        tr += d[0] * ds;
-        tm += d[1] * ds;
-        to += d[2] * ds;
-        const mus = (p[0] * s[0] + p[1] * s[1] + p[2] * s[2]) / r;
-        const ts = transAt(Tt, h, mus);
-        const ms = multiAt(Mm, h, mus);
-        for (let c = 0; c < 3; c++) {
-          const tv = Math.exp(-(B_R[c] * tr + MIE_E * turbidity * tm + B_O[c] * to));
-          const sr = B_R[c] * d[0];
-          const sm = MIE_S * turbidity * d[1];
-          acc[c] += tv * (ts[c] * (sr * pr + sm * pm) + (sr + sm) * ms[c]) * ds;
+    const vy=Math.cos(e),vz=Math.sin(e),b=r0*vz;
+    const L=-b+Math.sqrt(b*b-(r0*r0-R_A*R_A));
+    column.fill(0);
+    for(let i=0;i<SW;i++){
+      cosine[i]=vy*Math.cos((i/(SW-1))*Math.PI);
+      const cth=cosine[i]*sy+vz*sz;
+      rayleigh[i]=PHASE_R(cth);
+      mie[i]=PHASE_M(cth);
+    }
+    let tr=0,tm=0,to=0;
+    const tv=[0,0,0],sr=[0,0,0];
+    for(let k=0;k<N;k++){
+      const ta=L*(k/N)**2,tb=L*((k+1)/N)**2;
+      const ds=tb-ta,t=(ta+tb)/2,z=r0+vz*t;
+      const r=Math.hypot(vy*t,z),h=Math.max(0,r-R_E),d=dens(h);
+      tr+=d[0]*ds;
+      tm+=d[1]*ds;
+      to+=d[2]*ds;
+      const sm=MIE_S*turbidity*d[1];
+      for(let c=0;c<3;c++){
+        tv[c]=Math.exp(-(B_R[c]*tr+MIE_E*turbidity*tm+B_O[c]*to));
+        sr[c]=B_R[c]*d[0];
+      }
+      for(let i=0;i<SW;i++){
+        const mus=(cosine[i]*t*sy+z*sz)/r;
+        transAt(Tt,h,mus,ts);
+        multiAt(Mm,h,mus,ms);
+        for(let c=0;c<3;c++){
+          column[3*i+c]+=tv[c]*(ts[c]*(sr[c]*rayleigh[i]+sm*mie[i])+(sr[c]+sm)*ms[c])*ds;
         }
       }
-      const o = (yi * SW + xi) * 3;
-      for (let c = 0; c < 3; c++) lin[o + c] = acc[c] * E_SUN;
     }
+    for(let i=0;i<column.length;i++)lin[yi*SW*3+i]=column[i]*E_SUN;
   }
   // 色（目の慣れ → sRGB）＋夜の街の明かり
   let zen = [0, 0, 0];
@@ -288,7 +284,7 @@ export function skyTable(sunEl, { turbidity = 1.6, T = null, Mt = null, gain = 1
     }
   }
   // 地上での太陽の色（大気を通ったあと）
-  const ts = transAt(Tt, OBS, Math.sin(sunEl * DEG));
+  transAt(Tt, OBS, Math.sin(sunEl * DEG), ts);
   const mx = Math.max(ts[0], ts[1], ts[2], 1e-6);
   const sunColor = ts.map((v) => toSrgb(Math.min(1, v / mx)));
   const sunPower = Math.min(1, (ts[0] + ts[1] + ts[2]) / 3 / 0.75); // 白いほど強い（沈むと 0）
@@ -476,6 +472,31 @@ uniform vec4 u_bolt;     // 落雷の光の道：方位（ラジアン）・明�
 uniform vec4 u_boltBox;  // 光の道のある範囲：横の角の最小・最大、高さの角の最小・最大（ラジアン）
 uniform vec4 u_seg[${BOLT_SEGS}]; // 光の道の線（横の角・高さの角の 2 点）
 const float PI = 3.14159265;
+// Optional guide. Trace great-circle segments against the sky before the
+// campus depth pass, with the same cloud transmission as the stars.
+uniform vec4 u_findCone, u_findPoints[7], u_findArcs[16];
+uniform ivec2 u_findCount;
+vec3 skyGuide(vec3 d, float angularPixel) {
+  if(u_findCount.x==0 || dot(d,u_findCone.xyz)<u_findCone.w) return vec3(0.);
+  float px=max(.000001,angularPixel);
+  float ring=0.,nearest=100.;
+  float r=u_findCount.x==1?10.5:clamp(.0085/px,3.,5.2);
+  for(int i=0;i<7;i++){
+    if(i>=u_findCount.x)break;
+    float dist=length(d-u_findPoints[i].xyz)/px;
+    nearest=min(nearest,dist);
+    ring=max(ring,u_findPoints[i].w*(1.-smoothstep(.16,1.05,abs(dist-r))));
+  }
+  float line=0.;
+  for(int i=0;i<8;i++){
+    if(i>=u_findCount.y)break;
+    vec4 mid=u_findArcs[2*i+1];
+    if(dot(mid.xyz,d)<mid.w)continue;
+    float dist=abs(dot(u_findArcs[2*i].xyz,d))/px;
+    line=max(line,1.-smoothstep(.06,.96,dist));
+  }
+  return vec3(.27,.51,.63)*line*.72*smoothstep(r+.62,r+2.52,nearest)+vec3(.84,.75,.46)*ring*.92;
+}
 ${MOON_SURFACE}
 ${CLOUDS}
 void main() {
@@ -556,8 +577,18 @@ void main() {
       }
       float silver = pow(max(sc,0.0),10.0)*(1.15-0.85*dens)*(1.0-u_cloud.y);
       vec3 lit = u_sunCol*(0.72*shade+silver)*sunUp*mix(0.35,1.0,u_sunPow)+u_ambient*(0.64+0.16*shade);
-      float underside=mix(0.93+0.10*dens,0.52+0.63*shade,min(1.0,u_moonLight*3.0));
+      float underside=mix(.83+.36*dens+.64*(mass-.5),.52+.63*shade,min(1.,u_moonLight*3.));
+      underside*=1.-.26*smoothstep(.06,.8,d.z);
       vec3 col = mix(lit,lit*vec3(0.33,0.34,0.37),u_cloud.y)+u_glow*u_night*underside;
+      // A low unbroken layer scatters daylight from the whole hemisphere.
+      // IMG_0494: the opening behind the fine branches is near white even
+      // though there is no sharp sun shadow. Keep storm bases and dusk dark.
+      if(abs(u_cloud.z-1.)<.25) {
+        float bounce=smoothstep(.53,.88,u_cloud.x)*smoothstep(-.023,.28,u_sun.z);
+        float depth=smoothstep(.22,.91,u_cloud.y);
+        vec3 diffuse=mix(vec3(.94,.96,.986),vec3(.405,.446,.51),depth);
+        col=mix(col,diffuse*(.959+.078*mass+.056*(shade-.85)),bounce*.89);
+      }
       col += vec3(0.11,0.13,0.17)*moonCloud*(0.48+0.72*shade+0.32*(1.0-dens));
       col += vec3(0.8,0.84,1.0)*u_flash*(0.04+0.6*cgl)*(0.5+0.5*dens)*(0.7+0.6*mass);
       sky = mix(sky,col,dens);
@@ -567,6 +598,10 @@ void main() {
   // its surface detail while the surrounding cloud can still scatter moonlight.
   float moonThroughCloud = (1.0-dens)*exp(-dens*(0.7+5.0*u_cloud.y));
   sky += lunarContrast*moonThroughCloud;
+  if(u_findCount.x>0 && dens<.8 && d.z>0. && mc<.99997) {
+    float through=exp(-7.5*dens*dens)*(1.-smoothstep(.7,.91,dens));
+    sky+=skyGuide(d,max(max(length(dx),length(dy)),.76*u_pix))*through;
+  }
   // 落雷の光の道（雲の底から地面まで。下のほうは建物・地形が上に描かれて隠れる）
   if (u_bolt.y > 0.003) {
     float bel = asin(clamp(d.z, -1.0, 1.0));
@@ -669,16 +704,24 @@ export function createSkyLayer() {
   let map = null;
   let gl = null;
   let prog = null;
+  let pending = null;
   let tex = null;
   let noiseTex = null;
   let moonTextures = null;
   let ndcBuf = null;
   let dirBuf = null;
   let starField = null;
+  let findKey = "", findShape = null;
+  const updateGuide=()=>{
+    layer.target=findKey ? guideChoices(env,findKey)[0] : null;
+    findShape=guideGeometry(layer.target);
+  };
   let env = null;
   let table = null;
   let tableKey = "";
-  let T = null;
+  // Quantized from 1.5 through 4 in quarter steps. Even after all
+  // conditions have been visited the two tables need < 0.5 MiB.
+  const atmospheres=new Map();
   let dirty = true;
   const wind = [0, 0];
   let lastT = 0;
@@ -689,12 +732,18 @@ export function createSkyLayer() {
   const NDC = new Float32Array([-1, -1, 3, -1, -1, 3]);
   const layer = {
     id: SKY_LAYER_ID,
+    find(key) {
+      findKey=key||"";
+      updateGuide();
+      map?.triggerRepaint();
+      return layer.target;
+    },
     type: "custom",
     renderingMode: "3d",
     onAdd(m, g) {
       map = m;
       gl = g;
-      prog = compile(gl, VS, FS);
+      pending = linkProgram(gl, VS, FS);
       ndcBuf = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, ndcBuf);
       gl.bufferData(gl.ARRAY_BUFFER, NDC, gl.STATIC_DRAW);
@@ -717,6 +766,8 @@ export function createSkyLayer() {
         starField?.remove();
         moonTextures?.remove();
         if (prog) gl.deleteProgram(prog.p);
+        pending?.cancel();
+        pending = prog = null;
         if (ndcBuf) gl.deleteBuffer(ndcBuf);
         if (dirBuf) gl.deleteBuffer(dirBuf);
         if (tex) gl.deleteTexture(tex);
@@ -728,6 +779,14 @@ export function createSkyLayer() {
     },
     render(g, args) {
       if (!env || !table || !map) return;
+      if(pending) {
+        if(!pending.ready()){map.triggerRepaint();return;}
+        const job=pending;
+        pending=null;
+        try{ prog=job.finish(); }
+        catch(error){console.warn("[3D map] sky shader",error.message);return;}
+      }
+      if(!prog)return;
       // 雷は空が見えないとき（真上から見ている）も進める（建物の光に使う）
       const now = performance.now();
       const W = env.weather || {};
@@ -822,6 +881,13 @@ export function createSkyLayer() {
       gl.uniform4fv(p.loc("u_lunarEarth"), moon.earth);
       gl.uniform3fv(p.loc("u_moonTransmission"), u.moonTransmission);
       gl.uniform1f(p.loc("u_night"), u.night);
+      gl.uniform2i(p.loc("u_findCount"),findShape ? findShape.pins.length/4 : 0,
+        findShape ? findShape.arcs.length/8 : 0);
+      if(findShape){
+        gl.uniform4fv(p.loc("u_findCone"),findShape.focus);
+        gl.uniform4fv(p.loc("u_findPoints[0]"),findShape.pins);
+        if(findShape.arcs.length)gl.uniform4fv(p.loc("u_findArcs[0]"),findShape.arcs);
+      }
       gl.uniform1f(p.loc("u_moonLight"), u.moonLight);
       gl.uniform1f(p.loc("u_pix"), ((map.transform.fov || 37) * DEG) / Math.max(1, map.getCanvas().clientHeight));
       gl.uniform4fv(p.loc("u_cloud"), u.cloud);
@@ -863,6 +929,7 @@ export function createSkyLayer() {
   // 状態を渡す。太陽の高さが 0.15° 変わるか、にごりが変わったら空の表を作り直す
   layer.setEnv = (e) => {
     env = e;
+    if(findKey)updateGuide();
     const W = e.weather || {};
     const fogM = Number(W.fog) || 30000;
     // にごり：晴れて見通しがよいと 1.5、もや・霧ほど大きい（0.25 ずつ。変わると表を作り直す 80ms ほど）
@@ -871,7 +938,8 @@ export function createSkyLayer() {
     const tableElevation = Math.max(-24, e.sun.elevation);
     const key = `${Math.round(tableElevation / 0.15)}|${turb}`;
     if (key !== tableKey) {
-      if (!T || T.turbidity !== turb) T = atmosphere(turb);
+      let T=atmospheres.get(turb);
+      if(!T){T=atmosphere(turb);atmospheres.set(turb,T);}
       table = skyTable(tableElevation, { turbidity: turb, T: T.T, Mt: T.Mt });
       tableKey = key;
       dirty = true;
@@ -892,9 +960,9 @@ export function createSkyLayer() {
     // 雲を下から照らす空の色：くもりほど灰色
     const ambient = lerp3(table.zenith, [0.62, 0.64, 0.67], cloud * 0.6).map((v) => v * (1 - 0.55 * night));
     const glow = [0.205, 0.19, 0.194]; // 市街地の夜間照明に照らされた雲底
-    const moonUp = smooth(-1, 3, e.moon.elevation);
+    const starAir=stellarAir(e);
     const airmass = 1 / (Math.max(0, e.moon.dir[2]) + 0.50572 * (Math.max(0, e.moon.elevation) + 6.07995) ** -1.6364);
-    const moonLight = moonUp * e.moon.sunlightFraction * e.moon.lit ** 1.65 * (0.35 + 0.65*Math.sqrt(Math.max(0,e.moon.dir[2])));
+    const moonLight=starAir[3];
     layer.uniforms = {
       sun: e.sun.dir,
       sunCol: table.sunColor,
@@ -907,7 +975,7 @@ export function createSkyLayer() {
       night,
       // The rows of local → J2000 are the columns of its inverse (an orthonormal rotation).
       equatorialToLocal: new Float32Array(e.stars.flat()),
-      starAir: [twilightLimit(sunEl), 0.20 + 0.36*(1-smooth(3000,30000,vis)), fogAmt, moonLight],
+      starAir,
       showStars: sunEl < 3 && fogAmt < 0.98,
       overcast: cloud >= 0.97 && (W.type === "stratus" || W.type === "cumulonimbus"),
       cloud: [cloud, dark, CLOUD_TYPE[W.type] ?? 0, CLOUD_HEIGHT[W.type] ?? CLOUD_HEIGHT.cumulus],

@@ -5,6 +5,7 @@ import { raycastMesh } from "../campus-sns/campus3dDebug.js";
 import { detailView, normalizeFeature, pointInRing, toXY } from "../campus-sns/campus3dFeatures.js";
 import { addFloor, roofCeiling } from "../campus-sns/campus3dInterior.js";
 import { buildMesh, Mesh, worldOf } from "../campus-sns/campus3dMesh.js";
+import { addCafeBowChair, addFoldedLounge, addSeattleTable } from "../campus-sns/campus3dTakiLobby.js";
 import { collectSeats, seatPick, sitPose } from "../campus-sns/campus3dSeats.js";
 import { walkWorld } from "../campus-sns/campus3dWalk.js";
 
@@ -21,9 +22,60 @@ const styled=style=>floor.items.filter(it=>it.style===style);
 const origin=toXY([139.68455,35.60618]), angle=-7.44*Math.PI/180;
 const onPlan=(x,y)=>[origin[0]+x*Math.cos(angle)-y*Math.sin(angle),origin[1]+x*Math.sin(angle)+y*Math.cos(angle)];
 
-test("the three lounge pairs and the sixteen café chairs are reachable and face their own tables",()=>{
-  const seats=collectSeats([floor],groundAt);
-  for (const [seatStyle,tableStyle,n] of [["folded","lobbyLow",3],["cafeBow","cafePedestal",8]]) {
+function singleFixture(style,build) {
+  const item=styled(style)[0], r=ring(item);
+  const W=distance(r[0],r[1]), D=distance(r[1],r[2]), H=item.z1-item.z0;
+  const F={a:[-W/2,D/2],b:[W/2,D/2],nf:[0,1],L:W};
+  const m=new Mesh();
+  build({m},F,D,0,H,()=>[.6,.6,.6,1],style);
+  return {mesh:m.result(),W,D,H};
+}
+
+test("1F sofas are closed across the centre seam and around the end opening, including at guide resolution",()=>{
+  const {mesh,W,D,H}=singleFixture("folded",addFoldedLounge);
+  const up=(x,y)=>raycastMesh(mesh,{o:[...worldOf([x,y]),H+.1],d:[0,0,-1]});
+  for(const span of [-.93,-.52,0,.52,.93]) {
+    const seat=up(span*W/2,-.21*D), crown=up(span*W/2,.275*D);
+    assert.ok(seat && H+.1-seat.t>H*.40 && H+.1-seat.t<H*.49,"plump seat at each seating position");
+    assert.ok(crown && H+.1-crown.t>H*.90,"the upholstered back continues across the centre");
+  }
+  const across=(y,z)=>raycastMesh(mesh,{o:[...worldOf([-W,y*D]),z*H],d:[1,0,0]});
+  assert.equal(across(.28,.61),null,"open triangular passage along the back, viewed from the aisle");
+  assert.ok(across(.28,.90));
+  const [east]=worldOf([1,0]), [,north]=worldOf([0,1]);
+  const edges=new Map();
+  for(let i=0;i<mesh.count;i+=3) {
+    const triangle=[i,i+1,i+2].map(j=>[
+      mesh.pos[3*j]/east,mesh.pos[3*j+1]/north,mesh.pos[3*j+2],
+    ].map(v=>Math.round(v*500)).join(","));
+    assert.equal(new Set(triangle).size,3,"survives 2 mm export");
+    for(let j=0;j<3;j++){
+      const key=[triangle[j],triangle[(j+1)%3]].sort().join("|");
+      edges.set(key,(edges.get(key)||0)+1);
+    }
+  }
+  const bad=[...edges.entries()].filter(([,n])=>n!==2);
+  assert.deepEqual(bad.slice(0,3),[],"fabric, caps, base and both steel sleds have no open edges");
+});
+
+test("the standing table footrest and bentwood chair stretcher run all the way around their support",()=>{
+  const table=singleFixture("cafeHigh",addSeattleTable), chair=singleFixture("cafeBow",addCafeBowChair);
+  for (let i=0;i<12;i++) {
+    const a=i*Math.PI/6;
+    for(const [o,rx,ry,z] of [
+      [table,table.W*.293,table.W*.293,table.H*.275],
+      [chair,chair.W*.337*Math.SQRT2,chair.D*.310*Math.SQRT2,Math.min(.45,chair.H*.56)*.69],
+    ]) {
+      const hit=raycastMesh(o.mesh,{o:[...worldOf([rx*Math.cos(a),ry*Math.sin(a)]),z+.035],d:[0,0,-1]});
+      assert.ok(hit && hit.t<.031,`ring at ${i}/12 of a turn`);
+    }
+  }
+});
+
+function verifyPairs(active,world,cafeTables) {
+  const seats=collectSeats([active],groundAt);
+  const styled=style=>active.items.filter(it=>it.style===style);
+  for (const [seatStyle,tableStyle,n] of [["folded","lobbyLow",3],["cafeBow","cafePedestal",cafeTables]]) {
     const tables=styled(tableStyle).map(middle), assignments=Array(n).fill(0);
     assert.equal(tables.length,n);
     assert.equal(styled(seatStyle).length,2*n);
@@ -34,6 +86,13 @@ test("the three lounge pairs and the sixteen café chairs are reachable and face
       const sideLength=distance(r[0],r[1]);
       const across=r[1].map((v,j)=>(v-r[0][j])/sideLength);
       const approaches=[-1,1].map(s=>c.map((v,k)=>v+s*across[k]*(sideLength/2+.35)));
+      // The café pairs are only ~70 cm apart in the filmed layout.
+      // Stand in the aisles behind the chairs, not in the next chair.
+      if (seatStyle==="cafeBow" && cafeTables===5) {
+        for (const away of [.8,1.18,1.46]) for (const side of [0,-.36,.36,-.67,.67]) {
+          approaches.push(c.map((v,k)=>v+away*(v-target[k])/times[i]+side*across[k]));
+        }
+      }
       const from=approaches.find(p=>{
         if(world.blocked(...p,ground) || Math.abs(world.floorBelow(...p,ground+.1)?.z-ground)>.03) return false;
         const eye=[...p,ground+1.55], delta=[c[0]-p[0],c[1]-p[1],seat.seat-eye[2]];
@@ -46,6 +105,15 @@ test("the three lounge pairs and the sixteen café chairs are reachable and face
     }
     assert.deepEqual(assignments,Array(n).fill(2));
   }
+}
+
+test("the editor retains the original three lounge pairs and sixteen café chairs",()=>{
+  const original=view.map(f=>f.id===source.id?{...f,items:floor.items}:f);
+  verifyPairs(floor,walkWorld({data:{buildings:[],water:[]},features:original,groundAt}),8);
+});
+
+test("the three lounge pairs and five filmed café pairs are reachable and face their own tables",()=>{
+  verifyPairs(view.find(f=>f.id===source.id),world,5);
 });
 
 test("the cut concrete panels retain the stair opening and have metre-scale construction joints",()=>{

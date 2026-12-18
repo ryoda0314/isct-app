@@ -1,0 +1,9 @@
+{
+  "name":"ookayama-public-rooms-check",
+  "private":true,
+  "scripts":{
+    "test":"node check.mjs test",
+    "build":"node check.mjs build",
+    "start":"node check.mjs start"
+  }
+}

@@ -149,6 +149,44 @@ export function phenology(spKey, doy) {
   }
   return st;
 }
+// Shader instances and their projected shadows need the same leaf calendar.
+// In IMG_0492–0494 (Nov 4) and IMG_0727 (Nov 6, 0–19 s) much of the
+// promenade canopy is already open. Remaining leaves are still olive.
+// Keep other trees on their existing calendar, especially the I2 approach.
+export function treeSeason({species,off=0,fallDelay=0,promenade=false,sapling,laneTree,avenuePit,plazaCrown,workshopRow},day) {
+  const d=day+off*(SPECIES[species]?.spread || 0)-fallDelay*smooth(238,278,day);
+  const state=phenology(species,d);
+  // Yellow-green at the avenue and scattered litter in the root bed
+  // on 1–2 November. Early colour alone does not date the main leaf fall.
+  if(avenuePit && species==="ginkgo")state.autumn=Math.max(state.autumn,
+    .46*smooth(282,317,day)+.31*smooth(303,326,d));
+  if(workshopRow && species==="ginkgo"){
+    // IMG_1138 (Nov 13) shows a mostly green canopy above a few
+    // scattered yellow fans. They recur in IMG_1392 on Nov 16.
+    state.litter=Math.max(state.litter,.357*smooth(299,323,day)*(1-smooth(334,354,day)));
+  }
+  if(plazaCrown && species==="zelkova"){
+    state.litter=Math.max(state.litter,.69*smooth(271,312,d)*(1-smooth(328,350,d)));
+  }
+  if (promenade && species==="cherry") {
+    const thinning=sapling ? smooth(267,312,d) : smooth(270,325,d);
+    state.leaf*=1-(sapling ? .984 : .86)*thinning;
+    state.autumn=smooth(296,332,d);
+    state.litter=Math.max(state.litter,.54*thinning*(1-smooth(319,343,d)));
+  }
+  if(laneTree) {
+    // Uneven thinning across the lawn, 6–16 November. Use the same
+    // density for the leaves, their projection and the ground litter.
+    const old=laneTree==="crook" || laneTree==="split" || laneTree==="lean";
+    const thin=laneTree==="crossing" ? .85 : laneTree==="south" ? .36 : old ? .783 : .58;
+    const thinning=thin*smooth(275,329,d);
+    state.leaf=Math.min(state.leaf,1-thinning);
+    state.autumn=smooth(laneTree==="south"?289:306,338,d);
+    state.litter=Math.max(state.litter,thinning*(1-smooth(329,352,d)));
+  }
+  // Flowers have a lower projected density than the same branches in leaf.
+  return {...state,d,shade:Math.max(state.leaf,.65*state.bloom)};
+}
 // 芝生（コウライシバ）：4 月なかばから緑、11 月から枯れ色（推定）
 export function lawnGreen(doy) {
   return smooth(98, 128, doy) * (1 - smooth(300, 330, doy));
@@ -163,6 +201,7 @@ export const WEATHER_PRESETS = {
   hazy: { label: "うす曇り", cloud: 0.55, dark: 0.05, rain: 0, snow: 0, wind: 2, fog: 9000, thunder: false, type: "cirrus" },
   cloudy: { label: "くもり", cloud: 0.86, dark: 0.3, rain: 0, snow: 0, wind: 3, fog: 15000, thunder: false, type: "stratus" },
   drizzle: { label: "小雨", cloud: 0.95, dark: 0.45, rain: 1.2, snow: 0, wind: 2.5, fog: 7000, thunder: false, type: "stratus" },
+  afterRain: { label: "雨上がり", cloud: 0.72, dark: 0.18, rain: 0, snow: 0, wind: 1.7, fog: 14000, thunder: false, type: "stratus" },
   rain: { label: "雨", cloud: 1, dark: 0.62, rain: 6, snow: 0, wind: 4, fog: 4000, thunder: false, type: "stratus" },
   heavy: { label: "大雨", cloud: 1, dark: 0.82, rain: 30, snow: 0, wind: 7, fog: 1200, thunder: false, type: "stratus" },
   storm: { label: "雷雨", cloud: 1, dark: 0.93, rain: 40, snow: 0, wind: 10, fog: 1500, thunder: true, type: "cumulonimbus" },
@@ -171,7 +210,18 @@ export const WEATHER_PRESETS = {
   snow: { label: "雪", cloud: 1, dark: 0.35, rain: 0, snow: 2, wind: 2, fog: 1500, thunder: false, type: "stratus" },
   gale: { label: "強風", cloud: 0.45, dark: 0.1, rain: 0, snow: 0, wind: 15, fog: 20000, thunder: false, type: "cumulus" },
 };
-export const WEATHER_ORDER = ["clear", "fair", "hazy", "cloudy", "drizzle", "rain", "heavy", "storm", "typhoon", "fog", "snow", "gale"];
+export const WEATHER_ORDER = ["clear", "fair", "hazy", "cloudy", "drizzle", "rain", "afterRain", "heavy", "storm", "typhoon", "fog", "snow", "gale"];
+// The public control previews a complete scene. Flashing lightning stays
+// in the developer controls. Unknown URLs never set an observed weather.
+export const WEATHER_CHOICES = ["clear","fair","hazy","cloudy","drizzle","rain","heavy","afterRain","fog","snow"];
+export function linkedWeather(search) {
+  const key=new URLSearchParams(search).get("campusWeather");
+  return WEATHER_CHOICES.includes(key) ? key : "";
+}
+export function previewWeather(key) {
+  const w=weatherCreate();
+  return WEATHER_CHOICES.includes(key) ? weatherPreset(w,key) : w;
+}
 const W_KEYS = ["cloud", "dark", "rain", "snow", "wind", "windDir", "fog", "thunder", "type"];
 
 // 天気の状態（ふだんは観測なし＝不明。デバッグで決めたら手動）。濡れ・積雪は時間で積もる・乾く
@@ -185,11 +235,13 @@ export function weatherCreate() {
 }
 // プリセットを当てる（風向きはそのまま）。雨・雪のプリセットは「しばらく降っている」ところ：濡れ・積雪（自動のとき）も最初から
 export function weatherPreset(W, key) {
+  if (!Object.hasOwn(WEATHER_PRESETS,key)) return W;
   const p = WEATHER_PRESETS[key];
   if (!p) return W;
   for (const k of W_KEYS) if (k in p && k !== "windDir") W[k] = p[k];
   W.preset = key;
   W.src = "manual";
+  if (key==="afterRain" && W.wetAuto) W.wet=.86;
   if (p.rain > 0 && W.wetAuto) W.wet = Math.max(W.wet, Math.min(1, 0.6 + p.rain / 20));
   if (p.snow > 0 && W.snowAuto) W.snowCover = Math.max(W.snowCover, 0.65);
   return W;

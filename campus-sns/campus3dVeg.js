@@ -1,9 +1,17 @@
-import { SPECIES, SPECIES_ORDER, phenology, speciesOf } from "./campus3dEnv.js";
-import { TREE_CLEAR, hashStr, seeded, trunkRadius, worldOf } from "./campus3dMesh.js";
+import { SPECIES, SPECIES_ORDER, treeSeason, speciesOf } from "./campus3dEnv.js";
+import { planted } from "./campus3dPlantInput.js";
+import { porchLitter } from "./campus3dIshikawadaiCherry.js";
+import { plazaLitter } from "./campus3dTsubameGabion.js";
+import { bedFans, landingFans } from "./campus3dSouthWalkTrees.js";
+import { lawnEdge } from "./campus3dLawnEdge.js";
+import { buildLawnGrass, createLawnGrass, prepareLawnGrass } from "./campus3dLawnGrass.js";
+import { TREE_CLEAR, hashStr, seeded, trunkRadius, worldOf, worldX, worldY } from "./campus3dMesh.js";
 import { PLANT_PART as ROLE, plantingModel, treeModel } from "./campus3dPlantModels.js";
 import { CHERRY_SHOOT_BOUNDS, shootGeometry } from "./campus3dShoots.js";
+import { woodland } from "./campus3dWoodland.js";
 import { overLids, terraceLid, toLngLat, toXY } from "./campus3dFeatures.js";
-import { PER_M, cameraOf, compile, lightVector, matrixFor } from "./campus3dLayer.js";
+import { PER_M, cameraOf, lightVector, matrixFor } from "./campus3dLayer.js";
+import { linkProgram } from "./campus3dPrograms.js";
 
 export const VEG_LAYER_ID = "cb-veg";
 const DEG = Math.PI / 180;
@@ -48,9 +56,8 @@ class VegMesh {
     }
     const o = index * STRIDE,
       data = this.bytes;
-    const [x, y] = worldOf(xy);
-    this.floats[o / 4] = x;
-    this.floats[o / 4 + 1] = y;
+    this.floats[o / 4] = worldX(xy[0]);
+    this.floats[o / 4 + 1] = worldY(xy[1]);
     this.floats[o / 4 + 2] = z;
     data[o + 12] = signed(n[0]);
     data[o + 13] = signed(-n[1]); // Mercator y points south.
@@ -80,6 +87,13 @@ class VegMesh {
 }
 
 const perM = Math.hypot(...PER_M.e);
+
+// With camera roll the horizontal screen axis also contains a height
+// component. Matrix z is in metres already. Match the unrolled detail
+// distance at the same focal length, even for portrait recordings.
+export function plantFocal(matrix,width,exaggeration=1){
+  return .5*width*Math.hypot(matrix[0]*perM,matrix[4]*perM,matrix[8]/(exaggeration||1));
+}
 const RECORD = 12;
 const emptyBounds = () => [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
 function includeShoot(b, x, y, low, high, pad) {
@@ -96,11 +110,12 @@ function includeShoot(b, x, y, low, high, pad) {
 function packShootCells(group) {
   const values = group.values,
     bins = new Map();
+  const sizeM=group.kind==="woodland"?28:3.2;
   for (let i = 0; i < values.length; i += RECORD) {
     const x = values[i],
       y = values[i + 1],
       z = values[i + 2];
-    const cell = Math.floor(x / (3.2 * perM)) + "," + Math.floor(y / (3.2 * perM)) + "," + Math.floor(z / 3.2);
+    const cell = Math.floor(x / (sizeM * perM)) + "," + Math.floor(y / (sizeM * perM)) + "," + Math.floor(z / sizeM);
     let bin = bins.get(cell);
     if (!bin) {
       bin = { offsets: [], bounds: emptyBounds(), size: 0 };
@@ -164,7 +179,7 @@ class ShootInstances {
       group = { ...this.tree, kind, effect, bounds: emptyBounds(), size: 0, values: [] };
       this.parts.set(key, group);
     }
-    const [x, y] = worldOf(at),
+    const x = worldX(at[0]), y = worldY(at[1]),
       z = at[2];
     const cy = Math.cos(az / 2),
       sy = Math.sin(az / 2),
@@ -224,14 +239,22 @@ class ShootInstances {
 function fallenPieces(inst, f, p, groundAt, species, female, base, radius) {
   const rnd = seeded(hashStr(f.id + "/fallen"));
   const leafKind = species === "ginkgo" ? "fallenFan" : "fallenLeaf";
-  const count = Math.min(330, Math.max(24, Math.round(Math.PI * radius * radius * 1.7)));
+  if(f.avenueGrate)bedFans(inst,f.avenueGrate,base,trunkRadius(f),seeded(hashStr(f.id+"/bed")));
+  if(f.approachBranch==="porch")porchLitter(inst,p,rnd,q=>groundAt(toLngLat(q)));
+  if(f.w5LeafRows)plazaLitter(inst,f,leafKind,rnd);
+  const oldRow=f.promenade && !f.sapling;
+  const count = f.plazaCrown ? 1270 :
+    Math.min(oldRow ? 910 : 330, Math.max(24, Math.round(Math.PI * radius * radius * (oldRow ? 6.5 : 1.7))));
   const slopes = new Map(),
     meterGround = (q) => groundAt(toLngLat(q));
   for (let i = 0; i < count; i++) {
     const a = TAU * rnd(),
-      r = radius * Math.sqrt(rnd());
-    const x = p[0] + r * Math.cos(a),
-      y = p[1] + r * Math.sin(a),
+      r = f.plazaCrown && i<1190 ? 1.24+1.98*rnd() : radius * Math.sqrt(rnd());
+    // The kerb sweeps back towards the trunk on the north-east.
+    // Keep the dense windrow on the soil, scattered singles outside.
+    const drift=f.plazaCrown && i<1190 ? Math.min(r,1.84+.46*rnd()+Math.max(0,-1.42*Math.sin(a))) : r;
+    const x = p[0] + drift * Math.cos(a),
+      y = p[1] + drift * Math.sin(a),
       ground = meterGround([x, y]);
     if (!Number.isFinite(ground)) continue;
     const ix = Math.floor(x / 1.4),
@@ -252,8 +275,9 @@ function fallenPieces(inst, f, p, groundAt, species, female, base, radius) {
       sn = Math.sin(az);
     const pitch = Math.atan(dx * cs + dy * sn),
       roll = Math.atan(-dx * sn + dy * cs);
-    const root = [x, y, ground + 0.014],
-      size = 0.074 + 0.061 * rnd();
+    const root = [x, y, ground + (f.courtCherry ? .028 : f.promenade || f.plazaCrown ? .024 : .014)],
+      size = f.avenueGrate ? .044+.041*rnd() :
+        f.plazaCrown ? .048+.059*rnd() : oldRow ? .062+.058*rnd() : .074 + .061*rnd();
     inst.add(leafKind, root, az, pitch, roll, size, size, size, 0.83 + 0.16 * rnd(), rnd(), "litter");
     if (species === "cherry")
       inst.add("fallenPetal", root, az, pitch, roll, 0.031, 0.032, 0.033, 0.98, rnd(), "petals");
@@ -264,17 +288,20 @@ function fallenPieces(inst, f, p, groundAt, species, female, base, radius) {
       r = radius * Math.sqrt(rnd());
     const root = [p[0] + r * Math.cos(a), p[1] + r * Math.sin(a), base + f.height * (0.43 + 0.55 * rnd())];
     const seed = rnd(),
-      size = 0.11;
+      size = .069+.039*seed;
     inst.add(leafKind, root, a, 0.2, a, size, size, size, 0.92, seed, "drift");
     if (species === "cherry")
       inst.add("fallenPetal", root, a, 0.4, -a, 0.032, 0.032, 0.032, 1, seed, "driftingPetals");
   }
 }
 
-export function buildVeg(features, groundAt, { selectedId = null } = {}) {
-  const instances = new ShootInstances();
-  const V = new VegMesh(instances);
-  const shadows = [];
+// Split only at complete spatial cells. A plant, its instanced shoots and
+// its shadow always travel together. Indexing reduces the size further.
+const CELL_BUDGET = 7 * 1024 * 1024;
+export function buildVeg(features, groundAt, { selectedId = null, groves = null, include = null, onChunk = null } = {}) {
+  let instances = new ShootInstances();
+  let V = new VegMesh(instances);
+  let shadows = [];
   let trees = 0;
   const groundXY = (x, y) => groundAt(toLngLat([x, y]));
   const lids = features
@@ -285,40 +312,53 @@ export function buildVeg(features, groundAt, { selectedId = null } = {}) {
   const cells = new Map();
   for (const f of features) {
     if (!f.coords?.length) continue;
-    if (
-      !(
-        (f.type === "tree" && f.height > 0) ||
-        (f.type === "surface" && f.kind === "shrubs") ||
-        (f.type === "wall" && f.kind === "hedge") ||
-        (f.type === "building" && f.boards?.some((b) => b.kind === "green"))
-      )
-    )
-      continue;
+    if (!planted(f) || (include && !include(f))) continue;
     const [x, y] = toXY(f.coords[0]);
     const key = Math.floor(x / 34) + "," + Math.floor(y / 34);
     if (!cells.has(key)) cells.set(key, []);
     cells.get(key).push(f);
   }
-  const ranges = [];
+  let ranges = [];
+  let grass=null;
   const drawPlant = (f) => {
+    if(f.westLawn?.frame){
+      grass=buildLawnGrass(f,groundAt);
+      return;
+    }
+    if(f.lawnSeat || f.turfJoints || f.streetFixture==="deckWingPlaque" || f.laneGuard || f.lanePlanter || f.bankLitter){
+      const rnd=seeded(hashStr(f.id+"/verge")),phase=rnd(),base=groundAt(f.groundRef ?? f.coords[0]);
+      if(!Number.isFinite(base))return;
+      V.species=SPECIES_ORDER.indexOf("cherry");
+      V.libraryBed=false;
+      V.base=base;
+      V.tr=[0,0,phase,0];
+      instances.begin({species:"cherry",off:0,phase,base,promenade:true,
+        laneBed:!!(f.laneGuard || f.lanePlanter || f.bankLitter)});
+      lawnEdge(V,f,groundAt,rnd,ROLE.herb);
+      instances.end();
+      return;
+    }
     if (f.type !== "tree") {
       V.species = SPECIES_ORDER.indexOf("evergreen");
       V.libraryBed = f.type === "surface" && f.id.startsWith("libx-shrub-");
       const phase = seeded(hashStr(f.id))();
-      V.tr = [0, V.libraryBed ? 1 : 0, phase, f.id === selectedId ? 1 : 0];
+      const palette = V.libraryBed ? 1 : f.cafeGarden ? .75 : f.plazaGarden==="roots" ? .39 :
+        f.boardStyle==="openFrame" || f.id==="ent-hedge1" || f.id==="lw-north-plant" ? .5 :
+        f.plazaGarden || f.id==="i1-shrubs-ramp" || f.i1RaisedBed || f.id==="gate-sign-shrub" || f.id==="ent-hedge2" ? .25 : 0;
+      V.tr = [0, palette, phase, f.id === selectedId ? 1 : 0];
       instances.begin({
         species: "evergreen",
         off: 0,
         phase,
         selected: f.id === selectedId,
         base: groundAt(f.coords[0]) || 0,
-        libraryBed: V.libraryBed,
+        libraryBed: V.libraryBed, palette,
       });
       plantingModel(V, f, groundAt, wallAt);
       instances.end();
       return;
     }
-    const g = groundAt(f.coords[0]);
+    const g = f.w5Root ?? groundAt(f.coords[0]);
     if (!Number.isFinite(g)) return;
     const sp = speciesOf(f);
     const si = SPECIES_ORDER.indexOf(sp);
@@ -337,8 +377,11 @@ export function buildVeg(features, groundAt, { selectedId = null } = {}) {
       sp === "palm"
         ? null
         : { anchor, size: Math.max(0.35, Math.min(f.height * 0.16, (f.crown || f.height * 0.6) * 0.125)) };
-    instances.begin({ species: sp, off, phase, selected: !!sel, base: g, treeLOD });
-    V.shade = f.height >= 3 ? { x:p[0], y:p[1], base:g, h:f.height, spread:f.crown || f.height*.7, radius:trunkRadius(f), species:sp, limbs:[], crowns:[] } : null;
+    const season = { species:sp, off, fallDelay:f.fallDelay, laneTree:f.laneTree, workshopRow:!!(f.avenueGrate || f.oppositeGinkgo),
+      avenuePit:f.avenuePit,plazaCrown:f.plazaCrown,coopGinkgo:f.coopGinkgo,
+      promenade:!!(f.promenade || f.sapling), sapling:f.sapling, noticeTree:!!f.vergeCrown };
+    instances.begin({ ...season, phase, selected: !!sel, base: g, treeLOD, courtCherry:!!f.courtCherry || f.approachBranch==="porch" });
+    V.shade = f.height >= 3 ? { x:p[0], y:p[1], base:g, h:f.height, spread:f.crown || f.height*.7, radius:trunkRadius(f), ...season, limbs:[], crowns:[] } : null;
     treeModel(V, f, p, g, sp, TREE_CLEAR[kind], trunkRadius(f), rnd);
     if (V.shade) shadows.push(V.shade);
     V.shade = null;
@@ -346,13 +389,38 @@ export function buildVeg(features, groundAt, { selectedId = null } = {}) {
     if (SPECIES[sp]?.deciduous)
       fallenPieces(instances, f, p, groundAt, sp, female, g, Math.max(1.5, (f.crown || f.height * 0.6) * 0.575));
     instances.end();
+    if(f.landingLitter && sp==="ginkgo"){
+      instances.begin({ ...season, phase, selected:!!sel, base:g, landingFans:true });
+      landingFans(instances,q=>groundAt(toLngLat(q)),seeded(hashStr(f.id+"/landing")));
+      instances.end();
+    }
+  };
+  const sendCellGroup = () => {
+    if (!onChunk || V.count * STRIDE + instances.count * RECORD * 4 < CELL_BUDGET) return;
+    onChunk(packVegetation(V, instances, ranges, trees, shadows, grass));
+    instances = new ShootInstances();
+    V = new VegMesh(instances);
+    ranges = [];
+    shadows = [];
+    trees = 0;
+    grass = null;
   };
   for (const group of cells.values()) {
+    sendCellGroup();
     const start = V.count;
     group.forEach(drawPlant);
     if (V.count > start) ranges.push({ start, count: V.count - start });
   }
+  if(groves){
+    sendCellGroup();
+    woodland(instances,features,groves,groundXY);
+  }
+  return packVegetation(V, instances, ranges, trees, shadows, grass);
+}
+
+function packVegetation(V, instances, ranges, trees, shadows, grass) {
   const solid = V.pack();
+  if(grass)solid.grass=grass;
   const positions = new Float32Array(solid.buf);
   for (const range of ranges) {
     const bounds = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
@@ -381,8 +449,22 @@ function plantFrustum(matrix, windPad) {
     }
   return planes;
 }
-const inView = (b, planes) =>
-  !planes.some(([x, y, z, w]) => x * b[x < 0 ? 0 : 3] + y * b[y < 0 ? 1 : 4] + z * b[z < 0 ? 2 : 5] + w < 0);
+// 面を分割代入・コールバックで読まない（毎フレーム木の升目ごとに呼ばれ、スマホで歩いた 150 秒に 0.9 GB の一時的な物を作っていた。2026-11-28）
+const inView = (b, planes) => {
+  for (let i = 0; i < planes.length; i++) {
+    const p = planes[i], x = p[0], y = p[1], z = p[2], w = p[3];
+    if (x * b[x < 0 ? 0 : 3] + y * b[y < 0 ? 1 : 4] + z * b[z < 0 ? 2 : 5] + w < 0) return false;
+  }
+  return true;
+};
+// 球（中心 x, y, z・半径 r）が面のどれかの外か（p[4] は半径の係数）
+const sphereOut = (planes, x, y, z, r) => {
+  for (let i = 0; i < planes.length; i++) {
+    const p = planes[i];
+    if (p[0] * x + p[1] * y + p[2] * z + p[3] + p[4] * r < 0) return true;
+  }
+  return false;
+};
 function rangesInView(planes, ranges) {
   const visible = [];
   for (const { bounds: b, start, count } of ranges) {
@@ -409,7 +491,15 @@ function shootBatches(group, planes, matrix, focal, debris, proxy, flowerCamera)
       matrix[15] + 0.5 * (matrix[3] * (b[0] + b[3]) + matrix[7] * (b[1] + b[4]) + matrix[11] * (b[2] + b[5])),
     );
     const pixels = (cell.size * focal) / depth;
+    if(group.kind==="woodland") {
+      if(pixels>4 || group.undergrowth && pixels>2.3) append(cell.start,cell.count,pixels>92?2:pixels>24?1:0);
+      continue;
+    }
     if ((debris && pixels < 0.6) || (group.kind === "shrub" && pixels < 2.4)) continue;
+    if(group.kind==="shrub" && group.palette===.75 && pixels>4) {
+      append(cell.start,cell.count,pixels>105 ? 2 : 3);
+      continue;
+    }
     if (flowerCamera && group.spheres && pixels > 85) {
       const { eye, lens } = flowerCamera,
         s = group.spheres;
@@ -419,7 +509,7 @@ function shootBatches(group, planes, matrix, focal, debris, proxy, flowerCamera)
           y = s[j + 1],
           z = s[j + 2],
           r = s[j + 3];
-        if (planes.some((p) => p[0] * x + p[1] * y + p[2] * z + p[3] + p[4] * r < 0)) continue;
+        if (sphereOut(planes, x, y, z, r)) continue;
         const distance = Math.hypot((x - eye[0]) / perM, (y - eye[1]) / perM, z - eye[2]);
         const flowerPixels = (0.04 * lens) / Math.max(0.05, distance - r);
         append(i, 1, flowerPixels > 40 ? 3 : flowerPixels > 8 ? 2 : 1);
@@ -472,11 +562,42 @@ vec3 litPlant(vec3 col, vec3 n, float soft, float selected) {
   col *= 1.0-0.12*u_snowWet.y;
   return toneOf(mix(col,u_accent,selected*0.53))*max(u_lightcolor,vec3(0.49));
 }
-vec3 clippedColor(vec2 p,float libraryBed) {
+uniform float u_doy;
+vec3 clippedColor(vec2 p,float bed) {
   float k = sin(dot(p,vec2(0.47,0.23)))*0.52 + cos(dot(p,vec2(-0.36,0.65)))*0.32;
   vec3 c = mix(vec3(0.24,0.315,0.125), vec3(0.455,0.49,0.209), smoothstep(-0.65,0.59,k));
   c=mix(c,vec3(0.36,0.31,0.215),smoothstep(0.48,0.85,k));
-  if(libraryBed>0.5) {
+  if (bed>.1) {
+    // Edges and leaf tips alternate between shaded evergreen, lime and
+    // bronzed shoots. World metres keep the same clumps at every LOD.
+    float clump=.37*sin(dot(p,vec2(2.17,-1.31)))+.31*cos(dot(p,vec2(3.3,2.78)))+
+      .24*cos(4.25*p.x+7.6*p.y)+.13*sin(11.21*p.x-3.2*p.y);
+    float flush=smoothstep(59.,102.,u_doy)*(1.-smoothstep(241.,303.,u_doy));
+    float fall=smoothstep(234.,310.,u_doy)*(1.-smoothstep(334.,361.,u_doy));
+    if (bed<.36) {
+      c=mix(vec3(.079,.193,.103),vec3(.29,.383,.225),.54+clump*.47);
+      c=mix(c,vec3(.566,.29,.133),.88*fall*smoothstep(.45,.77,clump));
+    } else if (bed<.44) {
+      c=mix(vec3(.226,.306,.129),vec3(.601,.683,.318),smoothstep(-.75,.48,clump+.35*k));
+      c=mix(c,vec3(.523,.387,.224),smoothstep(.73,.92,k-clump)*(.15+.54*fall));
+    } else if (bed<.68) {
+      float band=.46*sin(dot(p,vec2(1.06,1.32)))+.36*cos(dot(p,vec2(-.51,1.4)))+.68*clump;
+      c=mix(vec3(.109,.218,.112),vec3(.319,.439,.203),smoothstep(-.64,-.06,band));
+      c=mix(c,vec3(.741,.673,.242),smoothstep(.105,.68,band));
+      c=mix(c,vec3(.63,.396,.188),smoothstep(.706,.99,band)+fall*.11);
+      c*=mix(vec3(.84,.753,.839),vec3(.955,1.02,.985),flush);
+    } else if (bed<.87) {
+      float tips=smoothstep(-.8,.81,clump+.13*k);
+      c=mix(vec3(.344,.482,.231),vec3(.701,.812,.397),tips);
+      c=mix(c,vec3(.364,.315,.246),smoothstep(.79,1.34,k-clump)*(.11+.13*fall));
+      c+=vec3(.027,.032,.021)*flush;
+    } else {
+      c=mix(c,mix(vec3(.135,.244,.122),vec3(.56,.64,.242),smoothstep(-.63,.66,k+.55*clump)),.51);
+      c=mix(c,vec3(.636,.245,.111),smoothstep(.58,.84,clump)*(.33+.62*fall));
+    }
+    c*=1.+.115*clump;
+  }
+  if(bed>.87) {
     // Pale shoot clusters on the downslope side of the library skylight (S__47112228).
     float dist=min(length((p-vec2(76.3,-190.0))*vec2(0.75,1.12)),length((p-vec2(84.2,-195.5))*vec2(0.9,1.24)));
     dist+=0.23*sin(p.x*3.7+p.y*2.1)+0.16*cos(p.y*3.8);
@@ -487,19 +608,45 @@ vec3 clippedColor(vec2 p,float libraryBed) {
 const VS_WOOD = `
 attribute vec3 a_pos;
 attribute vec4 a_nrm, a_col, a_veg, a_tre;
-uniform float u_doy;
 varying vec3 v_color, v_site;
-varying float v_role;
+varying float v_role, v_avenueSun;
 ${LIGHT}
 void main() {
   vec3 pos = a_pos;
   v_role = a_veg.x;
+  if(v_role<.5 && a_veg.y==1. && a_veg.z>240.)v_role=-1.;
   v_site = vec3(pos.xy/u_perM,pos.z);
+  v_avenueSun=0.;
+  if(v_role<.5 && a_veg.y==0. && a_veg.z>240.) {
+    // At the south end the afternoon light reaches the exposed trunk
+    // from across the intersection. Fade the beam as the sun moves.
+    vec3 light=normalize(u_lightpos+vec3(.00001));
+    float fromStreet=smoothstep(.31,.81,light.y)*smoothstep(.04,.35,light.z);
+    float front=smoothstep(-.28,.64,dot(light,a_nrm.xyz));
+    v_avenueSun=fromStreet*front*(1.-u_tone.z)*(1.-u_tone.w)*(1.-u_snowWet.x);
+  }
   pos.xy += windOffset(a_veg.w/255.0,a_tre.z*6.2832)*u_perM;
   gl_Position = u_matrix*vec4(pos,1.0);
   vec3 col = a_col.rgb;
-  if (v_role > 3.5 && v_role < 4.5) col = clippedColor(v_site.xy,a_tre.y)*a_col.r;
-  if (v_role > 4.5) {
+  if (v_role > 3.5 && v_role < 4.5) {
+    col=clippedColor(v_site.xy,a_tre.y)*a_col.r;
+    if(a_tre.y>.68 && a_tre.y<.87) {
+      if(a_col.g+a_col.b<.01)v_role=4.25;
+      col=mix(col,vec3(.907,.951,.604)*a_col.r,a_col.b);
+    }
+    if(a_col.g>.01 && a_tre.y>.68 && a_tre.y<.87){
+      float peak=smoothstep(279.,301.,u_doy)*(1.-smoothstep(319.,343.,u_doy));
+      col=mix(col,vec3(.985,.963,.847)*a_col.r,a_col.g*peak);
+    }
+  }
+  if(v_role>7.5) {
+    float fresh=smoothstep(55.,139.,u_doy)*(1.-smoothstep(287.,347.,u_doy));
+    col=mix(col*vec3(.95,.83,.72),col,fresh);
+  } else if(v_role>6.5) {
+    // The broad leaves supply their own local coordinates, both
+    // halves meeting at the midrib. No new vertex stride.
+    v_site=vec3((a_veg.z-128.)/127.,a_col.a,pos.z);
+  } else if (v_role > 4.5) {
     float fresh = smoothstep(78.0,133.0,u_doy)*(1.0-smoothstep(300.0,349.0,u_doy));
     if (v_role < 5.5) col = mix(vec3(0.47,0.40,0.28),col,fresh);
     else {
@@ -513,7 +660,7 @@ void main() {
 const FS_WOOD = `
 precision highp float;
 varying vec3 v_color, v_site;
-varying float v_role;
+varying float v_role, v_avenueSun;
 uniform float u_focal;
 float grain(vec3 q) {
   vec3 i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f);
@@ -529,13 +676,71 @@ void main() {
     vec3 ridge=v_site*vec3(23.,23.,2.2)+wood*1.9;
     float cut=grain(ridge), edge=grain(ridge+vec3(.18,-.16,.06));
     float furrow=grain(v_site*vec3(59.0,59.0,5.8)+wood*2.1);
-    v = .88+.24*wood;
-    v += (.29*(edge-cut)+.065-.29*smoothstep(.49,.83,cut))*smoothstep(11.,48.,pixels);
-    v += (.09-.21*smoothstep(.54,.82,furrow))*smoothstep(34.,100.,pixels);
+    v = .81+.32*wood;
+    v += (.44*(edge-cut)+.086-.403*smoothstep(.49,.81,cut))*smoothstep(11.,48.,pixels);
+    v += (.11-.31*smoothstep(.54,.82,furrow))*smoothstep(34.,100.,pixels);
+    if(v_role<.5 && pixels>46.) {
+      vec3 p=v_site*vec3(74.,74.,9.2)+2.*cut;
+      float corrugation=grain(p);
+      float groove=smoothstep(.35,.84,corrugation);
+      v+=smoothstep(46.,145.,pixels)*(.21-.42*groove+.33*(grain(p+vec3(.23,.36,.06))-corrugation));
+    }
+    v=max(.29,v);
   } else if (v_role<4.5) {
     v = 0.90+0.19*grain(v_site*2.8)+(grain(v_site*22.0)-0.5)*0.25*smoothstep(12.0,48.0,pixels);
+    if(v_role>4.1 && pixels>27.) {
+      // Occlusion in the clipped interior, beneath the modelled shoots.
+      // Anchor both scales in metres so a moving eye cannot move the gaps.
+      vec3 p=v_site*vec3(29.,29.,39.);
+      float fold=grain(p),glint=grain(p+vec3(.12,-.12,.36));
+      float hollow=smoothstep(.36,.71,fold);
+      v+=smoothstep(27.,84.,pixels)*(.071-.374*hollow+.57*(glint-fold));
+    }
+  } else if (v_role>7.5) {
+    // Leaf-scale gaps and lighter edges on the woody mass behind
+    // the larger modelled shoots. Band-limit both scales in the distance.
+    float clumps=grain(v_site*vec3(4.3,4.8,5.8));
+    v=.86+.36*clumps;
+    if(pixels>14.) {
+      vec3 p=v_site*vec3(24.,24.,32.);
+      p.xy+=vec2(.39,-.53)*p.z;
+      float blade=grain(p);
+      float rim=grain(p+vec3(.31,.12,.28));
+      v+=smoothstep(14.,59.,pixels)*(.75*(blade-rim)+.43*(blade-.55));
+      if(pixels>60.)v+=smoothstep(60.,143.,pixels)*.57*(grain(p*2.4)-.5);
+    }
+  } else if (v_role>6.5) {
+    float s=abs(v_site.x), t=v_site.y;
+    float close=smoothstep(101.,417.,pixels);
+    float fuzz=1.0/max(12.0,.064*pixels);
+    float fold=1.-smoothstep(.006,.021+fuzz,s);
+    float lines=t*6.42-.513*s-.547*s*s+.231*s*t+.13*v_site.x;
+    float dist=abs(fract(lines+.5)-.5);
+    float vein=1.-smoothstep(.011,.053+fuzz,dist);
+    float edge=smoothstep(.78,1.,s);
+    float patchiness=grain(v_site*vec3(3.2,6.6,17.));
+    float spots=grain(v_site*vec3(19.,56.,28.));
+    float pores=grain(v_site*vec3(54.,93.,64.));
+    v=.988+.123*(patchiness-.5)+.115*(spots-.5);
+    v+=close*(.134*fold+.117*vein*(1.-s)+.143*(pores-.5)-.027*edge);
+    v-=.058*smoothstep(.057,.168,dist)*(1.-smoothstep(.12,.294,dist))*close;
   }
-  gl_FragColor=vec4(v_color*v,1.0);
+  vec3 c=v_color*v;
+  if(v_avenueSun>.001) {
+    // IMG_1138 29.630–30.434. The foot is in shade. Higher up the
+    // first leaves break the light into smaller patches on the bark.
+    float z=v_site.z-31.56, tuft=grain(v_site*9.);
+    float shaft=smoothstep(.88,1.24,z+.13*tuft-.18*(v_site.x-79.));
+    shaft*=1.-smoothstep(2.91,4.22,z+.61*(tuft-.5)+.55*grain(v_site*3.));
+    c+=v_avenueSun*shaft*vec3(.47,.45,.416)*(.71+.35*v+.12*(tuft-.5));
+  }
+  if(v_role<-.5 && pixels>17.) {
+    // Lichen patches follow the bark, including the old galls and roots.
+    float island=grain(v_site*vec3(3.95,3.95,2.63))+.336*grain(v_site*21.8);
+    float moss=smoothstep(.67,.944,island)*smoothstep(17.,73.,pixels);
+    c*=mix(vec3(1.),vec3(.94,1.224,.688),moss);
+  }
+  gl_FragColor=vec4(c,1.0);
 }`;
 const VS_SHOOT = `
 attribute vec3 a_pos, a_nrm;
@@ -545,6 +750,7 @@ attribute vec4 a_joint;
 attribute vec4 a_origin, a_rotation, a_dims;
 uniform vec4 u_growth, u_tree;
 uniform vec3 u_colorA, u_colorB;
+uniform vec3 u_eye;
 uniform float u_focal;
 varying vec3 v_color, v_blade;
 ${LIGHT}
@@ -565,22 +771,42 @@ void main() {
     scale=mix(1.0,min(1.0,a_joint.w/size),smoothstep(32.0,185.0,pixels));
   }
   v_blade.z=0.18*a_dims.x*scale;
+  // Use coordinates on the actual spray. Needle gaps move with each twig,
+  // including when the wind or the camera moves.
+  if(u_tree.w<-.5 && a_blade.x<0.) {
+    v_blade=vec3(-6.+a_pos.x+.135*a_pos.z,a_pos.y-.21*a_pos.z,seed);
+  } else if(a_blade.x<0. && a_joint.w==0. && mat>.5 && mat<1.5 && mode<.5) {
+    // The coarse broadleaf geometry is a closed spray. Tie the gaps and
+    // leaf clusters to its local coordinates so they move with the wind.
+    v_blade=vec3(-10.+a_pos.x+.213*a_pos.z,a_pos.y-.47*a_pos.z,seed);
+  }
   vec3 local=rotated(a_rotation,(a_joint.xyz+(a_pos-a_joint.xyz)*scale)*a_dims.xyz);
   vec3 n=normalize(rotated(a_rotation,a_nrm/max(a_dims.xyz,vec3(0.0001))));
   vec3 pos=a_origin.xyz;
   if(mode>1.5) {
-    float duration=max(1.5,(pos.z-u_tree.x)/(u_tree.w>0.5?0.43:0.83));
+    float petal=step(.5,u_tree.w);
+    float speed=mix(.82,.42,petal)*(.85+.31*seed+.19*u_snowWet.y);
+    float duration=max(1.5,(pos.z-u_tree.x)/speed);
     float f=fract(u_wind.w/duration+seed);
-    float turn=6.2832*(seed+f*(u_tree.w>0.5?3.0:2.0));
+    float rock=sin(6.2832*(seed*1.7+f*(3.1+seed*3.4)));
+    float turn=6.2832*(seed+f*(1.6+petal+1.32*seed))+.42*rock;
     mat2 spin=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
     local.yz=spin*local.yz; n.yz=spin*n.yz;
     local.xy=spin*local.xy; n.xy=spin*n.xy;
-    pos.xy+=u_perM*(u_wind.xy*min(24.0,u_wind.z*0.5*f*duration)+0.35*vec2(sin(turn),cos(turn)));
+    vec2 across=vec2(-u_wind.y,u_wind.x);
+    float glide=(.29+.21*seed+.14*petal)*(1.-.27*u_snowWet.y);
+    pos.xy+=u_perM*(u_wind.xy*min(24.,u_wind.z*glide*f*duration)
+      +across*.24*rock+.23*vec2(sin(turn),cos(turn)));
     pos.z=mix(pos.z,u_tree.x,f);
+    // Use the particle's centre for every vertex. Reduce only drifting
+    // leaves inside arm's reach, so a near-plane cut never fills the view.
+    float rangeM=length(vec3((pos.xy-u_eye.xy)/u_perM,pos.z-u_eye.z));
+    local*=smoothstep(.31,mix(1.61,.84,petal),rangeM)
+      *smoothstep(0.,.025,f)*(1.-smoothstep(.957,1.,f));
   }
   pos+=vec3(local.x*u_perM,-local.y*u_perM,local.z);
   if(mode<0.5) {
-    float sway=u_tree.z>0.5?0.023:clamp((pos.z-u_tree.x)/25.0,0.0,1.0);
+    float sway=u_tree.w< -1.5?.09:u_tree.z>0.5?0.023:clamp((pos.z-u_tree.x)/25.0,0.0,1.0);
     pos.xy+=u_perM*windOffset(sway,6.2832*u_growth.z);
     pos.xy+=u_perM*a_pos.x*sway*u_wind.z*0.006*vec2(sin(2.9*u_wind.w+seed*19.0),cos(2.3*u_wind.w+seed*27.0));
   }
@@ -600,13 +826,55 @@ void main() {
   float shade=a_origin.w;
   if(mat>1.5&&mat<2.5)shade=mix(shade,1.0,0.35);
   v_color=litPlant(col*a_traits.y*shade,n,1.0-wood,u_growth.w);
+  if(u_tree.w>2.5 && wood<.5){
+    // Sun visible through a fan is much brighter than the same leaf
+    // seen facing away from it. Use the real eye and sun direction.
+    vec3 ray=vec3((pos.xy-u_eye.xy)/u_perM,pos.z-u_eye.z);
+    float facing=dot(normalize(ray+vec3(.0001)),normalize(u_lightpos+vec3(.0001)));
+    float sun=(1.-u_tone.z)*(1.-u_tone.w)*smoothstep(.13,.94,facing);
+    v_color+=vec3(.505,.493,.279)*sun*(.39+.61*min(1.,abs(dot(n,u_lightpos))))*shade*(1.-u_snowWet.x);
+  }else if(u_tree.w>1.5 && u_tree.w<2.5){
+    // Low, warm pool from the workshop landing, also on the fallen fans.
+    v_color=mix(v_color,col*vec3(1.073,1.056,.987)*shade,u_tone.z*(1.-.63*u_snowWet.x));
+  }
 }`;
 const FS_SHOOT = `
 precision highp float;
 varying vec3 v_color, v_blade;
 uniform float u_focal, u_fan;
+float bud(vec2 u) {
+  vec3 p=fract(u.xyx*vec3(.1031,.103,.0973));
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.x+p.y)*p.z);
+}
 void main() {
   vec3 c=v_color;
+  if(v_blade.x< -8.0) {
+    vec2 st=vec2(v_blade.x+10.,v_blade.y);
+    vec2 p=mat2(.946,.324,-.324,.946)*st+v_blade.z*41.;
+    vec2 cell=p*vec2(12.3,12.7);
+    float micro=smoothstep(5.,29.,u_focal*gl_FragCoord.w);
+    float tuft=bud(floor(p*4.4)),leaf=bud(floor(cell));
+    vec2 offset=fract(cell)-.5;
+    float hole=smoothstep(.108,.464,dot(offset,offset));
+    float rim=length((st-vec2(.515,0.))*vec2(1.83,2.26));
+    float gap=.41*tuft+.43*leaf+.232*hole;
+    float edge=smoothstep(.38,1.05,rim);
+    if(gap+micro*(.193+.257*edge)>.969)discard;
+    float speckle=bud(floor((p+leaf*.018)*vec2(23.,29.)));
+    c*=.844+.173*tuft+.125*leaf+micro*(.332*(leaf-.46)+.417*(speckle-.5));
+    c*=1.+micro*(.117-.271*hole+.139*offset.x);
+  } else if(v_blade.x< -4.0) {
+    vec2 st=vec2(v_blade.x+6.,v_blade.y);
+    float seed=v_blade.z*77.;
+    vec2 p=vec2(st.x-.43*abs(st.y),st.y+.16*st.x);
+    float tuft=bud(floor(p*vec2(13.,11.)+seed));
+    float leaf=bud(floor(p*vec2(43.,29.)+seed));
+    float edge=smoothstep(.093,.405,abs(st.y))+.56*smoothstep(.67,1.,st.x);
+    float near=smoothstep(2.,22.,u_focal*gl_FragCoord.w);
+    if(tuft*.515+leaf*.485>(.958-.32*near)-edge*.26)discard;
+    c*=.782+.242*tuft+.29*leaf;
+  }
   if(v_blade.x>=0.0) {
     float u=v_blade.x, v=abs(v_blade.y);
     float fade=smoothstep(6.0,26.0,u_focal*gl_FragCoord.w*v_blade.z);
@@ -642,18 +910,101 @@ function appearance(group, day, wind) {
   const { species, effect } = group,
     spec = SPECIES[species],
     c = palettes[species],
-    d = day + group.off * spec.spread;
-  const state = phenology(species, d),
+    state = treeSeason(group,day), d = state.d,
     fresh = mixRGB(c.green, c.young, state.young * 0.84);
   const aging = spec.deciduous ? 0.38 * ramp(spec.fall[0] - 4, spec.fall[1], d) : 0;
   let a = mixRGB(mixRGB(fresh, c.autumn, state.autumn), c.brown, aging);
   let b = mixRGB(mixRGB(fresh, c.alt, state.autumn), c.brown, aging),
     cover = state.leaf;
   const canopy = effect === "crown" || effect === "cover";
+  if(group.avenuePit && canopy) {
+    const early=ramp(277,310,day)*(1-ramp(315,331,day));
+    a=mixRGB(a,[.489,.568,.179],.74*early);
+    b=mixRGB(b,[.833,.842,.351],.83*early);
+  }
+  if(group.plazaCrown && canopy){
+    const faded=ramp(255,308,day);
+    a=mixRGB(a,[.207,.231,.149],.81*faded);
+    b=mixRGB(b,[.403,.389,.247],.70*faded);
+  }
+  if(group.promenade && canopy) {
+    a=mixRGB(a,[.19,.235,.112],.46*(1-state.young));
+    b=mixRGB(b,[.44,.456,.23],.48*(1-state.young));
+  }
+  if(group.laneTree && canopy) {
+    const golden=group.laneTree==="south";
+    const old=["crook","split","lean"].includes(group.laneTree);
+    const moss=1-.87*state.young;
+    a=mixRGB(a,[.213,.259,.169],.69*moss);
+    b=mixRGB(b,golden?[.55,.527,.153]:[.382,.405,.26],.639*moss);
+    if(old){
+      a=mixRGB(a,[.296,.309,.199],.667*state.autumn);
+      b=mixRGB(b,[.524,.509,.262],.682*state.autumn);
+    }
+  }
+  if(species==="ginkgo" && canopy) {
+    const summer=(1-state.autumn)*(1-.74*state.young);
+    a=mixRGB(a,[.147,.296,.128],summer*.85);
+    b=mixRGB(b,[.341,.481,.213],summer*.82);
+    if(group.coopGinkgo){
+      // The low shoots above the grey paving turn first. Keep the
+      // seasonal transitions, including the bare winter branches.
+      const fade=ramp(264,308,day)*(1-state.autumn);
+      a=mixRGB(a,[.261,.287,.195],.882*fade);
+      b=mixRGB(b,[.502,.522,.271],.854*fade);
+    }
+    if(group.workshopRow){
+      const edge=ramp(271,311,day)*(1-ramp(316,329,d));
+      a=mixRGB(a,[.36,.445,.201],.72*edge);
+      b=mixRGB(b,[.633,.693,.286],.88*edge);
+    }
+  }
+  if(group.kind==="deodar") {
+    a=mixRGB([.181,.286,.23],[.252,.372,.291],state.young);
+    b=mixRGB([.269,.385,.319],[.351,.493,.351],state.young);
+  }
+  if(group.noticeTree && species==="evergreen" && canopy){
+    a=mixRGB([.152,.216,.107],[.327,.409,.174],state.young);
+    b=mixRGB([.307,.369,.159],[.422,.51,.236],state.young);
+  }
+  if(group.kind==="woodland" && species==="evergreen"){
+    a=group.undergrowth?[.228,.304,.121]:[.182,.316,.169];
+    b=group.undergrowth?[.468,.595,.262]:[.404,.558,.223];
+  }
   if (!canopy) {
     a = mixRGB(c.autumn, c.brown, 0.44);
     b = c.alt;
-    if (effect === "litter") cover = state.litter;
+    if (effect === "litter") {
+      cover = state.litter;
+      if(group.workshopRow){
+        a=[.676,.608,.413];
+        b=[.971,.936,.741];
+      }
+      if(group.landingFans){
+        a=[.872,.824,.584];
+        b=[1.,.987,.864];
+        cover=Math.min(1.,3.24*cover);
+      }
+      if(group.plazaCrown){
+        a=[.605,.516,.365];
+        b=[.968,.892,.696];
+      }
+      if(group.promenade){
+        // In the wet views there are both yellow leaves and darker
+        // copper-coloured pieces. Wetness is applied by litPlant.
+        cover=Math.max(cover,.741*ramp(274,304,d)*(1-ramp(326,348,d)));
+        a=group.laneBed ? [.406,.248,.133] : [.663,.222,.085];
+        b=group.laneBed ? [.814,.691,.452] : [.928,.785,.396];
+      }
+      if(group.courtCherry){
+        // IMG_0729 138.76 and IMG_1139 77.50 show scattered yellow
+        // leaves even while the canopy still retains green foliage.
+        const early=ramp(277,295,d)*(1-ramp(313,327,d));
+        cover=Math.max(cover,.712*early);
+        a=mixRGB(a,[.717,.527,.235],.787);
+        b=mixRGB(b,[.936,.836,.529],.771);
+      }
+    }
     else if (effect === "nuts") cover = state.nuts;
     else if (effect === "drift")
       cover = ramp(spec.fall[0] - 5, spec.fall[0] + 4, d) * (1 - ramp(spec.fall[1] - 3, spec.fall[1] + 5, d));
@@ -667,8 +1018,7 @@ function appearance(group, day, wind) {
   return { a, b, cover, bloom: canopy ? state.bloom : 0 };
 }
 
-function program(gl, vs, fs, attributes, uniforms) {
-  const p = compile(gl, vs, fs);
+function bindings(p, attributes, uniforms) {
   const locations = (names, find) => Object.fromEntries(names.split(" ").map((n) => [n, find(n)]));
   return {
     p: p.p,
@@ -686,10 +1036,19 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
     wood,
     shoot,
     vao,
-    solidBuffer,
-    instancesBuffer,
-    latest = null,
-    dirty = true;
+    replace = false;
+  const batches = [], pending = [];
+  let turf=null, turfProgram=null, nextGrass=null, afterUpload=null;
+  function completeBatch(){
+    const done=afterUpload;
+    afterUpload=null;
+    done?.();
+  }
+  let woodJob=null, shootJob=null, turfJob=null;
+  function prepare(vs,fs,attributes,uniforms){
+    const job=linkProgram(gl,vs,fs);
+    return {ready:job.ready,cancel:job.cancel,finish:()=>bindings(job.finish(),attributes,uniforms)};
+  }
   const templates = new Map(),
     states = new WeakMap(),
     coarseTrees = new WeakMap();
@@ -708,6 +1067,16 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
     gl.bufferData(target, data, gl.STATIC_DRAW);
     return buffer;
   };
+  const release = () => {
+    turf?.destroy();
+    turf=null;
+    for (const b of batches) {
+      gl.deleteBuffer(b.solidBuffer);
+      if (b.solidIndex) gl.deleteBuffer(b.solidIndex);
+      gl.deleteBuffer(b.instancesBuffer);
+    }
+    batches.length = 0;
+  };
   return {
     id: VEG_LAYER_ID,
     type: "custom",
@@ -716,15 +1085,17 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
       map = m;
       gl = g;
       vao = gl.createVertexArray();
-      const prev = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+      const prev = map.painter?.context?.bindVertexArray?.get ?
+        map.painter.context.bindVertexArray.get() : gl.getParameter(gl.VERTEX_ARRAY_BINDING);
       gl.bindVertexArray(vao);
-      wood = program(gl, VS_WOOD, FS_WOOD, "a_pos a_nrm a_col a_veg a_tre", "u_doy u_focal");
-      shoot = program(
-        gl,
+      // Link while the canopy worker builds the trees. Asking for a
+      // location before either program is ready would stall the UI.
+      woodJob = prepare(VS_WOOD, FS_WOOD, "a_pos a_nrm a_col a_veg a_tre", "u_doy u_focal");
+      shootJob = prepare(
         VS_SHOOT,
         FS_SHOOT,
         "a_pos a_nrm a_traits a_blade a_joint a_origin a_rotation a_dims",
-        "u_tree u_colorA u_colorB u_growth u_focal u_fan",
+        "u_tree u_colorA u_colorB u_growth u_focal u_fan u_doy u_eye",
       );
       for (const kind of [
         "cherry",
@@ -732,6 +1103,8 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
         "ginkgo",
         "evergreen",
         "cedar",
+        "deodar",
+        "woodland",
         "palm",
         "shrub",
         "fallenLeaf",
@@ -741,8 +1114,8 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
       ]) {
         const pieces = kind.startsWith("fallen") || kind === "nut";
         const levels = [];
-        for (let i = 0; i < (pieces ? 1 : kind === "cherry" ? 4 : 3); i++) {
-          const shape = shootGeometry(kind, i);
+        for (let i = 0; i < (pieces ? 1 : kind === "cherry" || kind==="shrub" ? 4 : 3); i++) {
+          const shape = shootGeometry(kind==="shrub" && i===3 ? "clipped" : kind, i);
           levels.push({
             wood: shape.wood,
             leaves: shape.leaves,
@@ -755,7 +1128,6 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
         templates.set(kind, levels);
       }
       gl.bindVertexArray(prev);
-      dirty = true;
     },
     onRemove() {
       if (!gl) return;
@@ -766,19 +1138,27 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
           gl.deleteBuffer(t.idx);
         }
       templates.clear();
-      gl.deleteBuffer(solidBuffer);
-      gl.deleteBuffer(instancesBuffer);
+      release();
+      pending.length = 0;
       gl.deleteVertexArray(vao);
-      gl.deleteProgram(wood.p);
-      gl.deleteProgram(shoot.p);
-      solidBuffer = null;
-      instancesBuffer = null;
+      for(const job of [woodJob,shootJob,turfJob])job?.cancel();
+      for(const prog of [wood,shoot,turfProgram])if(prog)gl.deleteProgram(prog.p);
+      woodJob=shootJob=turfJob=wood=shoot=turfProgram=nextGrass=afterUpload=null;
       map = null;
       gl = null;
     },
-    setTrees(data) {
-      latest = data;
-      dirty = true;
+    setTrees(data, append = false, onShown = null) {
+      if (!append) {
+        pending.length = 0;
+        nextGrass=null;
+        replace = true;
+      }
+      if(!append || onShown)afterUpload=onShown;
+      if(data.solid.grass) {
+        nextGrass=data.solid.grass;
+        if(gl && !turfProgram && !turfJob)turfJob=prepareLawnGrass(prepare);
+      }
+      pending.push(data);
       map?.triggerRepaint();
     },
     setEnv(env, look, accent) {
@@ -799,19 +1179,55 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
       map?.triggerRepaint();
     },
     render(g, args) {
-      if (!latest || !gl) return;
-      const prev = gl.getParameter(gl.VERTEX_ARRAY_BINDING),
-        cull = gl.isEnabled(gl.CULL_FACE);
+      if (!gl || !(batches.length || pending.length)) return;
+      if(woodJob){
+        if(!woodJob.ready() || !shootJob.ready()){map.triggerRepaint();return;}
+        try{
+          wood=woodJob.finish();
+          shoot=shootJob.finish();
+        } catch(error) {
+          woodJob.cancel();shootJob.cancel();
+          console.warn("[3D map] plant shader",error.message);
+        }
+        woodJob=shootJob=null;
+      }
+      if(!wood || !shoot){pending.length=0;nextGrass=null;completeBatch();return;}
+      if(nextGrass && !turfProgram) {
+        turfJob ||= prepareLawnGrass(prepare);
+        if(turfJob.ready()){
+          try{turfProgram=turfJob.finish();}
+          catch(error){nextGrass=null;console.warn("[3D map] grass shader",error.message);}
+          turfJob=null;
+        } else map.triggerRepaint();
+      }
+      const ctx=map.painter?.context;
+      const prev = ctx?.bindVertexArray?.get ? ctx.bindVertexArray.get() : gl.getParameter(gl.VERTEX_ARRAY_BINDING),
+        cull = ctx?.cullFace?.get ? ctx.cullFace.get() : gl.isEnabled(gl.CULL_FACE);
       gl.bindVertexArray(vao);
-      if (dirty) {
-        gl.deleteBuffer(solidBuffer);
-        gl.deleteBuffer(instancesBuffer);
-        solidBuffer = upload(gl.ARRAY_BUFFER, latest.solid.buf);
-        instancesBuffer = upload(gl.ARRAY_BUFFER, latest.shoots.buf);
-        dirty = false;
+      if (replace) {
+        release();
+        replace = false;
+      }
+      // The worker can finish several cells while the GPU is busy or the
+      // tab is hidden. Don't replay that entire backlog in a single frame.
+      if (pending.length) {
+        const {solid,shoots}=pending.shift();
+        batches.push({
+          solidBuffer: upload(gl.ARRAY_BUFFER, solid.buf),
+          solidIndex: solid.index ? upload(gl.ELEMENT_ARRAY_BUFFER, solid.index) : null,
+          instancesBuffer: upload(gl.ARRAY_BUFFER, shoots.buf),
+          ranges: solid.ranges, groups: shoots.groups,
+        });
+        if (pending.length) map.triggerRepaint();
+      }
+      if(nextGrass && turfProgram){
+        turf?.destroy();
+        turf=createLawnGrass(gl,nextGrass,lite,turfProgram,worldOf);
+        nextGrass=null;
+        gl.bindVertexArray(vao);
       }
       const matrix = matrixFor(args.modelViewProjectionMatrix, map.transform.worldSize, exaggeration);
-      const focal = 0.5 * gl.drawingBufferWidth * perM * Math.hypot(matrix[0], matrix[4]);
+      const focal = plantFocal(matrix,gl.drawingBufferWidth,exaggeration);
       const detailFocal = lite ? focal * 0.52 : focal;
       const eye = cameraOf(matrix);
       const flowerCamera = eye && {
@@ -844,19 +1260,26 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
       common(wood);
       gl.uniform1f(wood.u.u_doy, st.doy);
       gl.uniform1f(wood.u.u_focal, focal);
-      gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
-      attr(wood.a.a_pos, 3, gl.FLOAT, false, 28, 0);
-      attr(wood.a.a_nrm, 4, gl.BYTE, true, 28, 12);
-      attr(wood.a.a_col, 4, gl.UNSIGNED_BYTE, true, 28, 16);
-      attr(wood.a.a_veg, 4, gl.UNSIGNED_BYTE, false, 28, 20);
-      attr(wood.a.a_tre, 4, gl.UNSIGNED_BYTE, true, 28, 24);
-      for (const span of rangesInView(planes, latest.solid.ranges))
-        gl.drawArrays(gl.TRIANGLES, span.start, span.count);
+      for (const {solidBuffer,solidIndex,ranges} of batches) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, solidBuffer);
+        attr(wood.a.a_pos, 3, gl.FLOAT, false, 28, 0);
+        attr(wood.a.a_nrm, 4, gl.BYTE, true, 28, 12);
+        attr(wood.a.a_col, 4, gl.UNSIGNED_BYTE, true, 28, 16);
+        attr(wood.a.a_veg, 4, gl.UNSIGNED_BYTE, false, 28, 20);
+        attr(wood.a.a_tre, 4, gl.UNSIGNED_BYTE, true, 28, 24);
+        if (solidIndex) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, solidIndex);
+        for (const span of rangesInView(planes, ranges)) {
+          if (solidIndex) gl.drawElements(gl.TRIANGLES, span.count, gl.UNSIGNED_INT, span.start * 4);
+          else gl.drawArrays(gl.TRIANGLES, span.start, span.count);
+        }
+      }
       for (const loc of Object.values(wood.a)) gl.disableVertexAttribArray(loc);
       common(shoot);
+      gl.uniform3fv(shoot.u.u_eye,eye || [1e5,1e5,0]);
       gl.uniform1f(shoot.u.u_focal, focal);
+      gl.uniform1f(shoot.u.u_doy, st.doy);
       let current = null;
-      for (const group of latest.shoots.groups) {
+      for (const {instancesBuffer,groups} of batches) for (const group of groups) {
         const b = group.bounds;
         if (!inView(b, planes)) continue;
         let state = states.get(group);
@@ -874,7 +1297,8 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
           const treeDepth = Math.max(1, matrix[15] + matrix[3] * x + matrix[7] * y + matrix[11] * z);
           // Keep intermediate blossom sprays until the gaps between them
           // are small on screen, even when the leaf detail budget is lower.
-          const crownFocal = lite && state.bloom > 0.001 ? focal * 0.8 : detailFocal;
+          const crownFocal = lite && state.bloom > 0.001 ? focal * 0.8 :
+            lite && group.kind==="ginkgo" ? focal*.635 : detailFocal;
           const apparent = (crownFocal * lod.size) / treeDepth,
             previous = coarseTrees.get(lod);
           const coarse = apparent < (previous === true ? 27 : previous === false ? 21 : 24);
@@ -899,8 +1323,9 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
           shoot.u.u_tree,
           group.base,
           drift ? 2 : debris ? 1 : 0,
-          group.kind === "shrub" ? (group.libraryBed ? 2 : 1) : 0,
-          group.kind === "fallenPetal" ? 1 : 0,
+          group.kind === "shrub" ? 1+(group.palette || 0) : 0,
+          group.landingFans ? 2 : group.workshopRow && !debris ? 3 :
+            group.kind === "fallenPetal" ? 1 : group.kind === "deodar" ? -1 : group.kind === "woodland" ? -2 : 0,
         );
         for (const span of spans) {
           const t = templates.get(group.kind)[span.detail];
@@ -938,8 +1363,10 @@ export function createVegLayer({ exaggeration = 1, lite = false } = {}) {
         gl.disableVertexAttribArray(loc);
         gl.vertexAttribDivisor(loc, 0);
       }
+      turf?.draw(matrix,eye,st.snow,st.wet,ctx?.blendFunc?.get?.());
       gl.bindVertexArray(prev);
       if (cull) gl.enable(gl.CULL_FACE);
+      if(afterUpload)completeBatch();
     },
   };
 }

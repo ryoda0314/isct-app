@@ -35,9 +35,21 @@ export function createMoonTextures(gl, repaint) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    // The terrain and the canopy start streaming at the same time. A failed
+    // image must not leave a flat disc in the sky until the next map mount.
+    const material = { texture, img, uploaded: false, retry: null };
+    let attempt = 0;
     img.onload = () => { if (active) repaint(); };
+    img.onerror = () => {
+      if (!active || attempt >= 2 || material.retry != null) return;
+      const delay = attempt++ === 0 ? 750 : 3000;
+      material.retry = setTimeout(() => {
+        material.retry = null;
+        if (active && !material.uploaded) img.src = url + "?retry=" + attempt;
+      }, delay);
+    };
     img.src = url;
-    return { texture, img, uploaded: false };
+    return material;
   });
   return {
     bind() {
@@ -58,7 +70,11 @@ export function createMoonTextures(gl, repaint) {
     },
     remove() {
       active = false;
-      for (const { img, texture } of materials) { img.onload = null; gl.deleteTexture(texture); }
+      for (const { img, texture, retry } of materials) {
+        if (retry != null) clearTimeout(retry);
+        img.onload = img.onerror = null;
+        gl.deleteTexture(texture);
+      }
     },
   };
 }

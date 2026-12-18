@@ -2,16 +2,20 @@
 import { marketRGB } from "./campus3dMarketGeometry.js";
 import { stationModel } from "./campus3dStationModels.js";
 import { streetModel } from "./campus3dStreetModels.js";
+import { tokyuModel, isStoreInterior } from "./campus3dTokyuModels.js";
+import { separateFilm, stockPitch, cabinetLight, marketSurface } from "./campus3dTokyuMaterials.js";
 
 export const STOCK_STRIDE = 14;
-const streetSilhouette = /^street\/(shop|flank|entrance|pole|lamp)(?:\/|$)/;
+const streetSilhouette = /^(?:street\/(?:shop|flank|entrance|pole|lamp)|tokyu\/(?:front|flank|return|streetWall|canopy|column|pylon|plant))(?:\/|$)/;
 export function marketStockCollection(project) {
   const center = project([0, 0]),
     meter = [project([1, 0])[0] - center[0], project([0, 1])[1] - center[1]];
   const cells = new Map();
   return {
     add(model, point, z, angle, size, colors, light = 1, behind = false) {
-      const cell = Math.floor(point[0] / 6) + "," + Math.floor(point[1] / 6);
+      // A ceiling lining can be far larger than a stock cell. Isolating
+      // that span keeps the detailed merchandise in its normal 6 m cells.
+      const cell = model === "tokyu/plaster" ? model : Math.floor(point[0] / 6) + "," + Math.floor(point[1] / 6);
       if (!cells.has(cell))
         cells.set(cell, {
           min: [Infinity, Infinity, Infinity],
@@ -68,7 +72,9 @@ varying mediump vec3 v_normalStreet;
 void main(){
   float c=cos(a_pose.w),s=sin(a_pose.w);
   mat2 rotation=mat2(c,s,-s,c);
-  vec2 localXY=a_local.xy*a_size.xy;
+  vec3 scaled=a_local*a_size.xyz;
+  ${stockPitch}
+  vec2 localXY=scaled.xy;
   mat2 hinge=mat2(1.,0.,0.,1.);
   if(u_leaf>.5){
     float distanceToDoor=length((u_eye.xy-a_pose.xy)/u_meter);
@@ -81,9 +87,10 @@ void main(){
     }else localXY.x+=open*a_size.x*.97;
   }
   vec2 offset=rotation*localXY;
-  vec3 pos=a_pose.xyz+vec3(offset*u_meter,a_local.z*a_size.z);
+  vec3 pos=a_pose.xyz+vec3(offset*u_meter,scaled.z);
   gl_Position=u_matrix*vec4(pos,1.0);
   vec3 n=normalize(a_normal/a_size.xyz);
+  n.yz=deck*n.yz;
   n.xy=rotation*hinge*n.xy;
   vec3 toEye=vec3((u_eye.xy-pos.xy)/u_meter,u_eye.z-pos.z);
   vec3 eye=normalize(toEye);
@@ -92,20 +99,25 @@ void main(){
   float light=.61+.28*max(0.,dot(n,lamp))+.12*max(n.z,0.)+.055*max(0.,dot(n,vec3(.67,-.70,.22)));
   float shine=.095*pow(max(0.,dot(n,normalize(lamp+eye))),20.);
   v_color=color*(light*a_size.w)*(.94+.06*clamp(a_local.z,0.,1.))+vec3(shine);
-  if (u_shop>.5) {
+  if (u_shop>.5 && u_shop<1.5) {
     vec3 localPosition=a_local*a_size.xyz+vec3(0.,1.2,0.);
     v_color=mix(v_color,color*(.78+.22*max(n.z,0.)),.39);
     float inset=smoothstep(-.24,2.9,localPosition.y)*(1.-smoothstep(2.86,3.34,localPosition.z));
     float belowEave=(1.-smoothstep(.0,.77,2.70-localPosition.z))*(1.-smoothstep(2.72,3.05,localPosition.z))*smoothstep(-.62,-.12,localPosition.y);
     v_color*=mix(vec3(1.),vec3(.76,.70,.61),inset)*(1.-.20*belowEave);
   }
+  ${cabinetLight}
   if (a_material.a>3.5 && a_material.a<4.5) v_color=color;
+  if (a_material.a>43.5 && a_material.a<44.5) v_color=a_material.rgb;
+  if (a_material.a>48.5 && a_material.a<49.5) v_color=a_local;
   v_finish=a_material.a;
   v_metres=((a_material.a>8.5 && a_material.a<9.5) || (a_material.a>14.5 && a_material.a<15.5)) ? vec3(pos.xy/u_meter,pos.z) : a_local*a_size.xyz;
   mat2 orientation=rotation*hinge;
   v_localEye=vec3(dot(toEye.xy,orientation[0]),dot(toEye.xy,orientation[1]),toEye.z);
   v_normalStreet=normalize(a_normal/a_size.xyz);
-  v_film=a_material.a>2.5 && a_material.a<3.5?.055+.14*pow(max(0.,1.-abs(dot(n,eye))),3.):0.;
+  v_normalStreet.yz=deck*v_normalStreet.yz;
+  v_film=a_material.a>2.5 && a_material.a<3.5 ?
+    (u_shop>1.5 ? -1. : .055+.14*pow(max(0.,1.-abs(dot(n,eye))),3.)) : 0.;
 }`;
 const FS = `precision highp float; varying mediump vec3 v_color; varying mediump float v_film;
 varying mediump float v_finish;
@@ -135,6 +147,33 @@ void main(){
     if(threshold>v_film)discard;
   }
   vec3 col=v_color;
+  ${marketSurface}
+  if(v_finish>27.5 && v_finish<28.5) {
+    // IMG_1009, 172 and 252 s. Cream upper tiles, two alternating
+    // rows of ochre and sienna and six darker courses at the base.
+    if(abs(v_normalStreet.z)>.5) { gl_FragColor=vec4(col,1.); return; }
+    vec3 p=v_metres,view=normalize(v_localEye);
+    vec2 r=normalize(p.xy);
+    vec2 cell=vec2(atan(r.y,r.x)*6.36619772+20.,p.z/.19);
+    vec2 ij=floor(cell),edge=abs(fract(cell+.5)-.5);
+    vec3 tile=vec3(.91,.89,.803);
+    if(ij.y<6.)tile=vec3(.678,.454,.310);
+    else if(ij.y<8.)tile=mod(ij.x+ij.y,2.)<.5?vec3(.692,.474,.323):vec3(.852,.751,.479);
+    float dist=length(v_localEye);
+    vec2 aa=vec2(.006,.002)+dist*vec2(.012,.004);
+    vec2 grout=vec2(.031,.013);
+    vec2 lines=1.-smoothstep(grout-aa,grout+aa,edge);
+    float joints=max(lines.x,lines.y)*(1.-smoothstep(4.,13.,dist));
+    float fleck=hash21(ij);
+    float strip=abs(dot(r,vec2(-.330,.944)));
+    float shine=pow(abs(dot(r,normalize(view.xy+vec2(.0001)))),16.);
+    vec3 body=tile*(.802+.145*strip+.056*fleck);
+    body+=vec3(.065*shine+.057*pow(strip,22.)+.049*(1.-smoothstep(0.,3.,dist))*shine);
+    body*=.71+.29*smoothstep(0.,.27,p.z);
+    body*=1.-.14*smoothstep(2.47,2.84,p.z);
+    gl_FragColor=vec4(mix(body,vec3(.288,.253,.205),.84*joints),1.);
+    return;
+  }
   if (v_finish>4.5) {
     bool backed=v_finish<5.5;
     bool frosted=v_finish>11.5 && v_finish<12.5;
@@ -274,7 +313,7 @@ void main(){
 function inFrustum(chunk, M) {
   const { center: p, extent: e } = chunk;
   for (let axis = 0; axis < 3; axis++)
-    for (const s of [-1, 1]) {
+    for (let s = -1; s <= 1; s += 2) { // -1, 1（毎フレーム升目ごとに配列を作らない）
       const x = M[3] + s * M[axis],
         y = M[7] + s * M[axis + 4],
         z = M[11] + s * M[axis + 8];
@@ -293,6 +332,9 @@ function inFrustum(chunk, M) {
     }
   return true;
 }
+
+import { linkProgram } from "./campus3dPrograms.js";
+export const prepareMarketProgram = gl => linkProgram(gl,VS,FS);
 
 // Only the visible sections of shelving submit instances. Both viewing distances
 // use indexed solid models, including on WebGL 1 without the instancing extension.
@@ -324,9 +366,14 @@ export function createMarketRenderer(gl, compile) {
   function modelFor(name, detail) {
     const id = name + Number(detail);
     if (models.has(id)) return models.get(id);
-    const makeModel = name.startsWith("street/") ? streetModel : name.startsWith("station/") ? stationModel : marketProductModel;
-    const m = makeModel(name, detail);
+    const makeModel = name.startsWith("tokyu/") ? tokyuModel :
+      name.startsWith("street/") ? streetModel : name.startsWith("station/") ? stationModel : marketProductModel;
+    const kind = makeModel === marketProductModel ? 2 : name.startsWith("tokyu/tilt/") ? 4 :
+      makeModel === tokyuModel && isStoreInterior(name) ? 3 : 0;
+    const mesh = makeModel(name, detail);
+    const m = kind ? separateFilm(mesh) : mesh;
     const gpu = {
+      kind, film: m.film,
       vertices: upload(gl.ARRAY_BUFFER, m.vertices),
       elems: upload(gl.ELEMENT_ARRAY_BUFFER, m.indices),
       opaqueCount: m.opaqueCount,
@@ -347,17 +394,28 @@ export function createMarketRenderer(gl, compile) {
         groups: chunk.groups.map((group) => ({ ...group, distant: streetSilhouette.test(group.model), buffer: null }))
       }));
       meter = data?.meter || meter;
+      // いまの品物で使わない形（GPU）を返す（2026-11-28：スマホは建物の中を入れかえるので、通った店の品物の形がたまり、
+      // 歩いて 5 分で 930 個・35 MB になっていた）。また要るようになったら modelFor が作り直す
+      const used = new Set();
+      for (const c of chunks) for (const g of c.groups) used.add(g.model);
+      for (const [id, m] of models) {
+        if (used.has(id.slice(0, -1))) continue; // id は名前 + 細かさ（0 / 1）
+        gl.deleteBuffer(m.vertices);
+        gl.deleteBuffer(m.elems);
+        models.delete(id);
+      }
     },
     draw(M, eye, sky) {
       if (!eye) return;
       const visible = [];
       for (const c of chunks)
         if (inFrustum(c, M)) {
-          const d = Math.hypot(
-            ...c.center.map(
-              (v, i) => Math.max(0, Math.abs(v - eye[i]) - c.extent[i]) / (i === 2 ? 1 : Math.abs(meter[i]))
-            )
-          );
+          // 箱までの距離（m）。毎フレーム升目ごとなので配列を作らずに（2026-11-28 スマホのメモリ）
+          const C = c.center, E = c.extent;
+          const dx = Math.max(0, Math.abs(C[0] - eye[0]) - E[0]) / Math.abs(meter[0]);
+          const dy = Math.max(0, Math.abs(C[1] - eye[1]) - E[1]) / Math.abs(meter[1]);
+          const dz = Math.max(0, Math.abs(C[2] - eye[2]) - E[2]);
+          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
           if (d < 100 || (c.streetscape && d < 235)) visible.push([c, d]);
         }
       if (!visible.length) return;
@@ -382,14 +440,15 @@ export function createMarketRenderer(gl, compile) {
         } else gl.disableVertexAttribArray(a);
       function drawGroup(group, model, indexCount, byteOffset, start, instanceCount) {
         const data = group.instances;
-        const front = group.model.startsWith("street/shop/") || group.model.startsWith("street/flank/");
+        const front = model.kind ||
+          Number(group.model.startsWith("street/shop/") || group.model.startsWith("street/flank/"));
         const leaf = group.model === "street/leaf/curry" ? 2 : group.model === "street/leaf/family" ? 1 : 0;
         if (leaf !== previousLeaf) {
           gl.uniform1f(leafUniform, leaf);
           previousLeaf = leaf;
         }
         if (shadedFront !== front) {
-          gl.uniform1f(shopUniform, front ? 1 : 0);
+          gl.uniform1f(shopUniform, front);
           shadedFront = front;
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, model.vertices);
@@ -416,28 +475,32 @@ export function createMarketRenderer(gl, compile) {
             gl.drawElements(gl.TRIANGLES, indexCount, model.indexType, byteOffset);
           }
       }
-      const panes = [];
+      const panes = [], films = [];
       for (const [c, distance] of visible)
         for (const group of c.groups) {
           if (distance >= 100 && !group.distant) continue;
           // The rear stock in a row is hidden by the facing from a distant, aisle-height eye.
           if (group.behind && distance > 9 && eye[2] < c.center[2] + c.extent[2] + 1) continue;
-          const model = modelFor(group.model, distance < (group.model.startsWith("street/") ? 16 : 3.4));
+          const model = modelFor(group.model, distance < (group.model.startsWith("street/") || (group.model.startsWith("tokyu/") && !group.model.startsWith("tokyu/tilt/")) ? 16 : 3.4));
           const data = group.instances;
           if (model.opaqueCount) drawGroup(group, model, model.opaqueCount, 0, 0, data.length / STOCK_STRIDE);
-          if (model.paneCount)
+          if (model.film) films.push({ group, model });
+          else if (model.paneCount)
             for (let i = 0; i < data.length; i += STOCK_STRIDE) {
               const depth = M[3] * data[i] + M[7] * data[i + 1] + M[11] * data[i + 2];
               panes.push({ group, model, start: i, depth });
             }
         }
-      if (panes.length) {
+      if (panes.length || films.length) {
         // Stock and window frames already occupy the depth buffer when glass is blended over them.
         panes.sort((a, b) => b.depth - a.depth);
         const blend = gl.isEnabled(gl.BLEND);
         gl.enable(gl.BLEND);
         gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
         gl.depthMask(false);
+        for (const { group, model } of films) {
+          drawGroup(group, model, model.paneCount, model.paneOffset, 0, group.instances.length / STOCK_STRIDE);
+        }
         for (const { group, model, start } of panes)
           drawGroup(group, model, model.paneCount, model.paneOffset, start, 1);
         gl.depthMask(true);

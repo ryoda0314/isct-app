@@ -44,8 +44,8 @@ const useLeaflet=()=>{
   const [ready,setReady]=useState(typeof window!=="undefined"&&!!window.L);
   useEffect(()=>{
     if(window.L){setReady(true);return;}
-    _loadCSS("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css","sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb");
-    _loadJS("https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js","sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO",()=>{
+    _loadCSS("/js/maps/leaflet/1.9.4/leaflet.min.css","sha384-c6Rcwz4e4CITMbu/NBmnNS8yN2sC3cUElMEMfP3vqqKFp7GOYaaBBCqmaWBjmkjb");
+    _loadJS("/js/maps/leaflet/1.9.4/leaflet.min.js","sha384-NElt3Op+9NBMCYaef5HxeJmU4Xeard/Lku8ek6hoPTvYkQPh3zLIrJP7KiRocsxO",()=>{
       const rot=document.createElement("script");rot.src="/js/leaflet-rotate-src.js";rot.onload=()=>setReady(true);rot.onerror=()=>setReady(true);document.head.appendChild(rot);
     });
   },[]);
@@ -57,8 +57,8 @@ let _mlLoading=null;
 const _loadMapLibre=()=>{
   if(window.maplibregl)return Promise.resolve(true);
   if(!_mlLoading)_mlLoading=new Promise(res=>{
-    _loadCSS("https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.0/maplibre-gl.min.css","sha512-KIMsMWIdnoG9OwZa+oaIafmbDonqck1UCmq+/zcUi2aaZ97N9QE6TqpTM+n36EO40HGh64hU/375zxtjx7WTyQ==");
-    const el=_loadJS("https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/5.24.0/maplibre-gl.min.js","sha512-hoXlvOdSmh58mppUyZHZsscHkR/yXl6zLpTMTNwA6IZ61DpeaCNjosRu1WJ2DeIpkfW5MsJJ9H89zjV4IBGqRw==",()=>res(!!window.maplibregl));
+    _loadCSS("/js/maps/maplibre-gl/5.24.0/maplibre-gl.min.css","sha512-KIMsMWIdnoG9OwZa+oaIafmbDonqck1UCmq+/zcUi2aaZ97N9QE6TqpTM+n36EO40HGh64hU/375zxtjx7WTyQ==");
+    const el=_loadJS("/js/maps/maplibre-gl/5.24.0/maplibre-gl.min.js","sha512-hoXlvOdSmh58mppUyZHZsscHkR/yXl6zLpTMTNwA6IZ61DpeaCNjosRu1WJ2DeIpkfW5MsJJ9H89zjV4IBGqRw==",()=>res(!!window.maplibregl));
     el.onerror=()=>{el.remove();_mlLoading=null;res(false);};
   });
   return _mlLoading;

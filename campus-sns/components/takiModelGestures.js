@@ -52,8 +52,8 @@ export function bindModelGestures(element, view) {
   function key(e) {
     if (e.target !== element || e.ctrlKey || e.metaKey || e.altKey) return;
     switch (e.key) {
-      case "ArrowLeft": view.rotate(-10,0); break;
-      case "ArrowRight": view.rotate(10,0); break;
+      case "ArrowLeft": view.rotate(view.isVisiting ? 10 : -10,0); break;
+      case "ArrowRight": view.rotate(view.isVisiting ? -10 : 10,0); break;
       case "ArrowUp": view.rotate(0,7); break;
       case "ArrowDown": view.rotate(0,-7); break;
       case "+": case "=": view.scale(1.2); break;

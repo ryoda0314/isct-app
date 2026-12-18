@@ -66,10 +66,10 @@ export function screenRay(M, sx, sy, W, H) {
 }
 
 // 光線と三角形（Möller–Trumbore）。光線の t（0〜1：近い面〜遠い面）か null
-function hitTri(o, d, P, i) {
+function hitTri(o, d, P, i, j, k) {
   const ax = P[i], ay = P[i + 1], az = P[i + 2];
-  const e1x = P[i + 3] - ax, e1y = P[i + 4] - ay, e1z = P[i + 5] - az;
-  const e2x = P[i + 6] - ax, e2y = P[i + 7] - ay, e2z = P[i + 8] - az;
+  const e1x = P[j] - ax, e1y = P[j + 1] - ay, e1z = P[j + 2] - az;
+  const e2x = P[k] - ax, e2y = P[k + 1] - ay, e2z = P[k + 2] - az;
   const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
   const det = e1x * px + e1y * py + e1z * pz;
   if (Math.abs(det) < 1e-18) return null;
@@ -97,10 +97,12 @@ export function raycastMesh(mesh, ray, passes = MESH_PASSES) {
     const P = m.pos;
     const N = m.nrm;
     const nk = N instanceof Int8Array ? 127 : 1; // 詰めた法線（campus3dMesh の setMeshPacking）は ×127
-    for (let i = 0; i + 8 < m.count * 3; i += 9) {
+    const idx = m.index;
+    for (let a = 0; a + 2 < m.count; a += 3) {
+      const i = 3*(idx ? idx[a] : a);
       if (pass === "cull" && N && N[i] * dm[0] + N[i + 1] * dm[1] + N[i + 2] * dm[2] > 0) continue;
-      const t = hitTri(o, d, P, i);
-      if (t != null && (!best || t < best.t)) best = { t, pass, tri: i / 9, normal: N ? [N[i] / nk, -N[i + 1] / nk, N[i + 2] / nk] : null };
+      const t = hitTri(o, d, P, i, idx ? 3*idx[a+1] : i+3, idx ? 3*idx[a+2] : i+6);
+      if (t != null && (!best || t < best.t)) best = { t, pass, tri: a / 3, normal: N ? [N[i] / nk, -N[i + 1] / nk, N[i + 2] / nk] : null };
     }
   }
   return best;

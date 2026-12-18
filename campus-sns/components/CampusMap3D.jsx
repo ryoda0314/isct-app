@@ -8,23 +8,40 @@ import { FIXED as FIXED_SUN, LOOK_MODES, flashLight, lookClock, lookFor } from "
 import { createSkyLayer, rgbHex } from "../campus3dSkyLayer.js";
 import { moonFromEye } from "../campus3dMoonSurface.js";
 import { buildVeg, createVegLayer } from "../campus3dVeg.js";
+import { startCanopy } from "../campus3dCanopyClient.js";
 import { attachTreeShade } from "../campus3dTreeShade.js";
+import { townBlocks, townTrees, avenueTrees, townShadeTrees } from "../campus3dTown.js";
 import { buildCoverMap, createPrecipLayer } from "../campus3dPrecip.js";
-import { envAt, weatherCreate, weatherStep } from "../campus3dEnv.js";
+import { promenadeSurface } from "../campus3dPromenadePlan.js";
+import { envAt, weatherCreate, weatherStep, previewWeather } from "../campus3dEnv.js";
+import { WeatherMenu } from "./CampusWeather.jsx";
+import { StarHeading, StarPicker } from "./CampusStarGuide.jsx";
 import { onWorldClock, worldClock, worldDay, worldIsSet, worldNow } from "../campus3dClock.js";
-import { BURN_MAXZOOM, dem, demTileUrl, registerDemProtocol } from "../campusDem.js";
+import { BURN_MAXZOOM, dem, demTileUrl, registerDemProtocol, updateTerrainSource } from "../campusDem.js";
 import { attachPaving } from "../campus3dPaving.js";
+import { walkPointer } from "../campus3dPointer.js";
 import { ROUTE_ON_BRIDGE, buildingOpenings, buildingRoof, burnsGround, detailView, eraKey, featuresAt, featuresBounds, floorLevels, isPaint, pointInRing, prepareBridge, replacedBuildings, splitByBridges, stairsPath, toLngLat, toXY } from "../campus3dFeatures.js";
 import { cutFloorRegions, floorG0, floorLabels } from "../campus3dInterior.js";
 import { buildMesh, buildRibbons, setMeshPacking, worldOf } from "../campus3dMesh.js";
 import { createDoorsLayer, createExtrasLayer, createLightsLayer, createTrainsLayer, createVehiclesLayer } from "../campus3dLayer.js";
+import { stationService } from "../campus3dRailService.js";
+import { createStationDisplayLayer } from "../campus3dDepartureLayer.js";
+import { campusNames } from "../campus3dLabels.js";
+import { tuneTerrainPool } from "../campus3dTerrainPool.js";
+import { buildingTargets, pickBuilding } from "../campus3dPick.js";
+import { arrivalPath, arrivalView, atThreshold, followsDoor } from "../campus3dArrival.js";
+import { keepRoomInteriors, ringDistance, tourInteriors, tourSpawn, walkingLanding, walkingRoomAt, WALK_VIEWS } from "../campus3dScenery.js";
+import { isOpenAirTour, openAirInteriors } from "../campus3dOpenAirRooms.js";
+import { rememberFooting, sameFooting } from "../campus3dWalkReturn.js";
+import { WalkViews, WalkKeys, walkViewCss } from "./CampusWalkViews.jsx";
+import CampusFloorSelector from "./CampusFloorSelector.jsx";
 import { CAR, DRONE, VEHICLE_KINDS, angDiffV, bikeFits, carFits, dismountSpot, fwdOf, leftOf, loadVehicles, parkRide, pickVehicle, placeVehicle, saveVehicles, stepBike, stepCar, stepDrone, stepJet, vehicleBlocks, vehicleCamera } from "../campus3dVehicles.js";
 import { peerFrameMeshes, vehicleFrameMeshes } from "../campus3dVehicleMesh.js";
 import { motorAudio } from "../campus3dMotorAudio.js";
 import { PEER_PHRASES } from "../campus3dPeers.js";
 import { MapVehicles } from "./MapVehicles.jsx";
 import { doorBatches, roomDoorBlocked, stepDoors } from "../campus3dDoors.js";
-import { collectLifts, liftBlocked, liftClock, liftFloors, liftMeshes, liftPick, liftState, pressButton, stepLift } from "../campus3dLift.js";
+import { collectLifts, liftBlocked, liftClock, liftFloors, liftBatches, liftPick, liftState, pressButton, stepLift } from "../campus3dLift.js";
 import { collectSeats, seatPick, sitPose } from "../campus3dSeats.js";
 import { GATE_OPEN_MS, collectInteract, gateBlocked, laneDoors, pickInteract } from "../campus3dInteract.js";
 import { IC_FARE, ITEMS, SLOTS, buyDrink, chargeIc, hasItem, loadInventory, saveInventory, takeItem, yen } from "../campus3dInventory.js";
@@ -33,18 +50,18 @@ import { MapInventory, itemUseLabel } from "./MapInventory.jsx";
 import { NAV_SPOTS, computeRoute, navGraph } from "../hooks/useNavigation.js";
 import { buildGuide, createGuideLayer, nextManeuver } from "../campus3dGuide.js";
 import { MapPhone, fmtDist } from "./MapPhone.jsx";
-import { lampBounds, lampLightCanvas, lampMesh, streetLamps } from "../campus3dLamps.js";
+import { campusFixtures, lampBounds, lampLightCanvas, lampMesh, streetLamps } from "../campus3dLamps.js";
 import { STREET_VIEWS, streetViewEye, streetViewSpawn } from "../campus3dStreetViews.js";
 import { CAMPUS_VIEWS, MONUMENT_VIEWS, PHOTO_GROUPS, PHOTO_VIEWS } from "../campus3dPhotoViews.js";
-import { EYE, PITCH as WALK_PITCH, SPEED, SPRINT_FOV, TURN as TURN_DEG, VIEW_D, WALK_FOV, WALK_MAX_ZOOM, eyeCamera, routePath, stepBody, stepFly, stepRoute, stepWalkView, walkWorld } from "../campus3dWalk.js";
+import { EYE, PITCH as WALK_PITCH, SPEED, SPRINT_FOV, TURN as TURN_DEG, VIEW_D, WALK_FOV, WALK_MAX_ZOOM, eyeCamera, overviewEye, walkCameraDistance, stepBody, stepFly, stepRoute, stepWalkView, walkWorld } from "../campus3dWalk.js";
 import { TWIN_SCALES, TWIN_WALLS, TWIN_YAW_GAINS, twinCalCancel, twinCalStart, twinConnect, twinCreate, twinDisconnect, twinFake, twinHaptics, twinInput, twinLevel, twinLine, twinRelease, twinSend, twinSet, twinSupported, twinTilt } from "../campus3dTwin.js";
 import { MapDebugMarks } from "./MapDebugMarks.jsx";
 import { MapEnvDebug } from "./MapEnvDebug.jsx";
-import { paintFeatures } from "../campus3dPaint.js";
+import { mountPavement } from "../campus3dPavementColors.js";
 import { TRAINS_URL, prepareTrains, serviceClock, setTrackHeights, trackBounds, trainMesh, trainsAt } from "../campus3dTrains.js";
 import { PSD_LAYER_ID, preparePsd, psdMesh, psdOpen } from "../campus3dPsd.js";
 import { ESC_LAYER_ID, escalatorMesh, prepareEscalators } from "../campus3dEscalator.js";
-import { DEPARTURES_URL, LED_LAYER_ID, departuresKey, departuresMesh, prepareDepartureBoards } from "../campus3dDepartures.js";
+import { DEPARTURES_URL, LED_LAYER_ID, departuresRowsKey, departuresRowsMesh, departuresScrollKey, departuresScrollMesh, hasScrollBoards, prepareDepartureBoards } from "../campus3dDepartures.js";
 import { MCLOCK_LAYER_ID, mathClockKey, mathClockMesh } from "../campus3dMathClock.js";
 import { TERRAIN } from "../campusTerrain.js";
 // ── スマホで開けるように（2026-11-17。本番で三角形 320 万枚・頂点 384 MB になり、スマホのタブが落ちた）──
@@ -123,7 +140,52 @@ function noMarkerFade(ml) {
   }
 }
 const TERRAIN_LOD = { near: 150, far: 400 };
-const LITE_TERRAIN_QUALITY = 1;
+// スマホで歩くあいだ、MapLibre がタイルの範囲を測り直す（style の 19 の source と地形のそれぞれで coveringTiles。目の高さでは 1 回に
+// 何千ものタイルの箱を作る）のを間引く。前に測ったときから TILE_GAP.ms たっていなくて、目が TILE_GAP.m も動かず、向き・傾きも
+// TILE_GAP.deg 未満なら測り直さない（まわりを見回すときは毎フレーム測る）。2026-11-28（ユーザー「ずっと動かしてると落ちる」）：
+// 歩いた 150 秒に、MapLibre だけで 21 GB の一時的な物を作り（その半分がタイルの箱）、JS のヒープが 2.5 GB まで膨らんでいた
+const TILE_GAP = { ms: 250, m: 1, deg: 1.5, zoom: 0.05 };
+function tileGate(map, active) {
+  if (map.cbTileGate) return map.cbTileGate;
+  const last = {};
+  let timer = 0;
+  const sig = () => {
+    const t = map.transform;
+    return { at: performance.now(), lng: t.center.lng, lat: t.center.lat, b: t.bearing, p: t.pitch, z: t.zoom };
+  };
+  const still = (a, b) => {
+    const dy = (a.lat - b.lat) * 111320, dx = (a.lng - b.lng) * 111320 * Math.cos((a.lat * Math.PI) / 180);
+    let db = Math.abs(a.b - b.b) % 360;
+    if (db > 180) db = 360 - db;
+    return Math.hypot(dx, dy) < TILE_GAP.m && db < TILE_GAP.deg && Math.abs(a.p - b.p) < TILE_GAP.deg && Math.abs(a.z - b.z) < TILE_GAP.zoom;
+  };
+  // kind（"style"・"terrain"）の測り直しを今回とばすなら true。とばしたら TILE_GAP.ms あとに描き直して、最後の位置でも必ず測る
+  map.cbTileGate = (kind) => {
+    if (!active()) {
+      last[kind] = null;
+      return false;
+    }
+    const now = sig();
+    const prev = last[kind];
+    if (prev && now.at - prev.at < TILE_GAP.ms && still(now, prev)) {
+      if (!timer) {
+        timer = setTimeout(() => {
+          timer = 0;
+          try {
+            if (map._update) map._update();
+            else map.triggerRepaint();
+          } catch {
+            /* 地図がもうない */
+          }
+        }, TILE_GAP.ms);
+      }
+      return true;
+    }
+    last[kind] = now;
+    return false;
+  };
+  return map.cbTileGate;
+}
 function tuneTerrain(map, { walking, lite }) {
   const tr = map?.terrain;
   if (!tr || tr.cbTuned) return;
@@ -206,33 +268,24 @@ function tuneTerrain(map, { walking, lite }) {
       };
       tm.cbMemo = true;
     }
-    const rtt = map.painter?.renderToTexture;
-    if (lite && rtt?.pool && tr.tileManager?.tileSize && tr.qualityFactor !== LITE_TERRAIN_QUALITY) {
-      tr.qualityFactor = LITE_TERRAIN_QUALITY;
-      rtt.pool.destruct();
-      rtt.pool = new rtt.pool.constructor(map.painter.context, 30, tr.tileManager.tileSize * LITE_TERRAIN_QUALITY);
-      tr.tileManager.freeRtt?.();
+    // スマホで歩くあいだ：地形のタイルの範囲（標高のタイルと地面に貼るタイル。毎フレーム coveringTiles を 2 回）も、目がほとんど
+    // 動いていなければ測り直さない（tileGate）
+    if (lite && tm && typeof tm.update === "function" && !tm.cbGated) {
+      const gate = tileGate(map, walking);
+      const ownUpdate = tm.update.bind(tm);
+      tm.update = (transform, terrain) => {
+        if (gate("terrain")) return;
+        ownUpdate(transform, terrain);
+      };
+      tm.cbGated = true;
     }
+    tuneTerrainPool(tr, map.painter?.renderToTexture, lite);
   } catch (err) {
     console.warn("[3D map] terrain tune:", err?.message || err);
   }
 }
 // スマホでも全部の建物の中を一度だけ作る（近くの建物が変わるたびに作り直さない。遠い中は描くときに間引く）。試すとき localStorage "cb3-inside" = "all"
 const liteInsideAll = () => { try { return window.localStorage.getItem("cb3-inside") === "all"; } catch { return false; } };
-// 点 p（平面の m）から輪 ring までの距離（中なら 0）
-const ringDistance = (ring, p) => {
-  if (pointInRing(p[0], p[1], ring)) return 0;
-  let d = Infinity;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    const vx = b[0] - a[0];
-    const vy = b[1] - a[1];
-    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / (vx * vx + vy * vy || 1)));
-    d = Math.min(d, Math.hypot(a[0] + vx * t - p[0], a[1] + vy * t - p[1]));
-  }
-  return d;
-};
 // 見え方（昼・夕方・夜の固定）より、デバッグで決めた時刻（世界の時計）を先にする（固定のままだと時刻を変えても太陽が動かない）
 const effLook = (m) => (m !== "auto" && worldIsSet() ? "auto" : m);
 import { cutPassages, loadClipper } from "../campus3dBuildings.js";
@@ -263,7 +316,7 @@ const bearingOf = (a, b) => {
   const x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lng - a.lng) * r);
   return ((Math.atan2(y, x) / r) + 360) % 360;
 };
-const routeKey = (r) => (r && r.length > 1 ? `${r.length}|${r[0].lat},${r[0].lng}|${r[r.length - 1].lat},${r[r.length - 1].lng}` : null);
+const routeKey = (r) => (r?.length > 1 ? r : null);
 const MPP0 = 78271.517 * Math.cos((35.6058 * Math.PI) / 180); // ズーム 0 で 1px あたり何 m か
 const PITCH_FIT = 45; // ルート全体などを見せるときの傾き
 const GUIDE_FOCUS = 0.3; // 案内中は画面の上 30% を空けて、現在地を下寄りに置く（先の道が見えるように）
@@ -277,16 +330,26 @@ const ALWAYS = { opacityWhenCovered: "1" };
 
 // 2D のイラスト地図と同じ見え方の規則（Leaflet のズーム 16.5 / 17.6 / 19 = MapLibre の 15.5 / 16.6 / 18）
 const CSS = `
+${walkViewCss}
 .cb3-map.maplibregl-map{font:inherit}
 .cb3-map .maplibregl-canvas{outline:none}
-.cb3-haze{position:absolute;left:0;right:0;top:0;height:38%;pointer-events:none;opacity:0}
+.cb3-haze{position:absolute;left:0;right:0;top:0;height:27%;pointer-events:none;opacity:0}
 .cb3-lbl{white-space:nowrap;font-weight:800;letter-spacing:-.01em;line-height:1;color:var(--cb3-label);pointer-events:none;font-family:inherit;
   text-shadow:0 0 3px var(--cb3-halo),0 0 3px var(--cb3-halo),0 0 2px var(--cb3-halo),0 0 1px var(--cb3-halo)}
-.cb3-lbl{transition:opacity .18s}.cb3-lbl.cb-off{opacity:0!important}
+.cb3-map-names{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict}
+.cb3-map-names>div{position:absolute;top:0;left:0;transition:opacity .15s}
+.cb3-map-names .cb-off{opacity:0!important;visibility:hidden}
+.cb3-map-names[hidden],.cb3-walking .cb3-map-names{display:none!important}
+.cb3-map-names .cb3-sta{display:flex;gap:5px;align-items:center}
+.cb3-map-names .cb3-sta:before{content:"";width:9px;height:9px;border-radius:3px;background:#137c77;box-shadow:inset 0 0 0 2px #137c77,inset 0 0 0 3.4px white}
+.cb3-map-names .cb3-major.cb3-lbl{font-weight:850;letter-spacing:.005em;background:color-mix(in srgb,var(--cb3-halo) 91%,transparent);padding:5px 8px;border:1px solid rgba(104,126,150,.25);border-radius:7px;box-shadow:0 2px 5px #102b4b20;text-shadow:none}
+@media(prefers-reduced-motion:reduce){.cb3-map-names>div{transition:none}}
 .cb3-lbl .cb-s{font-size:11px}.cb3-lbl .cb-f{font-size:12.5px}
 .cb3-lbl.cb-un{color:var(--cb3-label-muted);font-weight:700}.cb3-lbl.cb-un .cb-f{font-size:10.5px}
 .cb3-z-lo .cb3-lbl{display:none}
 .cb3-z-mid .cb3-lbl .cb-f{display:none}
+.cb3-z-mid .cb3-lbl.cb3-major .cb-f{display:inline;font-size:11px}
+.cb3-z-mid .cb3-lbl.cb3-major .cb-s{display:none}
 .cb3-z-hi .cb3-lbl .cb-s,.cb3-z-max .cb3-lbl .cb-s{display:none}
 .cb3-z-mid .cb3-lbl.cb-sm,.cb3-z-hi .cb3-lbl.cb-sm,.cb3-z-mid .cb3-lbl.cb-un,.cb3-z-hi .cb3-lbl.cb-un{display:none}
 .cb3-lbl.cb-hl{display:none!important}
@@ -317,10 +380,6 @@ const CSS = `
 .cb3-detail{position:absolute;right:10px;bottom:220px;width:40px;height:40px;border:none;border-radius:14px;background:var(--cb3-btn);color:var(--cb3-btn-tx);
   box-shadow:0 6px 16px -6px rgba(0,0,0,.4);cursor:pointer;z-index:2;display:flex;align-items:center;justify-content:center;padding:0}
 .cb3-detail.on{background:var(--cb3-accent);color:#fff}
-.cb3-floors{position:absolute;right:58px;bottom:112px;display:flex;flex-direction:column;gap:5px;z-index:2;font-family:inherit}
-.cb3-floors button{min-width:44px;height:34px;padding:0 10px;border:none;border-radius:12px;background:var(--cb3-btn);color:var(--cb3-btn-tx);font-size:13px;font-weight:800;
-  box-shadow:0 6px 16px -6px rgba(0,0,0,.4);cursor:pointer;font-family:inherit}
-.cb3-floors button.on{background:var(--cb3-accent);color:#fff}
 .cb3-room{padding:3px 8px;border-radius:8px;background:rgba(14,32,48,.78);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap;pointer-events:none;
   box-shadow:0 2px 8px rgba(0,0,0,.25);font-family:inherit}
 .cb3-z-lo .cb3-room,.cb3-z-mid .cb3-room{display:none}
@@ -339,6 +398,15 @@ const CSS = `
 .cb3-cross:before,.cb3-cross:after{content:"";position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .cb3-cross:before{left:8px;top:0;width:2px;height:18px}
 .cb3-cross:after{left:0;top:8px;width:18px;height:2px}
+.cb3-star-caption{position:absolute;top:calc(14px + var(--cb3-st,0px));left:50%;transform:translateX(-50%);
+  padding:6px 4px 6px 14px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 78px);box-sizing:border-box;
+  color:#cee3f2;background:rgba(9,25,42,.89);border:1px solid #96b2cd55;border-radius:16px;
+  font:600 11px/1.48 system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb3-star-caption strong{font-size:14px;color:#ffe1a3}
+.cb3-star-caption button{display:grid;place-items:center;pointer-events:auto;width:42px;height:42px;padding:0;
+  border:0;border-radius:12px;cursor:pointer;color:white;background:transparent}
+.cb3-star-caption button:is(:hover,:focus-visible){background:#ffffff26}
+.cb3-star-caption button svg{pointer-events:none}
 .cb3-walk-btns .cb3-jump{width:64px;height:64px;border-radius:50%;padding:0;font-size:12px;background:rgba(255,255,255,.88);color:#0e2030;touch-action:none}
 .cb3-walk-ui{position:absolute;inset:0;pointer-events:none;z-index:3;font-family:inherit}
 .cb3-walk-hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 32px);padding:8px 14px;border-radius:16px;background:rgba(14,32,48,.82);
@@ -541,6 +609,16 @@ const holder = (node) => {
 
 // 点の集まりが余白を除いた画面に収まるカメラ。cameraForBounds は傾きを考えないので、
 // 傾けた状態で実際に投影し、はみ出し・偏りを見ながら中心とズームを数回詰める
+function cameraGround(map, center) {
+  if (!map?.terrain || !center) return undefined;
+  // A busy renderer may still be showing a parent tile during a flight.
+  // Prefer the full-resolution CPU surface that the terrain is made from.
+  const local = dem.surfaceAt([center.lng,center.lat]);
+  if (Number.isFinite(local)) return local;
+  const z = map.queryTerrainElevation?.(center);
+  return Number.isFinite(z) && z>0 ? z : undefined;
+}
+
 function fitCamera(ml, map, pts, pad, pitch, bearing, maxZoom) {
   const b = new ml.LngLatBounds();
   pts.forEach((p) => b.extend([p.lng, p.lat]));
@@ -558,9 +636,11 @@ function fitCamera(ml, map, pts, pad, pitch, bearing, maxZoom) {
       tr.setPitch(pitch);
       tr.setBearing(bearing);
       const lls = pts.map((p) => new ml.LngLat(p.lng, p.lat));
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < 8; k++) {
         tr.setZoom(zoom);
         tr.setCenter(center);
+        const elevation = cameraGround(map,tr.center);
+        if (elevation != null) tr.setElevation(elevation);
         // データの外が見えないよう止められたら、止まった位置から測り直す
         zoom = tr.zoom;
         center = new ml.LngLat(tr.center.lng, tr.center.lat);
@@ -570,9 +650,11 @@ function fitCamera(ml, map, pts, pad, pitch, bearing, maxZoom) {
           x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); y0 = Math.min(y0, s.y); y1 = Math.max(y1, s.y);
         });
         const shift = new ml.Point(W / 2 + (x0 + x1) / 2 - (box.l + box.r) / 2, H / 2 + (y0 + y1) / 2 - (box.t + box.b) / 2);
-        center = tr.screenPointToLocation(shift, map.terrain || undefined);
+        // Terrain's depth buffer belongs to the live camera, not this transform.
+        // Invert on the centre plane and use the terrain only to project points.
+        center = tr.screenPointToLocation(shift);
         const s = Math.min((box.r - box.l) / Math.max(1, x1 - x0), (box.b - box.t) / Math.max(1, y1 - y0));
-        zoom = Math.min(maxZoom, zoom + Math.log2(s));
+        zoom = Math.min(maxZoom, zoom + Math.log2(s) * (k < 6 ? .78 : .35));
       }
     }
   } catch {
@@ -682,9 +764,15 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   const precipRef = useRef(null); // 雨・雪のレイヤー（campus3dPrecip）
   const coverRef2 = useRef({ map: null, stop: null, key: "" }); // 屋根の高さの地図（雨・雪をさえぎる。作りかけなら stop）
   const weatherRef = useRef(null);
-  if (weatherRef.current === null) weatherRef.current = weatherCreate();
+  if (weatherRef.current === null) weatherRef.current = previewWeather(props.weather);
   const envRef = useRef(null);
   const envTickRef = useRef(null);
+  useEffect(() => {
+    // A new selection starts a new weather scene without resetting the
+    // observer, clock or the worker's interior-floor cache.
+    weatherRef.current = previewWeather(props.weather);
+    envTickRef.current?.(true);
+  }, [props.weather]);
   const [lookPhase, setLookPhase] = useState("day"); // ボタンのアイコン
   const [lookToast, setLookToast] = useState(null);
   const lookToastTimer = useRef(0);
@@ -721,6 +809,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   const lampKeyRef = useRef(null); // 街灯を置いたときの構造物（変わっていなければ置き直さない）
   // 歩いて見る（campus3dWalk.js）：歩いているあいだの状態（位置・向き・入力・戻すときの設定）。null なら歩いていない
   const walkRef = useRef(null);
+  const lastFootingRef = useRef(null);
   // スマホの歩くモードを回して描いているか（.cb3-rot）。指の位置・動きを画面の向きに直すときに見る
   const rotRef = useRef(false);
   const applyRot = () => {
@@ -794,6 +883,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   // 2026-11-25 整理：歩きはじめの「準備しています」、歩いているあいだのメニュー、持ち物（ふだんはしまう。メニュー・数字キー・ホイールで出す）
   const [walkPrep, setWalkPrep] = useState(false);
   const [walkMenu, setWalkMenu] = useState(false);
+  const [starTarget,setStarTarget] = useState(null);
   const [kitOpen, setKitOpen] = useState(() => { try { return window.localStorage.getItem("cb3Kit") === "1"; } catch { return false; } });
   const kitOpenRef = useRef(kitOpen);
   kitOpenRef.current = kitOpen;
@@ -809,7 +899,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   // 外（キャンパスナビ）から呼ぶ「歩いて見る」は、いまの描画の startWalk で（ref の関数は最初の描画のもの。startWalk はそのまま
   // 歩きはじめるところまで続けるので、最初の描画のままだと詳細モードの階などが古い）
   const walkFnRef = useRef(null);
-  walkFnRef.current = { startWalk };
+  walkFnRef.current = { startWalk, startWalkAt, stopWalk, cancelPick };
   const phoneOpenRef = useRef(false);
   const phoneOpener = useRef(null);
   phoneOpenRef.current = phoneOpen;
@@ -837,6 +927,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   propsRef.current = props;
   const featRef = useRef(props.features || NO_FEATURES); // いまの日付にある feature（タイムスリップ。下の features と同じ）
   const [loaded, setLoaded] = useState(false);
+  const [scene, setScene] = useState(null);
   const mk = useRef({ labels: [], stations: [], gps: null, pin: null }); // MapLibre の Marker
   const headRef = useRef({ follow: null, arrow: null }); // 追従で上にする方位 / 現在地の矢印の向き
   const riseRef = useRef(0); // 建物の高さの倍率（立ち上がりのアニメーション）
@@ -856,7 +947,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   // 小さな物（扉・ホームドア・エスカレーター・時計。大きな配列は持たない）
   const insideRef = useRef(null);
   const partsRef = useRef({ base: null, inside: null });
-  const bldHitRef = useRef([]); // 置きかえた建物の形とスポット [{ ring: xy, spot }]（タップで選ぶ）
+  const bldHitRef = useRef([]); // タップ判定には屋根だけでなく、地面から立ち上がる壁も含める
   const onBridgeRef = useRef([]); // ルートのうち橋の上を通る部分 [[lng, lat, 床の標高]...]
   const gpsLiftRef = useRef(0); // 現在地が橋の上なら、地面からの高さ(m)
   const applyRef = useRef(0); // 構造物の反映の番号（新しい反映が始まったら古いものは捨てる）
@@ -894,7 +985,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const burn = !!propsRef.current.editable || (featRef.current || []).some(burnsGround);
     if (burn) registerDemProtocol(ml);
     // いまの見え方（時刻・昼・夕方・夜）の色と光で作る（できてから切りかえると一瞬ちらつくので）
-    const look = lookFor(effLook(lookModeRef.current), { dark });
+    const look = lookFor(effLook(lookModeRef.current), { dark, weather:weatherRef.current });
     lookRef.current = look;
     const built = buildCampus3D(data, { dark, accent, dem: burn ? { tiles: [demTileUrl()], maxzoom: BURN_MAXZOOM } : STATIC_DEM, look });
     built.burn = burn;
@@ -921,6 +1012,10 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       map = new ml.Map({
         container: box,
         style: built.style,
+        // These tile sources are local. A tour can visit a dozen distant
+        // tilesets in a minute. Limit only the tiles outside the viewport.
+        maxTileCacheSize: liteNow ? 9 : 20,
+        maxTileCacheZoomLevels: 1.5,
         canvasContextAttributes: { antialias: !isLiteDevice() },
         // スマホ（lite）は描く解像度を 2 倍まで（iPhone は 3 倍：画素が 2.25 倍になり、地面・空・半透明の塗りがそのぶん重い）
         // 前に歩いていて落ちたタブ（walkSafeMode）は 1.5 倍まで
@@ -928,14 +1023,27 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         center: [initialView.lng, initialView.lat],
         zoom: initialView.zoom + ML_ZOOM_OFFSET,
         bearing: initialView.bearing || 0,
-        pitch: 0,
+        pitch: initialView.pitch ?? 0,
         minZoom: 12,
-        maxZoom: 20,
+        maxZoom: initialView.facade ? Math.max(20, initialView.zoom + ML_ZOOM_OFFSET) : 20,
         maxPitch: 70,
         // 画面が地図データの外（何も描いていないところ）に出ないよう、回転・傾き・余白も考えて止める
         transformConstrain: constrain,
+        // MapLibre 5.24 can restore the initial zero elevation on an animated
+        // camera update. Keep pan, fly and route fit on the same surface.
+        // Walking owns its own eye elevation (incl. bridges and interiors).
+        transformCameraUpdate: (next) => {
+          if (!map || walkRef.current || !map.getCenterClampedToGround()) return {};
+          const elevation = cameraGround(map,next.center);
+          return elevation == null ? {} : { elevation };
+        },
         attributionControl: false,
         fadeDuration: 0,
+        // スマホ（lite）：見えなくなったタイルを取っておくのは、いま見えている枚数の 2 段ぶんまで（既定は 5 段ぶん）。2026-11-28
+        // （ユーザー「ずっと動かしてると落ちる」）：歩くと 19 の source で 900 枚あまりのタイルを持ち、半分は見えていないタイルだった
+        // （地面の模様のタイルは 1 枚 1.4 MB）。1 段にすると、振り向くたびに地面の模様のタイルを描き直し（WebKit で 7 分に 3.7 倍）、
+        // そのたびに作る一時的な物がふえたので 2 段に。undefined を渡すと MapLibre の既定が消えるので、スマホのときだけ足す
+        ...(liteNow ? { maxTileCacheZoomLevels: 2 } : {}),
       });
     } catch (err) {
       console.warn("[3D map] init failed:", err?.message || err);
@@ -943,6 +1051,25 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       return undefined;
     }
     mapRef.current = map;
+    // Only allow a closer zoom while viewing a facade under a canopy.
+    // After leaving that view, return to the normal map limit.
+    map.on("zoomend", () => {
+      if (!walkRef.current && map.getMaxZoom() > 20 && map.getZoom() <= 20) map.setMaxZoom(20);
+    });
+    let finishLoad;
+    built.demVersion = dem.version;
+    const sceneState = { map, lite: liteNow, pending: true, ready: new Promise(resolve => { finishLoad = resolve; }) };
+    setScene(sceneState);
+    // スマホ（lite）：見えなくなったタイルのテクスチャーを使い回しのためにためておく数を、大きさごとに 8 枚まで（MapLibre の既定は 50 枚。
+    // 地面の模様のタイルは 1 枚 1.4 MB なので、50 枚で 70 MB になる。2026-11-28）。Painter の static（MapLibre の内部）
+    if (liteNow) {
+      try {
+        const P = map.painter?.constructor;
+        if (P && typeof P.MAX_TEXTURE_POOL_SIZE_PER_BUCKET === "number") P.MAX_TEXTURE_POOL_SIZE_PER_BUCKET = 8;
+      } catch {
+        /* 内部が変わっていたら何もしない */
+      }
+    }
     map.on("error", (ev) => console.warn("[3D map]", ev?.error?.message || ev));
     map.on("styleimagemissing", (ev) => {
       if (ev.id === ROUTE_DOT && !map.hasImage(ROUTE_DOT)) map.addImage(ROUTE_DOT, routeDotImage(), { pixelRatio: 2 });
@@ -968,7 +1095,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     haze.style.background = hazeBackground(look);
     hazeRef.current = haze;
     map.getCanvas().after(haze);
-    const updateHaze = () => { haze.style.opacity = String(Math.min(1, Math.max(0, (map.getPitch() - 22) / 26))); };
+    const updateHaze = () => { haze.style.opacity = String(.56 * Math.min(1, Math.max(0, (map.getPitch() - 28) / 37))); };
     map.on("pitch", updateHaze);
     updateHaze();
 
@@ -997,13 +1124,23 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     built.labels.forEach((l) => {
       const cls = ["cb3-lbl", l.mapped ? "" : "cb-un", l.small ? "cb-sm" : ""].filter(Boolean).join(" ");
       const node = el(`<div class="${cls}">${l.short ? `<span class="cb-s">${esc(l.short)}</span>` : ""}<span class="cb-f">${esc(l.full)}</span></div>`);
-      const m = new ml.Marker({ element: holder(node), anchor: "center" }).setLngLat(l.lngLat).addTo(map);
-      mk.current.labels.push({ m, node, l });
+      mk.current.labels.push({ node, l });
     });
     built.stations.forEach((st) => {
       const node = el(`<div class="cb3-sta">${esc(st.name)}</div>`);
-      mk.current.stations.push({ m: new ml.Marker({ ...ALWAYS, element: holder(node), anchor: "center" }).setLngLat(st.lngLat).addTo(map), node });
+      mk.current.stations.push({ node, station:true, l:{lngLat:st.lngLat,full:st.name,h:7} });
     });
+    const names=campusNames({map,box,items:mk.current,dem,
+      drawState:()=>({matrix:extrasRef.current?.matrix,rise:riseRef.current,mode:propsRef.current.nameMode || "auto",walk:!!walkRef.current}),
+      selection:()=>{
+        const pin=mk.current.pin;
+        if(!pin)return null;
+        const p=map.project(pin.m.getLngLat()),o=pin.m.getOffset();
+        const w=Math.max(22,(pin.name?.offsetWidth || 0)/2+6);
+        return [p.x-w,p.y+o.y-(pin.name?90:50),p.x+w,p.y+o.y+3];
+      }
+    });
+    mk.current.names=names;
 
     // ズームに合わせた表示の切り替えと、ラベルを屋上の高さへ持ち上げる量
     const last = { cls: "", z: -1, p: -1, k: -1 };
@@ -1019,13 +1156,12 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         wrap.classList.remove(...ZOOM_CLASSES);
         wrap.classList.add(cls);
         last.cls = cls;
-        sizes.clear();
+        names.invalidate(true);
       }
       if (Math.abs(z - last.z) < 0.02 && Math.abs(pitch - last.p) < 0.3 && k === last.k) return;
       Object.assign(last, { z, p: pitch, k });
       const perM = (2 ** z / MPP0) * Math.sin((pitch * Math.PI) / 180); // 高さ 1m が画面で何 px 上か
       const f = k * perM;
-      mk.current.labels.forEach(({ m, l }) => m.setOffset([0, -l.h * f - 6]));
       // 部屋の名前：マーカーは表示の地面（詳細モードで掘った地面）に立つので、床の高さまで持ち上げる（地面はここで測る＝掘ったあと）
       (mk.current.rooms || []).forEach((r) => {
         const base = dem.surfaceAt(r.ll);
@@ -1034,70 +1170,17 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       if (mk.current.pin) mk.current.pin.m.setOffset([0, 2 - mk.current.pin.h * f]);
       // 橋の上を歩いているときは、現在地を床の高さへ持ち上げる
       mk.current.gps?.setOffset([0, -gpsLiftRef.current * perM]);
-      scheduleDeclutter();
+      names.invalidate();
     };
     const scheduleLayout = (force) => {
       if (force === true) last.z = -1;
       if (!raf) raf = requestAnimationFrame(layout);
     };
 
-    // ラベルの重なりを間引く。スポットのある建物 → 画面の手前（下）の順に残す。駅名と目的地のピン（名前つき）は必ず出す
-    const sizes = new Map(); // ラベルの大きさ（ズームの段階や強調が変わったら測り直す）
-    let lastDeclutter = 0;
-    let declutterTimer = 0;
-    const shownAt = (l) => last.cls === ZOOM_CLASSES[3] || (last.cls !== ZOOM_CLASSES[0] && l.mapped && !l.small);
-    const declutter = () => {
-      declutterTimer = 0;
-      if (walkRef.current) return;
-      lastDeclutter = performance.now();
-      const W = box.clientWidth;
-      const H = box.clientHeight;
-      const placed = [];
-      const free = (r) => !placed.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
-      const rectOf = (node, x, y) => {
-        let sz = sizes.get(node);
-        if (!sz) { sz = [node.offsetWidth, node.offsetHeight]; sizes.set(node, sz); }
-        return [x - sz[0] / 2 - 2, y - sz[1] / 2 - 1, x + sz[0] / 2 + 2, y + sz[1] / 2 + 1];
-      };
-      mk.current.stations.forEach(({ m, node }) => { const p = map.project(m.getLngLat()); placed.push(rectOf(node, p.x, p.y)); });
-      const pin = mk.current.pin;
-      if (pin) {
-        const p = map.project(pin.m.getLngLat());
-        const o = pin.m.getOffset();
-        if (!pin.nameW) pin.nameW = pin.name?.offsetWidth || 0;
-        const hw = Math.max(18, pin.nameW / 2 + 2);
-        placed.push([p.x - hw, p.y + o.y - 46 - (pin.nameW ? 34 : 0), p.x + hw, p.y + o.y]);
-      }
-      const items = [];
-      mk.current.labels.forEach((it) => {
-        if (!shownAt(it.l) || it.node.classList.contains("cb-hl")) return;
-        const p = map.project(it.m.getLngLat());
-        const o = it.m.getOffset();
-        items.push({ it, x: p.x + o.x, y: p.y + o.y });
-      });
-      items.sort((a, b) => (b.it.l.mapped - a.it.l.mapped) || (b.y - a.y));
-      const keep = new Set();
-      items.forEach(({ it, x, y }) => {
-        if (x < -80 || x > W + 80 || y < -30 || y > H + 30) return;
-        const r = rectOf(it.node, x, y);
-        if (free(r)) { placed.push(r); keep.add(it); }
-      });
-      mk.current.labels.forEach((it) => it.node.classList.toggle("cb-off", !keep.has(it)));
-    };
-    function scheduleDeclutter() {
-      if (declutterTimer) return;
-      declutterTimer = setTimeout(() => requestAnimationFrame(declutter), Math.max(0, 160 - (performance.now() - lastDeclutter)));
-    }
-    mk.current.relabel = () => { sizes.clear(); scheduleLayout(true); };
+    mk.current.relabel = () => { names.invalidate(true); scheduleLayout(true); };
     mk.current.relayout = () => scheduleLayout(true);
     map.on("zoom", scheduleLayout);
     map.on("pitch", scheduleLayout);
-    map.on("move", scheduleDeclutter);
-    map.on("moveend", () => {
-      clearTimeout(declutterTimer);
-      declutterTimer = 0;
-      requestAnimationFrame(declutter);
-    });
     layout();
 
     const startTrains = async () => {
@@ -1116,7 +1199,12 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         trainsRef.current = { json, prep: prep0, key: JSON.stringify(tracksNow()), last: null };
         const frame = (view) => {
           const T = trainsRef.current;
-          const ts = trainsAt(T.prep, serviceClock());
+          // スマホで歩くあいだは 1 秒に 20 回まで作る（毎フレーム作って GPU へ送り直していた。6 分で 2.7 GB。2026-11-28）。同じ形を
+          // 返したフレームは createTrainsLayer が送り直さない
+          const now = performance.now();
+          if (liteNow && walkRef.current && T.liteFrame && now - T.liteAt < 50) return T.liteFrame;
+          const clock=serviceClock(), service=stationService(T.prep,ledRef.current.data,clock.day);
+          const ts = trainsAt(T.prep, clock,service);
           T.last = ts; // ホームドア（campus3dPsd）が同じフレームの列車を読む
           let v = view;
           // スマホで歩くあいだ（2026-11-26）：目のまわりの列車だけ形を作る（目の高さでは地図の範囲が地平線までになり、遠くの列車まで
@@ -1127,10 +1215,17 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
             const dLat = 100 / 111320, dLng = 100 / (111320 * Math.cos((ec.lat * Math.PI) / 180));
             v = { ...view, bounds: [ec.lng - dLng, ec.lat - dLat, ec.lng + dLng, ec.lat + dLat] }; // trainMesh は 300 m の余白を足す
           }
-          return { ...trainMesh(T.prep, ts, lookRef.current?.lamp || 0, { ...v, reuse: true }), count: ts.length }; // 夜は窓あかり・前照灯の光
+          const out = { ...trainMesh(T.prep, ts, lookRef.current?.lamp || 0, { ...v, reuse: true }), count: ts.length, cabs:service?.cabs };
+          T.liteFrame = liteNow && walkRef.current ? out : null;
+          T.liteAt = now;
+          return out;
         };
         const layer = createTrainsLayer({ light: lookRef.current.light, exaggeration: TERRAIN_EXAG, frame });
-        map.addLayer(layer, "nav-route-passed");
+        const through=!walkRef.current && seeThroughRef.current;
+        layer.setXray(through);
+        // Transparent waiting rooms and barriers composite over the
+        // rolling stock. Draw the optional locator above the buildings.
+        map.addLayer(layer,!through && extrasRef.current ? extrasRef.current.id : "nav-route-passed");
         trainsLayerRef.current = layer;
       } catch (err) {
         console.warn("[3D map] trains:", err?.message || err);
@@ -1139,6 +1234,23 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
 
     // 地面から建物が立ち上がり、地図が傾く
     map.on("load", () => {
+      // スマホで歩くあいだ：style の source のタイルの範囲も、目がほとんど動いていなければ測り直さない（tileGate。地形は tuneTerrain）
+      if (liteNow) {
+        try {
+          const st = map.style;
+          if (st && typeof st._updateSources === "function" && !st.cbGated) {
+            const gate = tileGate(map, () => !!walkRef.current);
+            const ownSources = st._updateSources.bind(st);
+            st._updateSources = (transform) => {
+              if (gate("style")) return;
+              ownSources(transform);
+            };
+            st.cbGated = true;
+          }
+        } catch {
+          /* MapLibre の内部が変わっていたら何もしない */
+        }
+      }
       // 空（いちばん下。地形・建物はその上）：時刻・天気で太陽・月・星・雲（campus3dSkyLayer）
       try {
         const sky = createSkyLayer();
@@ -1150,6 +1262,10 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       // 手で足した構造物（壁・橋など）と橋の上のルートは、建物のすぐあと（ルートの線より前）に描く
       try {
         const extras = createExtrasLayer({
+          signFeatures: () => featRef.current,
+          previewRooms: propsRef.current.roomPreview?.id,
+          outdoorStart: isOpenAirTour(propsRef.current.roomPreview?.id),
+          occupiedPan: () => walkRef.current?.seat?.pan,
           light: lookRef.current.light,
           skyColors: () => skyRef.current?.colors ?? {
             horizon: rgbaOf(lookRef.current.sky.horizon).slice(0, 3),
@@ -1157,6 +1273,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           },
           route: { width: routeWidth, casing: routeCasing, color: rgbaOf(ROUTE_COL), casingColor: [1, 1, 1, 1] },
           exaggeration: TERRAIN_EXAG,
+          lite: liteNow, // スマホ：床の素材の絵を 1024 px まで
         });
         map.addLayer(extras, "nav-route-passed");
         extrasRef.current = extras;
@@ -1165,7 +1282,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           const veg = createVegLayer({ exaggeration: TERRAIN_EXAG, lite: isLiteDevice() });
           map.addLayer(veg, extras.id);
           vegRef.current = veg;
-          built.treeShade = attachTreeShade(map, window.maplibregl, regionOf(data));
+          built.treeShade = attachTreeShade(map, window.maplibregl, regionOf(data), {
+            lite:isLiteDevice(), onPaving:(atlas,gain)=>extrasRef.current?.setPaverShade(atlas,gain),
+          });
         } catch (err) {
           console.warn("[3D map] veg layer:", err?.message || err);
         }
@@ -1185,6 +1304,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       try {
         const doorsLayer = createDoorsLayer({
           light: lookRef.current.light,
+          environment: () => envRef.current,
           exaggeration: TERRAIN_EXAG,
           frame: () => {
             const D = doorsRef.current;
@@ -1276,6 +1396,19 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
             map.triggerRepaint();
           })
           .catch(() => {});
+        const stationDisplays=createStationDisplayLayer({
+          exaggeration:TERRAIN_EXAG,
+          frame:()=>{
+            const l=ledRef.current;
+            if(!l.screens?.length)return null;
+            const ec=map.transform.getCameraLngLat(),[x,y]=toXY([ec.lng,ec.lat]);
+            const d=liteNow?90:165;
+            if(!l.screens.some(({fr:{o}})=>Math.abs(x-o[0])<d && Math.abs(y-o[1])<d))return null;
+            return {data:l.data,screens:l.screens,prep:trainsRef.current?.prep};
+          },
+        });
+        map.addLayer(stationDisplays,"nav-route-passed");
+        // Keep arbitrary dep layouts drawn by the editor intact.
         const ledLayer = createDoorsLayer({
           id: LED_LAYER_ID,
           light: lookRef.current.light,
@@ -1289,12 +1422,26 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
             // スマホは 100 m まで（2026-11-26：入口から 30 秒に 150 MB 送っていた。字は遠くからは読めない）
             if (!L.at.some((q) => Math.hypot(q[0] - pc[0], q[1] - pc[1]) < (liteNow ? 100 : 250))) return null;
             const c = serviceClock();
-            const key = departuresKey(c, L.boards);
-            if (!L.mesh || key !== L.key) {
-              L.mesh = departuresMesh(L.boards, L.data, c);
-              L.key = key;
+            // 段・時計は分が変わったときだけ、流れる案内は 1 秒ごとに作り直す（別々に送る。2026-11-28：流れる案内のために段の字まで
+            // 毎秒作り直していた）。L.mesh は段・時計（データ・看板が変わったら null にして作り直す）
+            const rk = departuresRowsKey(c);
+            if (!L.mesh || rk !== L.key) {
+              L.mesh = departuresRowsMesh(L.boards, L.data, c);
+              L.key = rk;
             }
-            return L.mesh;
+            if (L.scrollOf !== L.boards) {
+              L.scrollOf = L.boards;
+              L.hasScroll = hasScrollBoards(L.boards);
+              L.scroll = null;
+            }
+            if (!L.hasScroll) return L.mesh;
+            const sk = departuresScrollKey(c);
+            if (!L.scroll || sk !== L.scrollKey) {
+              L.scroll = departuresScrollMesh(L.boards, c);
+              L.scrollKey = sk;
+            }
+            if (!L.pair || L.pair[0] !== L.mesh || L.pair[1] !== L.scroll) L.pair = [L.mesh, L.scroll];
+            return L.pair;
           },
         });
         map.addLayer(ledLayer, "nav-route-passed");
@@ -1336,14 +1483,10 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
             if (!L.list.length) return null;
             // かごの表示の日付と時刻（世界の時計。分が変わったら作り直す）
             const ck = liftClock(worldNow());
-            // かごの中の時計は近くにいるときだけ進める（分が変わるたびに全部のかごを作り直して 12 MB 送っていた）
-            const ec = map.transform.getCameraLngLat(), pc = toXY([ec.lng, ec.lat]); // 目の位置
-            const nearLift = L.list.some((x) => Math.hypot(x.frame.c[0] - pc[0], x.frame.c[1] - pc[1]) < 120);
-            if (L.dirty || !L.mesh || (L.clock !== ck && nearLift)) {
-              L.clock = ck;
-              L.mesh = liftMeshes(L.list, L.states, L.aim, ck);
-              L.dirty = false;
-            }
+            // 動いた台と、視線や時刻が変わった台だけを更新する。
+            const ec = map.transform.getCameraLngLat(), pc = toXY([ec.lng, ec.lat]);
+            L.mesh = liftBatches(L.list, L.states, L.aim, ck, L.mesh, pc, L.dirty);
+            L.dirty = false;
             return L.mesh;
           },
         });
@@ -1405,13 +1548,15 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         }
       }
       tuneTerrain(map, { walking: () => !!walkRef.current, lite: isLiteDevice() });
+      sceneState.pending = false;
+      finishLoad();
       setLoaded(true);
       propsRef.current.onRotate?.(map.getBearing());
       propsRef.current.onLoad?.();
       const t0 = performance.now();
       const step = (now) => {
         if (mapRef.current !== map) return;
-        const k = Math.min(1, (now - t0) / 950);
+        const k = initialView.pitch != null ? 1 : Math.min(1, (now - t0) / 950);
         riseRef.current = 1 - (1 - k) ** 3;
         map.setPaintProperty("cb-buildings", "fill-extrusion-height", ["*", ["get", "h"], riseRef.current]);
         map.setPaintProperty("cb-buildings", "fill-extrusion-base", ["*", ["coalesce", ["get", "b"], 0], riseRef.current]);
@@ -1419,10 +1564,15 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         if (k < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
-      if (!propsRef.current.guiding) map.easeTo({ pitch: Math.min(PITCH, maxPitchAt(map.getZoom(), coverRef.current)), duration: 950 });
+      if (!propsRef.current.guiding && initialView.pitch == null) map.easeTo({ pitch: Math.min(PITCH, maxPitchAt(map.getZoom(), coverRef.current)), duration: 950 });
     });
 
-    // タップ：建物の無いスポット（点）→ 建物 → 何もないところ
+    const shellAt = ev => {
+      const {lng,lat}=ev.lngLat;
+      return pickBuilding(bldHitRef.current,extrasRef.current?.matrix,ev.point,map.transform,dem.surfaceAt([lng,lat]));
+    };
+    // ラベル、独立スポット、立体の順に当てる。建物の背後の地面が
+    // タップ位置になる斜めの視点でも、目の前の棟の案内を開く。
     map.on("click", (ev) => {
       const p = propsRef.current;
       if (pickRef.current) {
@@ -1431,6 +1581,8 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       }
       if (walkRef.current) return; // 歩いて見るあいだのタップは見回すため
       p.onMapClick?.();
+      const label = names.spotAt(ev.point);
+      if (label) { p.onSpotTap?.(label); return; }
       const { x, y } = ev.point;
       const dots = map.getLayer("nav-spots") ? map.queryRenderedFeatures([[x - 12, y - 12], [x + 12, y + 12]], { layers: ["nav-spots"] }) : [];
       if (dots.length) {
@@ -1440,21 +1592,26 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         p.onSpotTap?.(near.d.properties.id);
         return;
       }
+      const shell = shellAt(ev);
+      if (shell) {
+        if (shell.spot) p.onSpotTap?.(shell.spot);
+        return;
+      }
       const bld = map.queryRenderedFeatures(ev.point, { layers: ["cb-buildings"] }).find((h) => h.properties.s);
       if (bld) p.onSpotTap?.(bld.properties.s);
-      else {
-        const own = bldSpotAt(ev.lngLat);
-        if (own) p.onSpotTap?.(own);
-      }
     });
-    // 手で置きかえた建物（3Dレイヤーで描く）のスポット：タップした地面の点がその形の中なら
-    const bldSpotAt = (ll) => {
-      const [x, y] = toXY([ll.lng, ll.lat]);
-      return bldHitRef.current.find((b) => pointInRing(x, y, b.ring))?.spot || null;
-    };
+    let hover=0, lastPointer;
     map.on("mousemove", (ev) => {
-      const hit = map.queryRenderedFeatures(ev.point, { layers: ["nav-spots", "cb-buildings"] }).some((h) => h.layer.id === "nav-spots" || h.properties.s) || !!bldSpotAt(ev.lngLat);
-      map.getCanvas().style.cursor = hit ? "pointer" : "";
+      lastPointer=ev;
+      if(hover)return;
+      hover=requestAnimationFrame(()=>{
+        hover=0;
+        if(walkRef.current || pickRef.current || map.isMoving() || !map.getLayer("nav-spots"))return;
+        const e=lastPointer;
+        const hit=names.spotAt(e.point) || shellAt(e)?.spot ||
+          map.queryRenderedFeatures(e.point, {layers:["nav-spots","cb-buildings"]}).some(h=>h.layer.id==="nav-spots" || h.properties.s);
+        map.getCanvas().style.cursor=hit?"pointer":"";
+      });
     });
     // 1本指（マウス）で動かしたら、案内中の追従をやめる。2本指の拡大・回転では追従を続け、指を離したら戻る
     map.on("dragstart", (ev) => {
@@ -1485,12 +1642,14 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       walkRef.current = null;
       cancelAnimationFrame(raf);
       cancelAnimationFrame(resizeRaf);
-      clearTimeout(declutterTimer);
+      cancelAnimationFrame(hover);
+      names.remove();
       clearTimeout(settleTimer);
       cancelAnimationFrame(followRaf.current);
       cancelAnimationFrame(gpsAnim.current.raf);
       followRaf.current = 0;
       applyRef.current++;
+      finishLoad();
       coverRef2.current.stop?.();
       coverRef2.current = { map: null, stop: null, key: "" };
       map.remove();
@@ -1567,12 +1726,23 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const map = mapRef.current;
       if (map && !walkRef.current) map.easeTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), zoom + ML_ZOOM_OFFSET), padding: NO_PAD, duration: 600 });
     },
+    visit({ lat, lng, zoom, bearing, pitch, facade }) {
+      const map = mapRef.current;
+      if (!map || walkRef.current || pickRef.current || propsRef.current.guiding) return;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      const duration = reduce ? 0 : 950;
+      map.stop();
+      if (facade && zoom > map.getMaxZoom()) map.setMaxZoom(zoom);
+      map.easeTo({ center:[lng,lat], zoom, bearing, pitch:Math.min(pitch, maxPitchAt(zoom, coverRef.current)),
+        padding:NO_PAD, duration });
+    },
     resetNorth() { if (!walkRef.current) mapRef.current?.easeTo({ bearing: 0, duration: 500 }); },
     // 目の高さで歩いて見る（はじめる・やめる）
     startWalk: () => walkFnRef.current.startWalk(),
+    previewRoute: () => walkFnRef.current.startWalk("preview"),
     // 指定した場所から歩きはじめる（バーチャルキャンパスの入口。{ x, y, yaw }：平面の m と向き）
-    startWalkAt: (spawn) => startWalkAt(spawn),
-    stopWalk: () => (pickRef.current ? cancelPick() : stopWalk()),
+    startWalkAt: (spawn) => walkFnRef.current.startWalkAt(spawn),
+    stopWalk: () => (pickRef.current ? walkFnRef.current.cancelPick() : walkFnRef.current.stopWalk()),
     isWalking: () => !!walkRef.current || !!pickRef.current, // 選んでいるあいだも（地図のタップは歩きはじめるところ）
     // 案内中に上にする方位（null なら今の向きのまま）と、現在地の矢印の向き（null なら出さない）
     setHeading(follow, arrow) {
@@ -1609,15 +1779,24 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   // 階（viewLevel）で並びが変わるのは詳細モードのときだけ（detailView は detail でなければ level を見ない）。2026-11-25：歩いているあいだは
   // viewLevel が "all" になるので、詳細モードでなくても歩きはじめ・やめるたびに並びが作り直され、形・木・街灯・歩く世界まで全部作り直していた
   const viewDetail = detailOn && levels.length > 0;
+  const seeThrough=props.trainXray!==false && !(viewDetail && viewLevel<0);
+  const seeThroughRef=useRef(seeThrough);
+  seeThroughRef.current=seeThrough;
   const view = useMemo(() => detailView(features, { detail: viewDetail, level: viewLevel }), [features, viewDetail, viewDetail ? viewLevel : null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const floorTicket = useMemo(() => ({}), [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [displayedFloor,setDisplayedFloor] = useState(null);
   const viewRef = useRef(view);
   viewRef.current = view;
-  // lite（スマホ）：中を描く建物（host の id の集まり。null は全部＝PC）。nearHosts() が見ている所から選び直し、変わったら true
+  const roomAt=useMemo(()=>walking ? walkingRoomAt(view,f=>floorG0(f,ll=>dem.groundAt(ll))) : null,[view,walking]);
+  // 外装と近くの室内は別バッファ。全棟の内装を先に作るのは cb3-inside=all の場合だけ。
   const liteRef = useRef(null);
   const meshSeqRef = useRef(0); // 形を頼んだ番号（Worker から遅れて届いた古い形は使わない）
   const meshShownRef = useRef(0); // いま出している形の番号（それより新しい形が届いたら、いちばん新しい頼みでなくてもすぐ出す）
   const insideSeqRef = useRef(0); // 建物の中だけの形も同じ（スマホ）
   const insideShownRef = useRef(0);
+  const roomRequest = useRef(null);
+  const insideJob = useRef(null);
+  const insideHosts = useRef(null);
   // 形を作る Worker は、地図を読み込んでいるあいだに起こしておく（はじめの形を頼んでから起こすと、Worker を読み込む分だけ建物が遅れた。2026-11-25）
   useEffect(() => { meshWorkerReady(); }, []);
   const nearRef = useRef(null);
@@ -1630,32 +1809,46 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   nearRingsRef.current = nearRings;
   const nearHosts = () => {
     if (liteRef.current == null) liteRef.current = isLiteDevice();
-    if (!liteRef.current || liteInsideAll()) return false;
+    if (liteInsideAll()) return false;
+    const lite=liteRef.current;
     const map = mapRef.current;
-    const w = walkRef.current;
+    const w = roomRequest.current || walkRef.current;
     const old = nearRef.current;
     let p = null;
     let lim = [LITE_NEAR.in, LITE_NEAR.out];
     if (w) {
       // 歩いているとき（2026-11-26）：入っている・すぐそばの建物だけ。歩きはじめて少しのあいだ・落ちたあとの軽い表示では作り直さない
-      if (walkSafeMode() || w.anim || performance.now() - (w.startedAt || 0) < LITE_NEAR.walkDelayMs) return false;
+      if ((walkSafeMode() && (lite || !w.interiorStop)) || w.anim || (lite && !w.interiorStop && performance.now() - (w.startedAt || 0) < LITE_NEAR.walkDelayMs)) {
+        if (!old) nearRef.current = new Set();
+        return false;
+      }
       p = [w.x, w.y];
-      lim = [LITE_NEAR.walkIn, LITE_NEAR.walkOut];
+      lim = lite ? [LITE_NEAR.walkIn, LITE_NEAR.walkOut] : [45, 90];
     } else if (detailRef.current && map && map.getZoom() >= LITE_NEAR.minZoom) {
       const c = map.getCenter();
       p = toXY([c.lng, c.lat]);
+      if (!lite) lim=[165,240];
+    } else if (!lite && map && map.getZoom() >= 17.9) {
+      const c = map.getCenter();
+      p = toXY([c.lng, c.lat]);
+      lim=[88,145];
     } else if (old) return false; // 地図を見ているだけ：中は作らない。前に作った中はそのまま（外すためだけに作り直さない）
-    const next = new Set();
-    if (p) nearRingsRef.current.forEach((rings, host) => {
+    const focused=(w || !detailRef.current) && tourInteriors(nearRingsRef.current,p,w,propsRef.current.roomPreview,old);
+    if (!focused && !roomRequest.current && keepRoomInteriors(nearRingsRef.current,p,w,old)) return false;
+    const outdoor = !focused && !lite && !roomRequest.current && (w || !detailRef.current) &&
+      openAirInteriors(nearRingsRef.current,p,w,propsRef.current.roomPreview,old);
+    const next = focused || outdoor || new Set();
+    if (p && !focused && !outdoor) nearRingsRef.current.forEach((rings, host) => {
       const d = old?.has(host) ? lim[1] : lim[0];
       if (rings.some((r) => ringDistance(r, p) < d)) next.add(host);
     });
+    if(roomRequest.current)next.add(roomRequest.current.host);
     const same = old && old.size === next.size && [...next].every((h) => old.has(h));
     if (same) return false;
     nearRef.current = next;
     return true;
   };
-  // 全体の形に中を入れる建物：PC は全部（null）。スマホ（lite）は入れない（空の Set）：近くの建物の中は別に作って足す（insideRef）。
+  // 全棟一括は null。通常は空の Set を送り、近くの建物の中は別に作って足す（insideRef）。
   // 2026-11-26（ユーザー「最初は動くようになったがしばらく移動していたらまた落ちてしまった」）：近くの建物が変わるたびにキャンパス全体
   // （1 回 120〜150 MB）を作り直して GPU へ送り直し、歩いた 6 分で 34 回・4 GB になっていた。階は全部 features に入れたまま（殻の形は階で決まる）
   const baseInside = () => (nearRef.current ? new Set() : null);
@@ -1681,12 +1874,12 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     return () => { cancelAnimationFrame(raf); el.remove(); };
   }, []);
   // 描く距離（campus3dChunks の升目ごと。m）：スマホは遠い升目の建物の中（150 m より先）と小さい物（300 m より先）を描かない。
-  // 詳細モードで階を切り取って見ているときは中が主役なので全部。PC は全部
+  // 詳細モードで階を切り取って見ているときは中が主役なので全部。
   useEffect(() => {
     const L = extrasRef.current;
     if (!loaded || !L?.setDrawLimits) return;
     const lite = isLiteDevice();
-    L.setDrawLimits({ inside: !lite || (detailOn && !walking) ? Infinity : 150, small: lite ? 300 : Infinity, mid: Infinity });
+    L.setDrawLimits({ inside: !lite || (detailOn && !walking) ? Infinity : 150, small: lite ? 300 : 510, mid: Infinity });
   }, [loaded, walking, detailOn]); // eslint-disable-line react-hooks/exhaustive-deps
   // スマホのナビの行き先：3D の地図の範囲の中にあるスポット（すずかけ台・遠くの店は歩いて行けないので出さない）
   const phoneSpots = useMemo(() => {
@@ -1726,41 +1919,127 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   useEffect(() => {
     const map = mapRef.current;
     const built = builtRef.current;
-    if (!loaded || !map || !built) return;
+    if (!scene || !map || !built || scene.map !== map) return;
+    const controller = new AbortController();
     const token = ++applyRef.current;
-    const live = () => token === applyRef.current && mapRef.current === map;
+    const live = () => !controller.signal.aborted && token === applyRef.current && mapRef.current === map;
     // 道路・路面・白線・横断歩道は地面に貼るだけなので、標高を待たずに出す（道路の交差点の計算には polygon-clipping を読む）
     const showPaint = (pc) => {
-      const paint = paintFeatures(view, lookRef.current || dark, pc);
-      map.getSource("cbPaveSurf")?.setData(paint.surfaces);
-      map.getSource("cbPaveMark")?.setData(paint.paint);
-      map.getSource("cbPaveFine")?.setData(paint.fine);
+      const look=lookRef.current || dark;
       if (built.pavingView !== view) {
+        const paint=mountPavement(map,view,look,pc);
+        built.pavement=paint;
         precipRef.current?.setPaving(paint.surfaces);
         if (built.updatePaving) built.updatePaving(paint.surfaces);
         else built.updatePaving = attachPaving(map, window.maplibregl, paint.surfaces, regionOf(data));
         built.pavingView = view;
+      } else built.pavement?.update(look);
+      // The paving stamp is drawn once. Bring it into the same light as the base
+      // colour so dark stone and wet ground retain their relief at night.
+      const f = lookRef.current?.f;
+      const brightness = 1 - .58 * (f?.night || 0) - .1 * (f?.gloom || 0) - .07 * (f?.wet || 0);
+      if (map.getLayer("cb-paving-detail") && built.pavingLight !== brightness) {
+        map.setPaintProperty("cb-paving-detail", "raster-brightness-max", brightness);
+        built.pavingLight = brightness;
       }
     };
-    if (view.some((f) => f.type === "road")) {
-      loadClipper().then((pc) => {
-        if (!live()) return;
-        paintRef.current = () => showPaint(pc);
-        showPaint(pc);
-      });
-    } else {
-      paintRef.current = () => showPaint(null);
-      showPaint(null);
-    }
-    (async () => {
-      await dem.ensure(featuresBounds(view.filter((f) => f.grade || !isPaint(f.type)))); // 地面に貼るだけの塗りは標高がいらない
+    const paving = view.some(f => f.type === "road") ? loadClipper() : null;
+    Promise.all([scene.ready, paving]).then(([, pc]) => {
       if (!live()) return;
-      const slopes = view.filter(burnsGround);
-      if (dem.setBurns(built.burn ? slopes : [])) {
-        const url = demTileUrl();
-        map.getSource("cbDem")?.setTiles([url]); // 陰影（cbDemShade）は元の地面のまま
-      }
+      paintRef.current = () => showPaint(pc);
+      showPaint(pc);
+    }).catch(err => console.warn("[3D map] paving:", err?.message || err));
+    (async () => {
+      const R = regionOf(data);
+      await dem.ensure([R.w,R.s,R.e,R.n]); // 周辺街区も外構と同じ標高タイルに載せる
+      if (!live()) return;
+      // 標高がそろった時点で計算を始める。地図のタイル読み込みや GL の初期化とは並行できる。
+      const burns = built.burn ? view.filter(burnsGround) : [];
       const ground = (ll) => dem.groundAt(ll);
+      const changed = dem.setBurns(burns);
+      const centre = map.getCenter();
+      // The foreground can arrive even before scene.ready. Unlock the
+      // tour only after it has drawn AND the building shell is present.
+      // The remainder is still appended by the same worker below.
+      const status = (what) => {
+        if (built.sceneReady || !live()) return;
+        if (what === "canopy") built.canopyShown = true;
+        if (what === "buildings") built.buildingsShown = true;
+        built.sceneReady = built.buildingsShown && (built.canopyShown || !vegRef.current);
+        propsRef.current.onRenderStage?.(built.sceneReady ? "ready" : built.buildingsShown ? "trees" : "buildings");
+      };
+      const treesShown = () => status("canopy");
+      const foreground = [];
+      let localShade = null;
+      const showNearby = () => {
+        if (!foreground.length || !vegRef.current || !live()) return;
+        for (const batch of foreground) {
+          const append = localShade !== null;
+          vegRef.current.setTrees(batch, append, append ? null : treesShown);
+          if (!append) precipRef.current?.setReflectingTrees(batch.shadows);
+          localShade = append ? localShade.concat(batch.shadows) : batch.shadows;
+        }
+        foreground.length = 0;
+        if (envRef.current) vegRef.current.setEnv(envRef.current, lookRef.current, accent);
+      };
+      // On subsequent edits retain the complete previous scene until its
+      // replacement is ready. Only a cold map needs the near batch first.
+      const canopy = startCanopy(view, dem, burns, selectedFeatureId, controller.signal,
+        built.canopyShown ? null : {
+          focus:toXY([centre.lng,centre.lat]),
+          walk:propsRef.current.roomPreview?.walk?.slice(0,2),
+          show(data) { foreground.push(data); showNearby(); },
+        });
+      // Keep host identities from the editor. Surveyed open areas are
+      // generated in detailView and must also replace their old extrusions.
+      const replaced = replacedBuildings(features, data.buildings, view);
+      const cut = await cutPassages(data.buildings, built.heights, view.filter((f) => f.type === "passage"), ground, replaced);
+      if (!live()) return;
+      const spotsOf = new Map(); // 「建物」→ 置きかえた建物のスポット
+      replaced.forEach((f, i) => { if (data.buildings[i].s) spotsOf.set(f.id, [...(spotsOf.get(f.id) || []), data.buildings[i].s]); });
+      let preparing = scene.pending;
+      const hasFoliage = () => preparing || !!vegRef.current;
+      // 置きかえた建物の色：目的地なら強調、スポットのある建物なら白、ほかは控えめ（fill-extrusion と同じ）
+      const bldColor = (f) => {
+        const spots = spotsOf.get(f.id) || [];
+        return hlRef.current && spots.includes(hlRef.current) ? built.hl : spots.length ? built.pal.bld : built.pal.bldMuted;
+      };
+      // 建物のくり抜き（ベランダ）は多角形の重ね合わせで作る
+      const clip = view.some((f) => f.grade || f.deckRim || (f.type === "building" && buildingOpenings(f, view).length)) ? await loadClipper() : null;
+      if (!live()) return;
+      // 形は Web Worker で作る（campus3dMeshClient。作るあいだ画面が止まらない。2026-11-24）。使えなければ、いままでどおりここで作る
+      const meshOpts = () => ({ ceilings: cut.ceilings, pal: built.pal, dark, selectedId: selectedFeatureId, accent, trees: !hasFoliage(), plantings: !hasFoliage(), town: true });
+      // inside：中を描く建物（null は全部）、only：その建物の中だけを作る（campus3dMesh の buildMesh）
+      const buildHere = (inside = baseInside(), only = false) => buildMesh(view, { ...meshOpts(), tone: lookRef.current?.tone, groundAt: ground, slopes: dem.slopes, terraces: dem.terraces, digs: dem.digs, bldColor, clip, inside, onlyInside: only });
+      // release（スマホ）：作り終えたら Worker を止めて、作るあいだの一時的な配列をすぐ返す（campus3dMeshClient。2026-11-26）
+      const offExtra = (only = false) => ({ burns, bldColor, needClip: !!clip, dem, toneF: lookRef.current?.tone ? lookRef.current.f || null : null, release: !!liteRef.current, only });
+      const workerOk = () => !((typeof window !== "undefined" && window.__cbMeshHere) || (lookRef.current?.tone && !lookRef.current?.f));
+      // 初回は外装を先行。後から到着した天候や目的地で色が変わったときだけ差し替える。
+      const styleKey = () => [
+        hlRef.current, hasFoliage(), ...["warm", "twilight", "night", "gloom"].map(
+          key => Math.round((lookRef.current?.f?.[key] || 0) * (scene.lite ? 5 : 20)))
+      ].join("|");
+      const earlyKey = styleKey();
+      liteRef.current = scene.lite;
+      let early = preparing && workerOk() ? buildMeshOff(view, new Set(), meshOpts(), offExtra()) : null;
+      // Keep the rejection handled even if this view is replaced before the layer loads.
+      early?.catch(() => {});
+      await scene.ready;
+      if (!live()) return;
+      preparing = false;
+      if (changed || built.demVersion !== dem.version) {
+        const below=viewDetail && viewLevel!=="all" && viewLevel<0;
+        // The west lightwell crosses an elevation tile edge at z18. On a
+        // cold load, setTiles alone can backfill the newly lowered court
+        // from the old, uncut neighbour, making a ridge across the steps.
+        const serviceCuts=burns.some(f=>f.i1ServiceCut);
+        const resetEdges=below || built.wasUnderground || serviceCuts!==!!built.hadServiceCuts;
+        updateTerrainSource(map,resetEdges);
+        if(resetEdges)tuneTerrain(map,{walking:()=>!!walkRef.current,lite:isLiteDevice()});
+        built.hadServiceCuts=serviceCuts;
+        built.wasUnderground=below;
+        built.demVersion = dem.version;
+      }
       const bridges = view.filter((f) => f.type === "bridge").map((f) => prepareBridge(f, ground)).filter(Boolean);
       // 線路の橋は線路だけ、道の橋は道だけを持ち上げる（並んで通る別の線を消さないように）
       const railBr = bridges.filter((b) => b.f.surface === "rail");
@@ -1777,9 +2056,6 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       setBridgeTick((v) => v + 1);
       // 手で置きかえた建物（「建物」）：元の建物は描かず、ラベルとピンの高さはその点の屋根の高さに。
       // 通り抜けの穴は、置きかえた建物には地図の建物のほうではなく、置きかえた形にあける（buildMesh）
-      const replaced = replacedBuildings(features, data.buildings);
-      const cut = await cutPassages(data.buildings, built.heights, view.filter((f) => f.type === "passage"), ground, replaced);
-      if (!live()) return;
       cutRef.current = cut;
       replacedRef.current = replaced;
       built.heights0 ||= built.heights.slice();
@@ -1788,50 +2064,54 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         l.h0 ??= l.h;
         l.h = replaced.has(l.i) ? built.heights[l.i] : l.h0;
       });
+      mk.current.names?.setBuildings(view);
       mk.current.relayout?.();
-      const spotsOf = new Map(); // 「建物」→ 置きかえた建物のスポット
-      replaced.forEach((f, i) => { if (data.buildings[i].s) spotsOf.set(f.id, [...(spotsOf.get(f.id) || []), data.buildings[i].s]); });
-      bldHitRef.current = features.filter((f) => f.type === "building" && spotsOf.has(f.id)).map((f) => ({ ring: f.coords.map(toXY), spot: spotsOf.get(f.id)[0] }));
-      map.getSource("cbBuildings")?.setData(buildingsFC(data, built.heights, cut.pieces, replaced));
-      map.getSource("cbPassShade")?.setData({ type: "FeatureCollection", features: cut.ceilings.map(({ rings }) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: rings } })) });
-      // 置きかえた建物の色：目的地なら強調、スポットのある建物なら白、ほかは控えめ（fill-extrusion と同じ）
-      const bldColor = (f) => {
-        const spots = spotsOf.get(f.id) || [];
-        return hlRef.current && spots.includes(hlRef.current) ? built.hl : spots.length ? built.pal.bld : built.pal.bldMuted;
+      bldHitRef.current = buildingTargets(view, data.buildings, spotsOf, ground);
+      // Keep the vector shells until the first mesh is ready. An interrupted
+      // worker job must never leave a blank campus behind the labels.
+      let shellsPending = true;
+      // A floor change can be two separate worker results. Expose the
+      // loading state until the renderer has received both halves of the
+      // same view. A later selection aborts this closure via live().
+      let gotShell=false,gotInterior=false,reported=false;
+      const reportFloor = shell => {
+        if (!viewDetail || reported) return;
+        if(shell)gotShell=true; else gotInterior=true;
+        if(gotShell && gotInterior) {
+          reported=true;
+          map.once("render",()=>{if(live())setDisplayedFloor(floorTicket);});
+        }
       };
-      // 建物のくり抜き（ベランダ）は多角形の重ね合わせで作る
-      const clip = view.some((f) => f.grade || f.deckRim || (f.type === "building" && buildingOpenings(f, view).length)) ? await loadClipper() : null;
-      if (!live()) return;
-      // 形は Web Worker で作る（campus3dMeshClient。作るあいだ画面が止まらない。2026-11-24）。使えなければ、いままでどおりここで作る
-      const meshOpts = () => ({ ceilings: cut.ceilings, pal: built.pal, dark, selectedId: selectedFeatureId, accent, trees: !vegRef.current, plantings: !vegRef.current });
-      // inside：中を描く建物（null は全部）、only：その建物の中だけを作る（campus3dMesh の buildMesh）
-      const buildHere = (inside = baseInside(), only = false) => buildMesh(view, { ...meshOpts(), tone: lookRef.current?.tone, groundAt: ground, slopes: dem.slopes, terraces: dem.terraces, digs: dem.digs, bldColor, clip, inside, onlyInside: only });
-      // release（スマホ）：作り終えたら Worker を止めて、作るあいだの一時的な配列をすぐ返す（campus3dMeshClient。2026-11-26）
-      const offExtra = (only = false) => ({ burns: built.burn ? slopes : [], bldColor, needClip: !!clip, dem, toneF: lookRef.current?.tone ? lookRef.current.f || null : null, release: !!liteRef.current, only });
-      const workerOk = () => !((typeof window !== "undefined" && window.__cbMeshHere) || (lookRef.current?.tone && !lookRef.current?.f));
-      // スマホ：近くの建物（nearRef）の中だけを作って、全体の形に足す。近くに建物がなければ消す。PC（nearRef が null）は全体の形に全部入っている
+      status("start");
+      map.getSource("cbPassShade")?.setData({ type: "FeatureCollection", features: cut.ceilings.map(({ rings }) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: rings } })) });
+      // 近くの建物（nearRef）の中だけを作って、全体の形に足す。近くに建物がなければ消す。
       insideRef.current = () => {
         const near = nearRef.current;
         const seq = ++insideSeqRef.current;
-        if (!near || !near.size) { insideShownRef.current = seq; applyInside(null); return; }
+        if (!near || !near.size) { insideShownRef.current = seq; insideJob.current=null; applyInside(null,near); return; }
         const off = workerOk() ? buildMeshOff(view, near, meshOpts(), offExtra(true)) : null;
-        if (!off) { insideShownRef.current = seq; applyInside(buildHere(near, true)); return; }
-        off.then((res) => { if (res && seq > insideShownRef.current && live()) { insideShownRef.current = seq; applyInside(res); } }, (err) => {
+        if (!off) { insideShownRef.current = seq; insideJob.current=null; applyInside(buildHere(near, true),near); return; }
+        insideJob.current=off.then((res) => { if (res && seq > insideShownRef.current && live()) { insideShownRef.current = seq; applyInside(res,near); } }, (err) => {
           console.warn("[3D map] mesh worker (inside):", err?.message || err);
-          if (seq === insideSeqRef.current && live()) { insideShownRef.current = seq; applyInside(buildHere(near, true)); }
+          if (seq === insideSeqRef.current && live()) { insideShownRef.current = seq; applyInside(buildHere(near, true),near); }
         });
       };
+      let requested = null;
       meshRef.current = () => {
+        if (!live() || requested === styleKey()) return;
+        requested = styleKey();
         nearHosts(); // lite（スマホ）：中を描く建物を、いま見ている所で選ぶ
         const viaWorker = workerOk();
         // PC（建物の中を全部描く）で、まだ形を出していないときは、建物の中を抜いた形を先に作って出す（中まで作ると倍以上かかる。
         // 2026-11-25）。全部の形はそのすぐあとに作る（Worker は一度に 1 つずつ。先の形が出てから入れかわる）
-        if (viaWorker && !meshShownRef.current && nearRef.current == null) {
+        const reuse = early && viaWorker && earlyKey === requested && nearRef.current != null;
+        if (viaWorker && !meshShownRef.current && !reuse && (early || nearRef.current == null)) {
           const seq0 = ++meshSeqRef.current;
-          buildMeshOff(view, new Set(), meshOpts(), offExtra())?.then((res) => { if (res && seq0 > meshShownRef.current && live()) { meshShownRef.current = seq0; applyMesh(res); } }, () => {});
+          (early || buildMeshOff(view, new Set(), meshOpts(), offExtra()))?.then((res) => { if (res && seq0 > meshShownRef.current && live()) { meshShownRef.current = seq0; applyMesh(res); } }, () => {});
         }
         const seq = ++meshSeqRef.current;
-        const off = viaWorker ? buildMeshOff(view, baseInside(), meshOpts(), offExtra()) : null;
+        const off = reuse ? early : viaWorker ? buildMeshOff(view, baseInside(), meshOpts(), offExtra()) : null;
+        early = null;
         if (!off) { meshShownRef.current = seq; applyMesh(buildHere()); }
         else {
           // 届いた形は、いま出ている形より新しければすぐ出す（2026-11-25：起動中に頼み直すと、先にできた形を捨てて、次ができるまで
@@ -1855,21 +2135,33 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         mclockRef.current = { list: [...(b.clocks || []), ...(i.clocks || [])], mesh: null, key: -1 }; // 計算式の時計の面
       }
       const partsOf = (res) => (res ? { doors: res.doors, psd: res.psd, esc: res.esc, clocks: res.clocks } : null); // 大きな配列は持たない
-      function applyInside(res) {
+      function applyInside(res,near) {
+        insideHosts.current=near;
         extrasRef.current?.setInside(res);
+        reportFloor(false);
         partsRef.current = { ...partsRef.current, inside: partsOf(res) };
         applyParts();
         mapRef.current?.triggerRepaint();
       }
       function applyMesh(res) {
         if (debugRef.current) lastMeshRef.current = res;
+        precipRef.current?.setDeck(res.floors?.rainBoards);
         extrasRef.current?.setMesh(res);
+        reportFloor(true);
+        if (shellsPending && extrasRef.current) {
+          shellsPending = false;
+          status("buildings");
+          map.getSource("cbBuildings")?.setData(buildingsFC(data, built.heights, cut.pieces, replaced));
+        }
         // 使える物（自販機・券売機・改札）。改札の羽は自動ドアの板として描き、歩くあいだは閉じた羽がふさぐ（campus3dInteract）
         const inter = collectInteract(view.filter((f) => f.type === "floor"), ground);
         interactRef.current = inter;
         partsRef.current = { ...partsRef.current, base: partsOf(res) };
         applyParts();
-        ledRef.current = { ...ledRef.current, boards: prepareDepartureBoards(view), mesh: null }; // 発車標の看板
+        const departures=prepareDepartureBoards(view);
+        const isScreen=b=>b.f.stationScreen || b.f.stationPanel;
+        ledRef.current={...ledRef.current,boards:departures.filter(b=>!isScreen(b)),
+          screens:departures.filter(isScreen),mesh:null};
         // エレベーター：階の物 lift から台を作る。同じ場所の台は前の状態（かごの階・扉）を引きつぐ
         const old = liftsRef.current;
         const list = collectLifts(view.filter((f) => f.type === "floor"), ground, floorG0);
@@ -1883,29 +2175,54 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       meshRef.current();
       // 木（季節・風はシェーダーで。形は構造物が変わったときだけ作り直す）
       if (vegRef.current) {
-        try {
-          const vegetation = buildVeg(view, ground, { selectedId: selectedFeatureId });
-          vegRef.current.setTrees(vegetation);
-          built.treeShade?.setTrees(vegetation.shadows);
+        showNearby();
+        canopy.then(res => {
+          if (!live() || !vegRef.current) return;
+          const vegetation = res || buildVeg(view.concat(avenueTrees()), ground, { selectedId: selectedFeatureId, groves: townTrees() });
+          const append = !!(res && localShade);
+          const shadows = append ? localShade.concat(vegetation.shadows) : vegetation.shadows;
+          localShade = null;
+          vegRef.current.setTrees(vegetation, append, append ? null : treesShown);
+          precipRef.current?.setReflectingTrees(shadows);
+          built.treeShade?.setScene(shadows.concat(townShadeTrees()), view, townBlocks(), ground);
           if (envRef.current) vegRef.current.setEnv(envRef.current, lookRef.current, accent);
-        } catch (err) {
+          map.triggerRepaint();
+        }).catch(err => {
           console.warn("[3D map] trees:", err?.message || err);
-        }
+          treesShown(); // A failed generator must not trap the visitor on the start screen.
+        });
       }
-      // 夜の街灯：手で足した道路・建物・橋などをよけて置き、柱の足もとは焼き込んだ地面の高さ。置き直すのは関係する構造物が
-      // 変わったときだけ（選んだだけ・横断歩道や白線を直しただけでは置き直さない。全体で 0.1 秒ほどかかる）
-      const lampKey = AUTO_STREET_LAMPS ? JSON.stringify(view.filter((f) => !isPaint(f.type) || f.type === "road")) : null;
-      if (AUTO_STREET_LAMPS && lampKey !== lampKeyRef.current) {
-        const lamps = streetLamps(data, view, regionOf(data));
-        await dem.ensure(lampBounds(lamps));
+      // 手で作った照明だけを点灯。自動の道路灯は従来どおり無効。
+      const fixed = campusFixtures(view);
+      const lampKey = JSON.stringify(AUTO_STREET_LAMPS ? [fixed, view.filter((f) => !isPaint(f.type) || f.type === "road")] : fixed);
+      if (lampKey !== lampKeyRef.current) {
+        const lamps = AUTO_STREET_LAMPS ? fixed.concat(streetLamps(data, view, regionOf(data))) : fixed;
+        if (lamps.length) await dem.ensure(lampBounds(lamps));
         if (!live()) return;
         lampKeyRef.current = lampKey;
         lampsRef.current = lamps;
+        precipRef.current?.setReflectingLamps(lamps,ground);
         lightsRef.current?.setLamps(lampMesh(lamps, ground));
+        extrasRef.current?.setFixtures(fixed,ground);
         showLampLight();
       }
-    })().catch((err) => console.warn("[3D map] features:", err?.message || err));
-  }, [loaded, view, selectedFeatureId]); // eslint-disable-line react-hooks/exhaustive-deps
+    })().catch(err => {
+      console.warn("[3D map] features:", err?.message || err);
+      if (live() && !built.sceneReady) propsRef.current.onRenderStage?.("error");
+    });
+    return () => controller.abort();
+  }, [scene, view, selectedFeatureId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { mk.current.names?.invalidate(true); }, [props.nameMode]);
+  useEffect(() => {
+    const map=mapRef.current, layer=trainsLayerRef.current;
+    if(!layer || !map?.getLayer(layer.id))return;
+    const through=!walking && seeThrough;
+    layer.setXray(through);
+    const before=!through && extrasRef.current ? extrasRef.current.id : "nav-route-passed";
+    if(map.getLayer(before))map.moveLayer(layer.id,before);
+  }, [seeThrough,walking]);
+  useEffect(() => { propsRef.current.onWalkMode?.(walking || !!picking); }, [walking, picking]);
 
   // スマホの歩くモード：持ち方・画面の大きさが変わったら、回して描くかを選び直す
   useEffect(() => {
@@ -1924,9 +2241,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     if (!loaded) return undefined;
     let last = 0;
     const id = setInterval(() => {
-      if (liteRef.current === false || !insideRef.current) return;
+      if (!insideRef.current) return;
       const now = performance.now();
-      if (now - last < LITE_NEAR.gapMs) return;
+      if (now - last < (liteRef.current ? LITE_NEAR.gapMs : 900)) return;
       if (!nearHosts()) return;
       last = now;
       insideRef.current();
@@ -1985,7 +2302,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       st.timer = 0;
       if (mapRef.current !== map) return;
       const now = lampsRef.current;
-      const { canvas, coordinates } = lampLightCanvas(now, data, regionOf(data), st.canvas);
+      const { canvas, coordinates } = lampLightCanvas(now, data, regionOf(data), st.canvas, AUTO_STREET_LAMPS ? 1.5 : .94);
       st.lamps = now;
       st.canvas = canvas;
       const s = map.getSource(LAMP_LIGHT_SOURCE);
@@ -2014,12 +2331,31 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const R = regionOf(data);
     return !!ll && ll.lng > R.w && ll.lng < R.e && ll.lat > R.s && ll.lat < R.n;
   };
-  // 地面の高さで建物の中か（ルートの上の点。出発点・目的地のスポットは建物の中にある）
+  // 判定も歩き始めも同じ高さを使う。歩道橋の真下の地面は別の道。
   const routeBlocked = (world, path, al) => {
-    const [px, py] = path.at(al);
-    const g = dem.groundAt(toLngLat([px, py]));
-    return world.blocked(px, py, Number.isFinite(g) ? g : 0);
+    const floor = path.floorAt(world, al);
+    return !floor || world.blocked(...path.at(al), floor.z);
   };
+
+  // Rain and walking use the same roofs, pedestrian bridges and terraces.
+  // Reuse their spatial index while all its inputs still match.
+  function worldForView() {
+    const keys = [data, viewRef.current, cutRef.current, replacedRef.current, builtRef.current.heights, bridgesRef.current, lampsRef.current, dem.version];
+    const cached = walkWorldCacheRef.current;
+    if (cached && cached.keys.every((k, i) => k === keys[i])) return cached.world;
+    const R = regionOf(data);
+    const [bx0, by0] = toXY([R.w, R.s]);
+    const [bx1, by1] = toXY([R.e, R.n]);
+    const world = walkWorld({
+      town:true, data, features:viewRef.current, digs:dem.digs, cut:cutRef.current,
+      surfaceAt:ll=>dem.surfaceAt(ll), groundAt:ll=>dem.groundAt(ll),
+      replaced:replacedRef.current, heights:builtRef.current.heights, decks:bridgesRef.current,
+      posts:(lampsRef.current||[]).filter(l=>!l.fixed).map(l=>[l.x,l.y]),
+      bounds:[bx0+40,by0+40,bx1-40,by1-40],
+    });
+    walkWorldCacheRef.current={keys,world};
+    return world;
+  }
 
   // 「歩いて見る」（2026-11-25 整理）：押したらすぐ「歩く準備をしています」を出し、画面のまん中からそのまま歩きはじめる（前は歩きはじめる
   // ところを選ぶ画面を出していた。ほかの所へは、歩いているあいだのメニューで移る）。how："center"（ふつう）・"pick"（選ぶ画面。エディタ）・
@@ -2037,16 +2373,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     try {
       await dem.ensure([R.w, R.s, R.e, R.n]);
       if (mapRef.current !== map || !pickRef.current) return;
-      // 歩ける範囲：データの端の帯（背景へ溶かすところ）より内側
-      const [bx0, by0] = toXY([R.w, R.s]);
-      const [bx1, by1] = toXY([R.e, R.n]);
-      const keys = [data, viewRef.current, cutRef.current, replacedRef.current, builtRef.current.heights, bridgesRef.current, lampsRef.current, dem.version];
-      const cached = walkWorldCacheRef.current;
-      pickRef.current.world = cached && cached.keys.every((k, i) => k === keys[i]) ? cached.world : walkWorld({
-        data, features: viewRef.current, surfaceAt: (ll) => dem.surfaceAt(ll), digs: dem.digs, cut: cutRef.current, replaced: replacedRef.current, heights: builtRef.current.heights, decks: bridgesRef.current,
-        posts: (lampsRef.current || []).map((l) => [l.x, l.y]), bounds: [bx0 + 40, by0 + 40, bx1 - 40, by1 - 40], groundAt: (ll) => dem.groundAt(ll),
-      });
-      walkWorldCacheRef.current = { keys, world: pickRef.current.world };
+      pickRef.current.world = worldForView();
     } catch (e) {
       pickRef.current = null; // もう一度押せるように
       throw e;
@@ -2054,6 +2381,11 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       if (how !== "prep") setWalkPrep(false);
     }
     if (how === "prep") return;
+    if (how === "preview") {
+      if (propsRef.current.route?.length > 1) pickStart("route", null, { preview:true });
+      else pickRef.current=null;
+      return;
+    }
     if (how !== "pick") {
       pickStart("center");
       return;
@@ -2068,9 +2400,72 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     setPicking({ route: !!(p.route && p.route.length > 1), gps: inRegion(p.gps), street });
   }
 
+  // The entrance canopy belongs to the permanent exterior mesh. Wait for
+  // the rest of the building before moving the eye into the room. A newer
+  // selection can supersede a queued build while the worker is busy.
+  async function prepareRoom(stop) {
+    const host=viewRef.current?.find(f=>f.id===stop.floor)?.host;
+    if(!host || !insideRef.current)return false;
+    const [x,y]=stop.walk;
+    const request={x,y,host,interiorStop:stop.floor};
+    roomRequest.current=request;
+    try {
+      if(liteInsideAll())return true;
+      if(nearHosts())insideRef.current();
+      if(insideHosts.current?.has(host))return true;
+      setWalkPrep(true);
+      let job;
+      do {
+        job=insideJob.current;
+        await job;
+        if(roomRequest.current!==request || !mapRef.current)return false;
+      } while(!insideHosts.current?.has(host) && job!==insideJob.current);
+      return !!insideHosts.current?.has(host);
+    } finally {
+      if(roomRequest.current===request) {
+        roomRequest.current=null;
+        setWalkPrep(false);
+      }
+    }
+  }
+
   async function startWalkAt(spawn) {
+    if (pickRef.current || walkRef.current) return;
     await startWalk("prep");
-    if (pickRef.current?.world) pickStart("spawn", null, spawn);
+    const w=pickRef.current?.world;
+    if (!w) return;
+    const stop=spawn?.scenic && WALK_VIEWS.find(v=>v.id===spawn.stop);
+    if(stop?.bridgeId){
+      const landing=walkingLanding(stop,w,viewRef.current||[]);
+      if(!landing || w.blocked(spawn.x,spawn.y,landing.z)){
+        pickRef.current=null;
+        showToast(t("navi.noRoute"));
+        return false;
+      }
+      spawn={...spawn,walkZ:landing.z};
+    }
+    if(stop?.floor) {
+      const landing=walkingLanding(stop,w,viewRef.current||[],f=>floorG0(f,ll=>dem.groundAt(ll)));
+      if(!landing || w.blocked(spawn.x,spawn.y,landing.z) || (walkSafeMode() && isLiteDevice())) {
+        pickRef.current=null;
+        showToast(t(walkSafeMode() && isLiteDevice()?"navi.walkSafeMode":"navi.noRoute"));
+        return false;
+      }
+      if(!await prepareRoom(stop) || pickRef.current?.world!==w) {
+        if(pickRef.current?.world===w)pickRef.current=null;
+        return false;
+      }
+      spawn={...spawn,walkZ:landing.z,interiorStop:stop.floor};
+    }
+    if(spawn?.approach) {
+      const shot=arrivalView(w,spawn.approach,spawn.place);
+      if(!shot) {
+        pickRef.current=null;
+        return false;
+      }
+      pickStart("spawn",null,{...shot,walkZ:shot.z});
+    } else pickStart("spawn", null, spawn);
+    return true;
   }
 
   const enteredStreetView = useRef(null);
@@ -2096,7 +2491,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const world = pickRef.current?.world;
     if (!map || !world) return;
     const p = propsRef.current;
-    const path = p.route && p.route.length > 1 ? routePath(p.route) : null;
+    const path = p.route && p.route.length > 1 ? arrivalPath(p.route,p.dest) : null;
     const groundZ = (x, y) => {
       const g = world.pavedHeight(x, y) ?? dem.groundAt(toLngLat([x, y]));
       return Number.isFinite(g) ? g : map.getCenterElevation();
@@ -2111,7 +2506,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       // 出発点が建物の中（スポットの点）なら、ルートが建物を出るところから
       for (let k = 0; k < 160 && along < path.len && routeBlocked(world, path, along); k++) along += 0.5;
       [x, y] = path.at(along);
-      z = groundZ(x, y);
+      z = path.floorAt(world, along)?.z ?? groundZ(x, y);
       yaw = path.heading(along) ?? yaw;
     } else if (how === "gps" && inRegion(p.gps)) {
       [x, y] = toXY([p.gps.lng, p.gps.lat]);
@@ -2120,7 +2515,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       // 決まった場所から（バーチャルキャンパスの入口）
       x = spawn.x;
       y = spawn.y;
-      z = groundZ(x, y);
+      z = Number.isFinite(spawn.walkZ) ? spawn.walkZ : groundZ(x, y);
       if (Number.isFinite(spawn.yaw)) yaw = spawn.yaw;
     } else if (how === "fly") {
       // いまのカメラの位置から飛ぶ（クリエイティブ。デバッグの道具）
@@ -2133,7 +2528,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const [hx, hy] = toXY([ll.lng, ll.lat]);
       const hz = how === "tap" ? (map.queryTerrainElevation?.(ll) ?? groundZ(hx, hy)) : map.getCenterElevation();
       const cam = map.transform.getCameraLngLat();
-      [x, y, z] = world.pick([...toXY([cam.lng, cam.lat]), map.transform.getCameraAltitude()], [hx, hy, hz]);
+      // 歩行から地図に戻って同じ位置で再開するとき、手前の屋根に飛ばない。
+      const previous = how === "center" && sameFooting(lastFootingRef.current,world,map,hx,hy);
+      [x, y, z] = previous || world.pick([...toXY([cam.lng, cam.lat]), map.transform.getCameraAltitude()], [hx, hy, hz]);
     }
     if (how !== "fly" && world.blocked(x, y, z)) [x, y, z] = world.freeNear(x, y, z); // 建物の中・壁ぎわなら、近くの外から
     if (path && how !== "route") along = path.nearest(x, y);
@@ -2141,8 +2538,24 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     wrapRef.current?.classList.remove("cb3-picking");
     setPicking(null);
     const shot = how === "spawn" && spawn?.datum ? spawn : null;
-    const eye = streetViewEye(shot, z, ll => dem.groundAt(ll), EYE);
+    const eye = shot?.scenic ? shot.eye : streetViewEye(shot, z, ll => dem.groundAt(ll), EYE);
     beginWalk({ world, path, x, y, z, yaw, along, fly: how === "fly", shot, eye });
+    const walker = walkRef.current;
+    if (how === "route" && spawn?.preview && walker && path) {
+      // Use the planner's exact route, including the selected door. Computing
+      // a fresh GPS route here could silently choose a different entrance.
+      const G = buildGuide(p.route, walker.world, { z0:z, stairs:p.routeStairs });
+      if (G && p.dest) {
+        guideRef.current = { dest:p.dest, G, along, dist:0, offSince:0,
+          rerouteAt:performance.now(), arrived:0, uiAt:0 };
+        guideLayerRef.current?.setGuide(G);
+        pushGuideUi();
+      }
+      // On exit return to the route overview, including the departure and entrance.
+      fitRef.current.route = null;
+      walker.auto = true;
+      setWalkUi(u => ({ ...u, auto:true, hint:false }));
+    }
   }
 
   // 歩いたまま別の所へ移る（メニューの「現在地へ移動」「ルートの出発点へ移動」。2026-11-25：歩きはじめるところを選ぶ画面をやめたので）。
@@ -2162,7 +2575,8 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       [x, y] = w.path.at(along);
       yaw = w.path.heading(along) ?? yaw;
     } else return;
-    let z = w.world.pavedHeight(x, y) ?? dem.groundAt(toLngLat([x, y]));
+    const startFloor = how === "route" && w.path ? w.path.floorAt(w.world, w.path.nearest(x, y)) : null;
+    let z = startFloor?.z ?? w.world.pavedHeight(x, y) ?? dem.groundAt(toLngLat([x, y]));
     if (!Number.isFinite(z)) return;
     if (w.world.blocked(x, y, z)) [x, y, z] = w.world.freeNear(x, y, z);
     Object.assign(w, { x, y, z, yaw, roll: 0, fov: WALK_FOV, baseFov: WALK_FOV, baseEye: EYE, eyeH: EYE, eyeZ: z + EYE,
@@ -2171,7 +2585,44 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     w.keys.clear();
     setFilmView(null);
     setPortrait(false);
-    setWalkUi((u) => ({ ...u, auto: false, done: false, seated: false, fly: false, noclip: false }));
+    setWalkUi((u) => ({ ...u, auto: false, done: false, seated: false, fly: false, noclip: false, stop: null }));
+    mapRef.current?.triggerRepaint();
+  }
+
+  // Change viewpoints without leaving the walk, acquiring a new pointer
+  // lock or rebuilding the navigation world. The floor is resolved against
+  // the current map including edited ground, steps and building entrances.
+  async function visitOnFoot(tour) {
+    const w=walkRef.current;
+    if(!w || w.anim?.out || w.veh?.ride || w.auto || w.moonScope || !tour)return;
+    const {x,y,yaw,pitch,fov,eye}=tourSpawn(tour);
+    const floor=walkingLanding(tour,w.world,viewRef.current||[],f=>floorG0(f,ll=>dem.groundAt(ll)));
+    if((tour.bridgeId && !floor) || (tour.floor && (!floor || (walkSafeMode() && isLiteDevice())))) {
+      showToast(t(floor?"navi.walkSafeMode":"navi.noRoute"));
+      return;
+    }
+    const z=floor?.z ?? w.world.pavedHeight(x,y) ?? dem.groundAt(toLngLat([x,y]));
+    if(!Number.isFinite(z) || w.world.blocked(x,y,z)) {
+      showToast(t("navi.noRoute"));
+      return;
+    }
+    if(tour.floor) {
+      if(!await prepareRoom(tour) || walkRef.current!==w || w.anim?.out)return;
+    } else if(roomRequest.current) {
+      roomRequest.current=null;
+      setWalkPrep(false);
+    }
+    Object.assign(w,{x,y,z,yaw,pitch,roll:0,fov,baseFov:fov,baseEye:eye,eyeH:eye,eyeZ:z+eye,
+      vx:0,vy:0,vz:0,eyeOff:0,bobAmp:0,deck:floor?.deck??null,seat:null,seatAim:null,anim:null,
+      interiorStop:tour.floor||null,scenicStop:tour.id,sprintLatch:false,fly:false,noclip:false,onGround:true,auto:false,done:false});
+    if(w.path)w.along=w.path.nearest(x,y);
+    w.keys.clear();
+    w.joy.x=0;
+    w.joy.y=0;
+    setWalkUi(u=>({...u,stop:tour.id,hint:false,help:false,seated:false,fly:false,noclip:false,
+      auto:false,done:false,aim:null}));
+    propsRef.current.onWalkVisit?.(tour);
+    if(insideRef.current && nearHosts())insideRef.current();
     mapRef.current?.triggerRepaint();
   }
 
@@ -2199,6 +2650,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   }
 
   function beginWalk({ world: world0, path, x, y, z, yaw, along, fly = false, shot = null, eye = EYE }) {
+    lastFootingRef.current = null;
     const map = mapRef.current;
     if (!map || walkRef.current) return;
     // 詳細モードで階を切り取って見ていたときは、全部の階（天井のある建物の中）で歩く
@@ -2211,8 +2663,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const [bx0, by0] = toXY([R.w, R.s]);
       const [bx1, by1] = toXY([R.e, R.n]);
       world = walkWorld({
+        town:true,
         data, features: allFloorFeatures, surfaceAt: (ll) => dem.surfaceAt(ll), digs: dem.digs, cut: cutRef.current,
-        replaced: replacedRef.current, heights: builtRef.current.heights, decks: bridgesRef.current, posts: (lampsRef.current || []).map((l) => [l.x, l.y]),
+        replaced: replacedRef.current, heights: builtRef.current.heights, decks: bridgesRef.current, posts: (lampsRef.current || []).filter((l) => !l.fixed).map((l) => [l.x, l.y]),
         bounds: [bx0 + 40, by0 + 40, bx1 - 40, by1 - 40], groundAt: (ll) => dem.groundAt(ll),
       });
     }
@@ -2229,10 +2682,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const alt = map.transform.getCameraAltitude();
     const c = map.getCenter();
     const [camX, camY] = toXY([cam.lng, cam.lat]);
-    const [cX, cY] = toXY([c.lng, c.lat]);
-    const D0 = Math.max(1, Math.hypot(cX - camX, cY - camY, alt - map.getCenterElevation()));
+    const D0 = Math.max(1, walkCameraDistance(c.lat, map.getZoom(), map.transform.height, map.transform.fovInRadians));
     const handlers = ["dragPan", "dragRotate", "scrollZoom", "touchZoomRotate", "touchPitch", "doubleClickZoom", "keyboard", "boxZoom"].filter((h) => map[h]?.isEnabled?.());
-    const restore = { maxZoom: map.getMaxZoom(), maxPitch: map.getMaxPitch(), fov: map.transform.fov, roll: map.getRoll(), handlers };
+    const restore = { maxZoom: Math.min(20, map.getMaxZoom()), maxPitch: map.getMaxPitch(), fov: map.transform.fov, roll: map.getRoll(), handlers };
     const touch = !!window.matchMedia?.("(pointer: coarse)").matches;
     walkRef.current = {
       reducedMotion: window.matchMedia?.("(prefers-reduced-motion: reduce)"),
@@ -2244,6 +2696,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       keys: new Set(), joy: { x: 0, y: 0 }, run: false, sprintLatch: false, lastW: 0, touch,
       // 椅子に座る（campus3dSeats）：seats は座れるものの並び、seat は座っている所（null は立っている）、eyeH は足もとから目まで（座ると下がる）
       seats: collectSeats(allFloorFeatures, (ll) => dem.groundAt(ll)),
+      interiorStop:shot?.interiorStop||null,scenicStop:shot?.stop,
       seat: null, seatAim: null, eyeH: eye, noJumpUntil: 0,
       auto: false, done: false, lookHold: 0, locked: false, unlockedAt: 0, restore, last: 0, raf: 0,
       anim: { t0: performance.now(), dur: 1500, from: { x: camX, y: camY, z: alt, yaw: map.getBearing(), pitch: map.getPitch(), D: D0, fov: restore.fov } },
@@ -2264,7 +2717,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       markWalkLive(true);
       if (walkSafeMode()) setTimeout(() => walkRef.current && showToast(t("navi.walkSafeMode"), 6500), 1800); // 長い文なので長めに
     }
-    if (skyRef.current) skyRef.current.filmExposure = shot ? .84 : 0;
+    if (skyRef.current) skyRef.current.filmExposure = shot && !shot.scenic ? .84 : 0;
     map.setSky(skyOf(lookRef.current, skyRef.current?.colors));
     trainsLayerRef.current?.setXray(false); // トンネルの中の列車を地面ごしに見せない
     // 地下の駅（大岡山駅のホーム。掘らない地下の階＝digMode "cut"）を歩けるように、カメラを地形の面の下へ入れてよい。MapLibre は
@@ -2272,7 +2725,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     map._elevateCameraIfInsideTerrain = () => ({});
     // マーカー（ラベル・駅名・現在地・ピン）は地図から外す。MapLibre は地図が動くたびにマーカーごとに地形の奥行きを
     // GPU から読む（readPixels）ので、毎フレーム動かすと 2〜3fps まで落ちる。残るマーカー（エディタの点）は奥行きを読ませない
-    const own = [...mk.current.labels.map((x) => x.m), ...mk.current.stations.map((x) => x.m), mk.current.gps, mk.current.pin?.m].filter(Boolean);
+    const own = [mk.current.gps, mk.current.pin?.m, mk.current.start].filter(Boolean);
     own.forEach((m) => m.remove());
     walkRef.current.detached = own;
     if (map.terrain) map.terrain.depthAtPoint = () => 1; // 1 ＝いちばん奥：マーカーはいつも見えている扱い
@@ -2286,9 +2739,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     }
     if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur?.();
     setFilmView(shot?.viewId ?? null);
-    setPortrait(!!shot);
+    setPortrait(!!shot && !shot.scenic);
     setWalking(true);
-    setWalkUi({ run: false, auto: false, route: !!path, done: false, hint: true, locked: false, touch, fly, noclip: false, aim: null, seated: false, ride: null });
+    setWalkUi({ run: false, auto: false, route: !!path, done: false, hint: true, locked: false, touch, fly, noclip: false, aim: null, seated: false, ride: null, stop:shot?.stop });
     // 持ち物（端末に保存したもの。日が変わっていればお金を補充）
     const iv = loadInventory();
     invRef.current = iv;
@@ -2370,6 +2823,8 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     let sprint = w.run || w.sprintLatch || keys.has("ShiftLeft") || keys.has("ShiftRight") || !!tin?.sprint;
     let sneak = keys.has("KeyC");
     let jump = keys.has("Space") && now > w.noJumpUntil; // 立った直後（ジャンプのボタン・Space で立つ）は跳ばない
+    if (w.star && (w.veh?.ride || w.auto || jump || Math.abs(fwd)+Math.abs(side)>.08))
+      leaveStars(w,!w.veh?.ride && !w.auto);
     // バーチャルキャンパスのゲーム（props.game。キャンパスロワイヤル）：構えているあいだは遅く、など入力を書きかえる
     if (w.game) ({ fwd, side, turn, jump, sprint, sneak } = w.game.input({ fwd, side, turn, jump, sprint, sneak }, now));
     // 自分で動いたら、ルートの自動はやめる
@@ -2434,7 +2889,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         while (t < w.path.len && routeBlocked(w.world, w.path, t)) t += 0.5;
         const at = (al) => {
           const [nx, ny] = w.path.at(al);
-          const f = w.world.floorBelow(nx, ny, w.z + 0.6);
+          const f = w.path.floorAt(w.world, al);
           return { x: nx, y: ny, z: f ? f.z : w.z, along: al, stepUp: 0 };
         };
         // 目的地の建物の入口：壁の目の前ではなく、4m 手前から建物を見上げる
@@ -2443,7 +2898,11 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       if (s.done) {
         w.auto = false;
         w.done = true;
-        setWalkUi((u) => ({ ...u, auto: false, done: true }));
+        // The phone announces the actual entrance. Keep the finished
+        // state for replay without a second caption during the visit.
+        const g = guideRef.current;
+        const announced = !!g && followsDoor(g.dest.id) && (g.arrived > 0 || atThreshold(s, g.G.end));
+        setWalkUi((u) => ({ ...u, auto: false, done: true, announced }));
       }
     } else s = stepBody(s, { fwd, side, turn, jump, sprint, sneak, autoJump: w.touch }, dt, w.world);
     // 実物のコントローラーの手ごたえ：タイヤで前へ進もうとして、壁に正面から止められている（進もうとした 1/4 も進めない）とタイヤを止める。
@@ -2602,9 +3061,11 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const vh = ray && !hit && !ih && !sh && !w.fly && !w.seat && w.veh ? pickVehicle(["bike", "car"].map((k) => w.veh.list[k] && { ...w.veh.list[k], kind: k }).filter(Boolean), ray.o, ray.d) : null;
       const key = hit ? `${hit.i}:${hit.kind}:${hit.k}:${hit.dir}${hit.wc ? ":wc" : ""}` : ih ? `ia:${ih.kind}:${ih.kind === "gate" ? ih.target.card : ""}` : sh ? "seat" : vh ? `veh:${vh.kind}` : ""; // wc：車いす用の呼びボタン（附属図書館）
       if (key !== LF.aimKey) {
+        // 椅子などを指すと案内だけが変わる。ボタンの縁が変わったときだけ
+        // かごを作り直す。すでに動いているかごの dirty はそのまま。
+        if (hit || LF.aim) LF.dirty = true;
         LF.aimKey = key;
         LF.aim = hit;
-        LF.dirty = true;
         map.triggerRepaint();
         const lb = hit
           ? hit.kind === "car" ? LF.list[hit.i].levels[hit.k]?.label || "" : hit.kind === "door" ? (hit.dir > 0 ? "◀ ▶" : "▶ ◀") : `${t("navi.liftCall")} ${hit.dir > 0 ? "▲" : "▼"}`
@@ -2651,12 +3112,20 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const ray = walkRay(map, w, pt);
     const hit = seatPick(w.seats, ray.o, ray.d, w.z);
     if (!hit) return false;
+    // 着席では pointerdown の既定動作を止めるため、直前に押した
+    // 移動ボタンにフォーカスが残る。Space で次の部屋へ飛ばないよう
+    // 椅子に当たった時だけ、操作対象を地図へ戻す。
+    const active = document.activeElement;
+    if (active?.closest?.(".cb3-walk-ui button") && wrapRef.current?.contains(active)) {
+      map.getCanvas().focus({ preventScroll: true });
+      if (document.activeElement === active) active.blur();
+    }
     const pose = sitPose(hit.seat, hit.p, [w.x, w.y, w.z]);
     w.seat = { ...pose, from: [w.x, w.y, w.z] }; // from：座る前に立っていた所（立つときはこちらの側へ）
     // 背のある椅子・ソファー・ベンチは前を向いて、目はまっすぐ前（下を向いて座ると机しか見えない）。背のないものは向きはそのまま、目は下げすぎない
     if (pose.yaw != null) {
       w.yaw = pose.yaw;
-      w.pitch = 86;
+      w.pitch = pose.pitch ?? 86; // ピアノ椅子だけは最初に鍵盤を見下ろす
     } else w.pitch = Math.max(w.pitch, 78);
     w.lookHold = performance.now() + 2500;
     Object.assign(w, { vx: 0, vy: 0, vz: 0, auto: false, seatAim: null });
@@ -2683,8 +3152,37 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   }
   // マス i を選ぶ（物の名前と使い方をお知らせに）
   function setMoonScope(w, on) {
+    if(on && w.star) leaveStars(w,false);
     w.moonScope = on;
     setWalkUi(u => ({ ...u, moonScope: on }));
+  }
+  // Aim once, so ordinary touch or mouse look remains available. The guide
+  // moves with the sky. Walking or closing the guide restores the prior view.
+  function leaveStars(w,restore=true){
+    if(!w?.star)return;
+    if(restore) Object.assign(w,w.star.restore);
+    w.star=null;
+    skyRef.current?.find("");
+    setStarTarget(null);
+  }
+  function findStars(key){
+    const w=walkRef.current;
+    if(!w || w.auto || w.anim || w.veh?.ride || w.game || w.moonScope)return;
+    envTickRef.current?.();
+    const target=skyRef.current?.find(key);
+    if(!target){
+      leaveStars(w);
+      skyRef.current?.find("");
+      return;
+    }
+    const restore=w.star?.restore || {yaw:w.yaw,pitch:w.pitch,roll:w.roll};
+    w.star={restore,key};
+    w.yaw=target.azimuth;
+    w.pitch=Math.min(WALK_PITCH.max,90+target.elevation);
+    w.roll=0;
+    setStarTarget(target);
+    setWalkUi(u=>({...u,hint:false}));
+    setWalkMenu(false);
   }
   function toggleMoonScope() {
     const w = walkRef.current, inv = invRef.current;
@@ -2876,11 +3374,11 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const w = walkRef.current;
     if (!w) return null;
     const [lng, lat] = toLngLat([w.x, w.y]);
-    const G0 = navGraph();
-    const r = computeRoute(G0, { origin: "__gps__", destination: destId, gpsOriginPos: { lat, lng } });
-    if (!r) return null;
-    const stairs = [false, ...r.path.slice(1).map((id, i) => !!(G0.adj[r.path[i]] || []).find((e) => e.to === id)?.stairs)];
-    return { ...r, stairs };
+    return computeRoute(navGraph(), {
+      origin: "__gps__", destination: destId, gpsOriginPos: { lat, lng, routeZ:w.z },
+      avoidStairs: !!propsRef.current.avoidStairs,
+      entrance: destId === propsRef.current.dest?.id ? propsRef.current.routeEntrance : null,
+    });
   }
   // 案内を始める（reroute：外れたので今いる所から引き直す）。帯を世界の道に描き、「ルートを歩く」もこの経路で歩けるようにする
   function startGuide(destId, reroute = false) {
@@ -2897,7 +3395,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     guideRef.current = { dest, G, along: 0, dist: 0, offSince: 0, rerouteAt: performance.now(), arrived: 0, uiAt: 0 };
     guideLayerRef.current?.setGuide(G);
     if (!("appPath" in w)) w.appPath = w.path; // もとのルート（キャンパスナビの画面から来たもの）は、案内を終えたら戻す
-    w.path = routePath(r.coords);
+    w.path = arrivalPath(r.coords,dest);
     w.along = w.path.nearest(w.x, w.y);
     w.done = false;
     setWalkUi((u) => ({ ...u, route: true, done: false }));
@@ -2934,11 +3432,15 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const r = g.G.nearest(w.x, w.y, g.along);
     g.along = r.s;
     g.dist = r.d;
-    guideLayerRef.current?.setProgress(g.along);
+    // At the shop and the neighbouring entrances, eight metres can
+    // leave a turn or the entire staircase between us and the door.
+    const [ex, ey] = g.G.end;
+    const dist = Math.hypot(w.x - ex, w.y - ey);
+    const atDoor = followsDoor(g.dest.id);
+    guideLayerRef.current?.setProgress(g.along, atDoor ? dist : Infinity);
     mapRef.current?.triggerRepaint(); // 止まっていても矢じるしを流す
     if (!g.arrived) {
-      const [ex, ey] = g.G.end;
-      if ((g.G.len - g.along < 8 && r.d < 10) || Math.hypot(w.x - ex, w.y - ey) < 8) {
+      if (atDoor ? atThreshold(w, g.G.end) : (g.G.len - g.along < 8 && r.d < 10) || dist < 8) {
         g.arrived = now;
         guideLayerRef.current?.hideRibbon();
         showToast(t("phone.arrivedAt", { name: g.dest.label }));
@@ -3417,12 +3919,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     if (w.veh) endRides(w);
     const pitch = 55;
     const zoom = 18.8;
-    const lat = toLngLat([w.x, w.y])[1];
-    const ppm = (512 * 2 ** zoom) / (40075016.686 * Math.cos((lat * Math.PI) / 180)); // 1m が何 px か
-    const D = (0.5 * map.transform.height) / Math.tan((w.restore.fov * Math.PI) / 360) / ppm;
-    const b = (w.yaw * Math.PI) / 180;
-    const p = (pitch * Math.PI) / 180;
-    const to = { x: w.x - D * Math.sin(p) * Math.sin(b), y: w.y - D * Math.sin(p) * Math.cos(b), z: w.z + D * Math.cos(p), yaw: w.yaw, pitch, D, fov: w.restore.fov };
+    const to = overviewEye(w, w.yaw, pitch, zoom, map.transform.height, w.restore.fov);
     w.anim = { t0: performance.now(), dur: 1100, out: true, from: cam0 ? { x: cam0.x, y: cam0.y, z: cam0.z, yaw: cam0.yaw, pitch: cam0.pitch, D: VIEW_D, fov: map.transform.fov } : { x: w.x, y: w.y, z: w.z + EYE + w.eyeOff, yaw: w.yaw, pitch: w.pitch, D: w.viewDistance ?? VIEW_D, fov: map.transform.fov }, to };
     w.keys.clear();
     w.joy = { x: 0, y: 0 };
@@ -3435,9 +3932,11 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const w = walkRef.current;
     const map = mapRef.current;
     if (!w) return;
+    leaveStars(w,false);
     cancelAnimationFrame(w.raf);
     w.game?.end(); // ゲームに知らせる（キャンパスロワイヤル）
     saveVehState(w); // 乗り物の置き場所（端末に）
+    lastFootingRef.current = map && !propsRef.current.debug ? rememberFooting(w,map) : null;
     walkRef.current = null;
     setVehUi({ menu: false, parked: null });
     // 歩くのをやめたら、自動ドアは閉じる
@@ -3457,16 +3956,21 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       if (skyRef.current) skyRef.current.filmExposure = 0;
       map.setSky(undefined);
       w.restore.handlers.forEach((h) => map[h]?.enable());
-      trainsLayerRef.current?.setXray(true);
+    trainsLayerRef.current?.setXray(seeThroughRef.current);
       delete map._elevateCameraIfInsideTerrain; // もとの（カメラを地形の上へ持ち上げる）関数へ
-      if (w.terrainSpec) map.setTerrain(w.terrainSpec); // 地下で歩くのをやめたら地形を戻す
+      if (w.terrainSpec) {
+        map.setTerrain(w.terrainSpec); // 地下で歩くのをやめたら地形を戻す
+        tuneTerrain(map, { walking: () => !!walkRef.current, lite: isLiteDevice() });
+      }
       if (w.underTerrain && map.getLayer("cb-buildings")) map.setLayoutProperty("cb-buildings", "visibility", "visible"); // 地図の建物を戻す
       if (map.terrain) delete map.terrain.depthAtPoint; // もとの（地形の奥行きを読む）関数へ
       // 外したマーカーを戻す（歩いているあいだに入れかわったもの＝消されたピンなどは戻さない）
-      const now = new Set([...mk.current.labels.map((x) => x.m), ...mk.current.stations.map((x) => x.m), mk.current.gps, mk.current.pin?.m].filter(Boolean));
+      const now = new Set([mk.current.gps, mk.current.pin?.m, mk.current.start].filter(Boolean));
       (w.detached || []).filter((m) => now.has(m)).forEach((m) => m.addTo(map));
       mk.current.relayout?.();
     }
+    roomRequest.current=null;
+    setWalkPrep(false);
     wrapRef.current?.classList.remove("cb3-walking");
     // スマホの全画面をやめる（地図はもとの大きさ・画面の向きの固定も戻す）
     if (wrapRef.current?.classList.contains("cb3-full")) {
@@ -3478,9 +3982,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     }
     // エレベーターのボタンの照準のふちを消す
     const LF = liftsRef.current;
+    LF.aimKey = "";
     if (LF.aim) {
       LF.aim = null;
-      LF.aimKey = "";
       LF.dirty = true;
     }
     setWalking(false);
@@ -3540,14 +4044,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           return;
         }
         if (e.button !== 0) return;
-        if (!document.pointerLockElement) {
-          try {
-            const r = box.requestPointerLock?.();
-            r?.catch?.(() => {}); // 固定できなければドラッグで
-          } catch {
-            /* ドラッグで見回す */
-          }
-        }
+        pointer.request(e); // 固定できなければドラッグで見回す
       } else {
         if (!w.touch) {
           w.touch = true;
@@ -3599,7 +4096,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       w.locked = document.pointerLockElement === box;
       if (!w.locked) w.unlockedAt = performance.now();
       drag = null;
-      setWalkUi((u) => ({ ...u, locked: w.locked, hint: !w.locked || u.hint }));
+      setWalkUi((u) => ({ ...u, locked: w.locked, hint: true, help: false }));
     };
     const keyDown = (e) => {
       const w = walkRef.current;
@@ -3617,7 +4114,10 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         // マウスを固定しているときの Esc はブラウザが固定をやめる。離れているときの Esc でやめる。
         if (document.pointerLockElement || performance.now() - w.unlockedAt < 500) return;
         e.preventDefault();
-        if (w.moonScope) setMoonScope(w, false);
+        if (wrapRef.current?.querySelector(".cb3-wmenu")) setWalkMenu(false);
+        else if (wrapRef.current?.querySelector(".cb3-help")) setWalkUi(u=>({...u,hint:false,help:false}));
+        else if (w.moonScope) setMoonScope(w, false);
+        else if (w.star) leaveStars(w);
         else if (w.vehMenu) closeVehMenu(); // 乗り物のメニューを開いていれば、まず閉じる
         else stopWalk();
       } else if (e.code === "KeyT" && !e.repeat && invRef.current?.slots[invRef.current.sel]?.id === "camera") {
@@ -3655,6 +4155,16 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           if (t - w.lastW < 300) w.sprintLatch = true; // W を 2回でダッシュ（W を離すまで）
           w.lastW = t;
         }
+        // 座っている時は短い Space も取りこぼさない。押して離すまでに
+        // 描画が入らなくても、立つボタンと同じ位置へ1回だけ戻す。
+        if (e.code === "Space") {
+          if (w.seat) {
+            w.lastSpace = 0;
+            standUp(w);
+            return;
+          }
+          if (e.repeat && !w.keys.has("Space")) return;
+        }
         // Space を 2回：飛ぶ・やめる（クリエイティブ。デバッグの道具。1回めは地面ならジャンプ）
         if (e.code === "Space" && !e.repeat && debugRef.current && !w.veh?.ride) {
           const t = performance.now();
@@ -3672,13 +4182,16 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       w.keys.delete(e.code);
       if (e.code === "KeyW") w.sprintLatch = false;
     };
-    const blur = () => {
+    const pointer = walkPointer(box, () => {
+      if (drag && box.hasPointerCapture?.(drag.id)) box.releasePointerCapture(drag.id);
+      drag = tap = null;
       const w = walkRef.current;
       if (!w) return;
+      w.hover = null;
       w.keys.clear();
       w.sprintLatch = false;
       w.flyDown = false;
-    };
+    }, lockChange);
     box.addEventListener("pointerdown", down);
     box.addEventListener("pointermove", move);
     box.addEventListener("pointerup", up);
@@ -3705,10 +4218,8 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     };
     box.addEventListener("wheel", wheel, { passive: false });
     document.addEventListener("mousemove", mouseMove);
-    document.addEventListener("pointerlockchange", lockChange);
     window.addEventListener("keydown", keyDown);
     window.addEventListener("keyup", keyUp);
-    window.addEventListener("blur", blur);
     return () => {
       box.removeEventListener("pointerdown", down);
       box.removeEventListener("pointermove", move);
@@ -3718,11 +4229,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       box.removeEventListener("contextmenu", noMenu);
       box.removeEventListener("wheel", wheel);
       document.removeEventListener("mousemove", mouseMove);
-      document.removeEventListener("pointerlockchange", lockChange);
       window.removeEventListener("keydown", keyDown);
       window.removeEventListener("keyup", keyUp);
-      window.removeEventListener("blur", blur);
-      if (document.pointerLockElement === box) document.exitPointerLock?.();
+      pointer.dispose();
     };
   }, [walking]); // eslint-disable-line react-hooks/exhaustive-deps
   // 歩きはじめるところを選んでいるあいだの Esc：やめる
@@ -3739,9 +4248,10 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   // 説明はしばらくしたら消す（マウスを離したとき・スマホで歩きはじめたときにまた出す）
   useEffect(() => {
     if (!walking || !walkUi.hint) return undefined;
-    const id = setTimeout(() => setWalkUi((u) => (u.locked || u.touch || u.ride ? { ...u, hint: false } : u)), 6000);
+    const duration=walkUi.help ? 12000 : walkUi.ride || walkUi.fly ? 7000 : walkUi.locked ? 3200 : 4700;
+    const id = setTimeout(() => setWalkUi((u) => ({ ...u, hint:false,help:false })),duration);
     return () => clearTimeout(id);
-  }, [walking, walkUi.hint, walkUi.locked, walkUi.ride]);
+  }, [walking, walkUi.hint, walkUi.help, walkUi.locked, walkUi.ride, walkUi.fly]);
   // 歩くのをやめたら、メニューを閉じておく
   useEffect(() => {
     if (!walking) setWalkMenu(false);
@@ -3830,7 +4340,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   // ジャンプのボタン（押しているあいだは、着地するたびに跳ぶ＝Space と同じ）
   const jumpDown = (e) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    walkRef.current?.keys.add("Space");
+    const w = walkRef.current;
+    if (w?.seat) standUp(w);
+    else w?.keys.add("Space");
   };
   const jumpUp = () => walkRef.current?.keys.delete("Space");
   // 飛ぶ・やめる（クリエイティブ。デバッグの道具）。やめるときはすり抜けも切る
@@ -3878,7 +4390,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       for (let k = 0; k < 160 && a < w.path.len && routeBlocked(w.world, w.path, a); k++) a += 0.5;
       [w.x, w.y] = w.path.at(a);
       w.along = a;
-      w.z = (w.world.floorBelow(w.x, w.y, Infinity) || { z: w.z }).z;
+      w.z = w.path.floorAt(w.world, a)?.z ?? w.z;
       w.done = false;
     } else w.along = w.path.nearest(w.x, w.y);
     w.auto = true;
@@ -3903,6 +4415,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     let lightKey = "";
     let skyKey = "";
     let meshTone = null;
+    // スマホ（lite）は色の割合を 0.2 きざみで見る（PC は 0.05）：作り直しはキャンパス全体の形（Worker・GPU へ 120 MB あまり）なので、
+    // 午後（太陽の高さ 16° から色づく）から夕方は 5 分ごと・日の入りのころは 1〜2 分ごとに作り直していた。色の移り変わりは少し段になる（2026-11-28）
+    const toneSteps = isLiteDevice() ? 5 : 20;
     let paintTone = null;
     const apply = (look) => {
       const map = mapRef.current;
@@ -3919,7 +4434,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       showLampLight();
       // 構造物の形の色は、時刻の色の割合（look.f の warm・twilight・night・gloom。campus3dSky の toneOf）だけで決まる。太陽が少し動いただけ
       // （look.key は高さ 0.5° ごとに変わる）では作り直さない（2026-11-26：昼でも数分ごとにキャンパス全体の形を作り直していた。スマホで重い）
-      const tone = look.f ? ["warm", "twilight", "night", "gloom"].map((k) => Math.round((look.f[k] || 0) * 20)).join() : "";
+      const tone = look.f ? ["warm", "twilight", "night", "gloom"].map((k) => Math.round((look.f[k] || 0) * toneSteps)).join() : "";
       if (tone !== meshTone) {
         meshTone = tone;
         meshRef.current?.();
@@ -3950,14 +4465,14 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const cy = (y0 + y1) / 2;
       const hw = Math.min(800, (x1 - x0) / 2 + 60);
       const hh = Math.min(800, (y1 - y0) / 2 + 60);
-      const world = walkWorld({
-        data, features: view, surfaceAt: (ll) => dem.surfaceAt(ll), digs: dem.digs, cut: cutRef.current, replaced: replacedRef.current, heights: builtRef.current.heights, decks: bridgesRef.current,
-        groundAt: (ll) => dem.groundAt(ll),
-      });
+      const world = worldForView();
+      const rampHeight=promenadeSurface(dem.slopes);
       precipRef.current?.setSurface((x, y) => {
         const ll = toLngLat([x, y]), plate = world.pavedHeight(x, y);
         // Use the rendered DEM on ordinary streets. Its quantised surface can be
         // several centimetres above the walking DEM. Raised decks can sit above both.
+        const board=dem.deckHeight(x,y,null) ?? rampHeight(x,y);
+        if (board!=null) return Math.max(plate ?? -Infinity,board+.006);
         const displayed = map.terrain ? map.queryTerrainElevation(ll) : null;
         return Number.isFinite(displayed) ? Math.max(plate ?? -Infinity, displayed) : plate ?? dem.surfaceAt(ll);
       }, world.coverAt);
@@ -3974,12 +4489,19 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const map = mapRef.current;
       if (!map || !builtRef.current || !wrapRef.current) return;
       const date = autumn || lookClock();
-      const W = photoWeather || weatherRef.current;
+      const W = photoWeather && weatherRef.current.src==="unknown" ? photoWeather : weatherRef.current;
       const eff = autumn ? "auto" : effLook(mode);
       const env = envAt(date, W, eff === "auto" ? null : FIXED_SUN[eff] || FIXED_SUN[dark ? "night" : "day"]);
       weatherStep(W, date.getTime(), env.sun.elevation);
       envRef.current = env;
       skyRef.current?.setEnv(env);
+      if(walkRef.current?.star){
+        const target=skyRef.current?.target;
+        if(!target)leaveStars(walkRef.current);
+        else setStarTarget(prev=>prev?.key===target.key &&
+          Math.round(prev.azimuth)===Math.round(target.azimuth) &&
+          Math.round(prev.elevation)===Math.round(target.elevation) ? prev : target);
+      }
       const look = lookFor(eff, { dark, date, weather: W, season: env.lawn });
       // 稲光：建物・木を、光った向き（毎回ちがう方位・距離）から一瞬照らす
       const sky = skyRef.current;
@@ -3987,11 +4509,12 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       env.lightning = sky?.lightning || null;
       vegRef.current?.setEnv(env, look, accent);
       builtRef.current.treeShade?.setEnv(env);
+      extrasRef.current?.setSun(env);
       // 雨・雪：粒の箱はカメラのまわり（歩いているときは足もと、ふだんは地図のまん中の地面からの高さで大きさを決める）
       if (precipRef.current) {
         const w0 = walkRef.current;
         precipRef.current.setEnv(env, look, w0 ? w0.z : map.getCenterElevation?.() ?? null, sky?.colors?.horizon);
-        if ((W.rain > 0 || W.snow > 0 || W.wet > 0.01) && W.src !== "unknown") ensureCover(map);
+        if ((W.rain > 0 || W.snow > 0 || W.wet > 0.01 || W.snowCover > .01 || W.fog < 2500) && W.src !== "unknown") ensureCover(map);
       }
       setLookPhase(look.phase);
       propsRef.current.onLookPhase?.(look.phase);
@@ -4025,14 +4548,22 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     };
     // 動かし続けるとき：時刻を速く進めている、雲・雨・雪・雷・風（木が揺れる）があるとき
     const animating = () => {
-      if (autumn) return false;
+      if (autumn && weatherRef.current.src==="unknown") return false;
       const c = worldClock();
       const W = weatherRef.current;
       return (c.mode === "set" && c.speed !== 0 && c.speed !== 1) || (W.src !== "unknown" && (W.cloud > 0.01 || W.rain > 0 || W.snow > 0 || W.thunder || W.wind > 0.3));
     };
-    const loop = () => {
+    // Wind, falling particles and clouds integrate time in their own
+    // render passes. They need a repaint but not a new ephemeris, palette
+    // and scene lighting computation at 60 Hz.
+    let previousSample=-Infinity;
+    const loop = (now) => {
       raf = 0;
-      tick();
+      const W=weatherRef.current, clock=worldClock();
+      if (W.thunder || clock.mode==="set" && ![0,1].includes(clock.speed) || now-previousSample>=250) {
+        tick();
+        previousSample=now;
+      }
       mapRef.current?.triggerRepaint();
       if (animating()) raf = requestAnimationFrame(loop);
     };
@@ -4095,6 +4626,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   }, [loaded, dest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ルート（案内中は通ったところを灰色の点線に）。橋の上を通るところは地面に貼らず、橋の床の上に描く
+  // During a guided walk the animated arrows replace the plan line.
+  // Keep the bridge coordinates for GPS, including after arrival.
+  const walkGuideActive = walking && (guideUi !== null || walkUi.done);
   useEffect(() => {
     const map = mapRef.current;
     if (!loaded || !map) return;
@@ -4104,7 +4638,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       const { ground, onBridge } = splitByBridges(latlngs.length > 1 ? [latlngs] : [], bridgesRef.current, ROUTE_ON_BRIDGE);
       rest?.setData(linesFC(ground));
       onBridgeRef.current = onBridge;
-      extrasRef.current?.setRibbons(buildRibbons(onBridge));
+      extrasRef.current?.setRibbons(buildRibbons(walkGuideActive ? [] : onBridge));
     };
     // ルートがないときは線の層を隠す（2026-11-24）：地形に貼る層の並びが 3D の層で 2 つに分かれ、ルートがなくても地形をもう 1 回描き、
     // 地面に貼る絵もタイルごとにもう 1 組作っていた（歩く画面ではタイル 25 枚 × 2 で入れ物 30 枚をこえ、毎フレーム作り直していた）
@@ -4117,7 +4651,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       setRest([]);
       return;
     }
-    showRoute(true);
+    showRoute(!walkGuideActive);
     const toLL = (c) => [c.lat, c.lng];
     if (guiding && split) {
       const seg = Math.min(split.idx, route.length - 2);
@@ -4130,7 +4664,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       passed?.setData(EMPTY_FC);
       setRest(route.map(toLL));
     }
-  }, [loaded, route, split?.idx, split?.t, guiding, bridgeTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, route, split?.idx, split?.t, guiding, bridgeTick, walkGuideActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 出発地・目的地のマーカー
   useEffect(() => {
@@ -4138,21 +4672,25 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const map = mapRef.current;
     if (!loaded || !map || !ml) return undefined;
     const added = [];
-    if (origin) added.push(new ml.Marker({ ...ALWAYS, element: holder(el(ORIGIN_HTML)), anchor: "center" }).setLngLat([origin.lng, origin.lat]).addTo(map));
+    if (origin) {
+      mk.current.start = new ml.Marker({ ...ALWAYS, element: holder(el(ORIGIN_HTML)), anchor: "center" }).setLngLat([origin.lng, origin.lat]).addTo(map);
+      added.push(mk.current.start);
+    }
     if (dest) {
       // 目的地が建物の中なら、ピンは屋上に立てる。名前はピンの上に出す
       const name = (dest.label || "").replace(/・.*$/, "");
       const node = el(`<div class="nav-pin">${name ? `<div class="cb3-pin-name">${esc(name)}</div>` : ""}<div class="nav-pin-shadow"></div><div class="nav-pin-body nav-pin-drop">${PIN_SVG(accent)}</div></div>`);
       const m = new ml.Marker({ ...ALWAYS, element: holder(node), anchor: "bottom", offset: [0, 2] }).setLngLat([dest.lng, dest.lat]).addTo(map);
-      mk.current.pin = { m, h: roofAt(data, builtRef.current, dest.id, dest.lat, dest.lng), name: node.querySelector(".cb3-pin-name") };
+      mk.current.pin = { m, h: dest.entry ? 0 : roofAt(data, builtRef.current, dest.id, dest.lat, dest.lng), name: node.querySelector(".cb3-pin-name") };
       added.push(m);
     }
     mk.current.relabel?.();
     return () => {
       added.forEach((m) => m.remove());
       mk.current.pin = null;
+      mk.current.start = null;
     };
-  }, [loaded, origin?.lat, origin?.lng, dest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, origin?.lat, origin?.lng, dest?.id, dest?.lat, dest?.lng, dest?.entry]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 建物の無いスポット（点）と、グループ表示中のピン
   useEffect(() => {
@@ -4254,6 +4792,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const map = mapRef.current;
     const built = builtRef.current;
     if (!loaded || !map || !ml || !built) return;
+    if (walking) return;
     const pad0 = fitPad || { top: 60, bottom: 60, left: 40, right: 40 };
     const pad = { ...pad0, left: pad0.left + 12, right: pad0.right + 12 };
     const f = fitRef.current;
@@ -4262,12 +4801,17 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
     const changed = { route: f.route !== rKey, group: f.group !== gKey, dest: f.dest !== dKey };
     Object.assign(f, { route: rKey, group: gKey, dest: dKey });
     if (guiding || walkRef.current) return;
-    const go = (pts, bearing, extraTop = 0, bottom = pad.bottom) => {
+    const go = (pts, bearing, extraTop = 0, bottom = pad.bottom, pitch = PITCH_FIT) => {
       const box = { ...pad, top: pad.top + extraTop, bottom };
-      let cam = fitCamera(ml, map, pts, box, PITCH_FIT, bearing, 19 + ML_ZOOM_OFFSET);
+      // Short landscape phones and split panes need space for map gestures.
+      const w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
+      const sx = Math.min(1, Math.max(0, w - 126) / Math.max(1, box.left + box.right));
+      const sy = Math.min(1, Math.max(0, h - 112) / Math.max(1, box.top + box.bottom));
+      box.left *= sx; box.right *= sx; box.top *= sy; box.bottom *= sy;
+      let cam = fitCamera(ml, map, pts, box, pitch, bearing, 19 + ML_ZOOM_OFFSET);
       // 広い範囲を見せるとき（引いたズーム）は傾きを抑えて、もう一度合わせる
-      const cap = cam ? maxPitchAt(cam.zoom, coverRef.current) : PITCH_FIT;
-      if (cam && cap < PITCH_FIT) cam = fitCamera(ml, map, pts, box, cap, bearing, 19 + ML_ZOOM_OFFSET) || cam;
+      const cap = cam ? maxPitchAt(cam.zoom, coverRef.current) : pitch;
+      if (cam && cap < pitch) cam = fitCamera(ml, map, pts, box, cap, bearing, 19 + ML_ZOOM_OFFSET) || cam;
       if (cam) map.easeTo({ ...cam, padding: NO_PAD, duration: 800 });
     };
     // ルート全体：進む方向を上にして、目的地の建物とピンまで入れる
@@ -4275,6 +4819,17 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       if (!changed.route) return;
       const end = route[route.length - 1];
       const pts = [...route, ...(dest ? [dest, ...spotOutline(data, built, dest.id)] : [])];
+      // In the passage between South 2 and South 3 the normal 45°
+      // overview hides both the stair and the return along the ramp.
+      // Keep the long edges parallel to the sightline for local trips.
+      if (dest?.id === "s3" || origin?.id === "s3") {
+        const [x,y] = toXY([route[0].lng,route[0].lat]);
+        const [u,v] = toXY([end.lng,end.lat]);
+        if (Math.hypot(u-x,v-y)<105) {
+          go(pts, v>y ? 7.7 : 187.7, 70, pad.bottom, 6);
+          return;
+        }
+      }
       go(pts, bearingOf(route[0], end), dest ? 70 : 0);
       return;
     }
@@ -4292,7 +4847,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         map.easeTo({ center: [dest.lng, dest.lat], zoom: z, pitch: Math.min(Math.max(map.getPitch(), PITCH_FIT), maxPitchAt(z, coverRef.current)), padding: NO_PAD, duration: 700 });
       }
     }
-  }, [loaded, rKey, dest?.id, origin?.lat, origin?.lng, group?.prefix, guiding]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loaded, rKey, dest?.id, origin?.lat, origin?.lng, group?.prefix, guiding, walking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zoomBy = (d) => mapRef.current?.easeTo({ zoom: mapRef.current.getZoom() + d, duration: 250 });
   const motoring = walkUi.ride === "car" || walkUi.ride === "jet";
@@ -4308,10 +4863,8 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       {props.walkButton && !walking && !picking && <button type="button" className="cb3-walk" aria-label={t("navi.stroll")} title={t("navi.stroll")} onClick={() => startWalk("pick")}>{WALK_ICON}</button>}
       {!detailCtl && levels.length > 0 && !walking && !picking && <button type="button" className={`cb3-detail${detailOn ? " on" : ""}`} aria-label={t("navi.detail")} aria-pressed={detailOn} title={t("navi.detail")} onClick={toggleDetail}>{DETAIL_ICON}</button>}
       {detailOn && levels.length > 0 && !walking && !picking && (
-        <div className="cb3-floors" style={props.floorsStyle} role="group" aria-label={t("navi.detailFloors")}>
-          <button type="button" className={viewLevel === "all" ? "on" : ""} aria-pressed={viewLevel === "all"} onClick={() => pickLevel("all")}>{t("navi.detailAll")}</button>
-          {levels.slice().reverse().map((l) => <button type="button" key={l.order} className={viewLevel === l.order ? "on" : ""} aria-pressed={viewLevel === l.order} onClick={() => pickLevel(l.order)}>{l.level}</button>)}
-        </div>
+        <CampusFloorSelector style={props.floorsStyle} levels={levels} value={viewLevel}
+          pending={floorTicket!==displayedFloor} onPick={pickLevel}/>
       )}
       {picking && (
         <div className="cb3-walk-ui">
@@ -4333,13 +4886,19 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           </div>
         </div>
       )}
-      {walkPrep && !walking && <div className="cb3-walk-prep" role="status"><span className="cb3-spin" />{t("navi.walkPreparing")}</div>}
+      {walkPrep && <div className="cb3-walk-prep" role="status"><span className="cb3-spin" />{t("navi.walkPreparing")}</div>}
       {walking && (
         <div className={`cb3-walk-ui${motoring ? " cb3-motoring" : inv && kitOpen ? " cb3-inv-on" : ""}`} data-phone-open={phoneOpen || undefined}>
-          {!props.game && !walkUi.moonScope && !walkUi.ride && <div className={`cb3-cross${walkUi.aim ? " on" : ""}`} />}
+          {!props.game && !walkUi.moonScope && !walkUi.ride && !starTarget && <div className={`cb3-cross${walkUi.aim ? " on" : ""}`} />}
+          {starTarget && !walkMenu && !phoneOpen && !walkUi.help && !vehUi.menu &&
+            <StarHeading target={starTarget} onReturn={()=>leaveStars(walkRef.current)}/>}
           {walkUi.aim && <div className="cb3-aim">{walkUi.aim}</div>}
-          {!props.game && (walkUi.hint || walkUi.done) && (
-            <div className="cb3-walk-hint">
+          {walkUi.stop && !walkUi.ride && !walkUi.moonScope && !walkUi.route && !props.game && !walkMenu && !starTarget &&
+            !guideUi && !filmView && !phoneOpen && !kitOpen && !vehUi.menu && !walkUi.help &&
+            <WalkViews walker={walkRef} stop={walkUi.stop} roomAt={roomAt} onVisit={visitOnFoot}/>}
+          {!props.game && walkUi.hint && !walkUi.help && !walkUi.ride && !walkUi.fly && !walkUi.done && !walkUi.locked && !debugTools ?
+            <WalkKeys touch={walkUi.touch}/> : !props.game && (walkUi.done ? !walkUi.announced : walkUi.hint) && (
+            <div className={walkUi.help?"cb3-walk-hint cb3-help":"cb3-walk-hint"}>
               {walkUi.ride ? t((walkUi.touch ? { jet:"veh.hintTouchJet", car:"veh.hintTouchCar", bike:"veh.hintTouchRide", drone:"veh.hintTouchDrone" } : { jet:"veh.hintJet", car:"veh.hintCar", bike:"veh.hintBike", drone:"veh.hintDrone" })[walkUi.ride]) : walkUi.done ? t("navi.strollArrived") : walkUi.fly && !walkUi.touch ? t("navi.strollHintFly") : walkUi.touch ? t("navi.strollHintTouch") : walkUi.locked ? t("navi.strollHintLocked") : t("navi.strollHintKeys")}
               {debugTools && !walkUi.done && !walkUi.fly && !walkUi.touch && !walkUi.ride && <><br />{t("navi.strollHintDebug")}</>}
             </div>
@@ -4416,7 +4975,13 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
               {!walkUi.ride && walkUi.route && <button type="button" role="menuitem" onClick={() => { setWalkMenu(false); teleportTo("route"); }}>{t("navi.walkToRoute")}</button>}
               {!walkUi.ride && <select aria-label={t("navi.walkToPhoto")} value="" onChange={(e) => { const id = e.target.value; setWalkMenu(false); if (id) returnToStreetView(id); }}><option value="" disabled>{t("navi.walkToPhoto")}</option><PhotoOptions /></select>}
               {!walkUi.ride && <select aria-label={t("navi.walkToStreet")} value="" onChange={(e) => { const id = e.target.value; setWalkMenu(false); if (id) returnToStreetView(id); }}><option value="" disabled>{t("navi.walkToStreet")}</option>{STREET_VIEWS.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</select>}
-              <button type="button" role="menuitem" onClick={() => { setWalkMenu(false); setWalkUi((u) => ({ ...u, hint: true })); }}>{t("navi.walkHelp")}</button>
+              <WeatherMenu compact value={props.weather} onPick={props.onWeather ? key=>{
+                props.onWeather(key);
+                setWalkMenu(false);
+              }:null}/>
+              {!walkUi.ride && !walkUi.auto && !walkUi.moonScope &&
+                <StarPicker env={envRef.current} onPick={findStars}/>}
+              <button type="button" role="menuitem" onClick={() => { setWalkMenu(false); setWalkUi((u) => ({ ...u, hint:true,help:true })); }}>{t("navi.walkHelp")}</button>
               <button type="button" className="cb3-wmenu-close" onClick={() => setWalkMenu(false)}>{t("navi.walkClose")}</button>
             </div>
           )}

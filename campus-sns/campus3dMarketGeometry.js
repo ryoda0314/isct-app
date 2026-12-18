@@ -1,5 +1,6 @@
 ﻿import earcut from "earcut";
 import { marketLetters } from "./campus3dMarketLettering.js";
+import { tokyuLetters } from "./campus3dTokyuLettering.js";
 
 const colors = new Map();
 // Procedural finishes for the outdoor architectural meshes. These IDs, like clear
@@ -8,7 +9,8 @@ const streetFinishes = {
   glass: 5, brick: 6, tile: 7, stucco: 8, road: 9, canvas: 10, timber: 11, frost: 12,
   stone: 13, shopglass: 14, slab: 15, tintedglass: 16,
   ashlar: 17, carvedStone: 18, cutGranite: 19, doorGlass: 20, spall: 21,
-  castConcrete: 22, punchedMetal: 23, patina: 24, polishedGranite: 25, broadleaf: 26, portraitBronze: 27
+  castConcrete: 22, punchedMetal: 23, patina: 24, polishedGranite: 25, broadleaf: 26, portraitBronze: 27,
+  platformGlaze: 28, marketStone: 41, marketScreen: 42, aisleMat: 43, basketWeave: 46
 };
 export function marketRGB(hex) {
   if (!colors.has(hex))
@@ -30,7 +32,7 @@ const glyphs = new Map();
 function glyph(style, ch) {
   const key = style + ch;
   if (glyphs.has(key)) return glyphs.get(key);
-  const [advance, ...contours] = marketLetters[style]?.[ch] || marketLetters.sans[ch] || [142];
+  const [advance, ...contours] = marketLetters[style]?.[ch] || marketLetters.sans[ch] || tokyuLetters[ch] || [142];
   const rings = contours.map((r) => {
     let area = 0;
     for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) area += r[j] * r[i + 1] - r[i] * r[j + 1];

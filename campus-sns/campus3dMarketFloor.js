@@ -83,7 +83,7 @@ export function drawMarketFloor(M, area, finish, uv, z, T, highlight) {
   } else for (const p of area) M.m.polygon(p, base, [0, 0, 1], grout);
   for (const { rings, grains, tone } of pieces) {
     const rgb = tone.map((v, i) => v * (1 - highlight[3]) + highlight[i] * highlight[3]);
-    if (M.finishes) M.finishes.get(finish).push({ area: rings, z, uv, highlight: [...rgb, 0.72] });
+    if (M.finishes) M.finishes.get(finish).push({ area: rings, z, uv, highlight: [...rgb, wood ? 0.42 : 0.38] });
     else for (const p of rings) M.m.polygon(p, z, [0, 0, 1], [...rgb, 0.5]);
     for (const poly of rings)
       for (const ring of poly)

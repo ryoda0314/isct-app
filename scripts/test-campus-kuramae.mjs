@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { surfaceRuns } from "../campus-sns/campus3dSurfaceRuns.js";
 import { after, mock, test } from "node:test";
 import clip from "polygon-clipping";
 import { PALETTES } from "../campus-sns/campusBasemap.js";
@@ -38,6 +39,7 @@ test("飛翔の台座込みの高さと、彫刻を回り込んだときの透�
   assert.equal(piece.base, base.height);
   const foot = groundAt(base.groundRef);
   const mesh = buildMesh([piece], options);
+  assert.equal(surfaceRuns(mesh), null, "飛翔の金属は標準の反射処理に残す");
   let top = -Infinity;
   for (let i = 2; i < mesh.pos.length; i += 3) top = Math.max(top, mesh.pos[i]);
   assert.ok(Math.abs(top - foot - 3.5) < 0.012);

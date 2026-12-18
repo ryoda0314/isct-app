@@ -1,5 +1,9 @@
 ﻿import { MarketModel } from "./campus3dMarketGeometry.js";
 
+import { packageModels } from "./campus3dTokyuPackages.js";
+import { contactPatch } from "./campus3dTokyuMaterials.js";
+import { produceGoods } from "./campus3dTokyuGreens.js";
+
 const cream = "#f4e9cf",
   paper = "#f6f2dd",
   ink = "#283c44",
@@ -23,6 +27,7 @@ export const MARKET_SHELF_LABELS = {
   shelfBakery: "食パン"
 };
 export const MARKET_GOODS = [
+  ...Object.keys(packageModels),
   "milkCarton",
   "juiceCarton",
   "petBottle",
@@ -396,115 +401,15 @@ function leafBlade(m, base, tip, width, mat, bend = 0) {
     m.face(polygon, mat, [0, 0, 1]);
 }
 function produce(m, name) {
-  if (name === "orange" || name === "apple") {
-    const apple = name === "apple";
-    m.oval(0, 0, 0.46, 0.47, 0.46, apple ? 0.422 : 0.45, 1, m.detail ? 14 : 8, m.detail ? 9 : 5);
-    if (apple)
-      for (let k = 0; k < (m.detail ? 5 : 3); k++) {
-        const a = (tau * k) / (m.detail ? 5 : 3);
-        m.oval(0.21 * Math.cos(a), 0.21 * Math.sin(a), 0.69, 0.21, 0.21, 0.19, 1, 8, 4);
-      }
-    if (m.detail) {
-      m.turned(
-        0,
-        0,
-        [
-          [0.874, 0.06],
-          [0.885, 0.065],
-          [0.895, 0.032]
-        ],
-        "#6e713e",
-        6
-      );
-      if (apple)
-        m.tube(
-          [
-            [0, 0, 0.82],
-            [0.02, 0.014, 0.92],
-            [0.085, 0.05, 0.981]
-          ],
-          [0.026, 0.022, 0.016],
-          "#695239",
-          6
-        );
-      leafBlade(m, [0.018, 0.002, 0.881], [0.24, 0.16, 0.915], 0.057, apple ? "#768148" : "#5f7938", 0.013);
-    }
-    return;
-  }
-  if (name === "cabbage") {
-    m.oval(0, 0, 0.43, 0.43, 0.42, 0.39, 1);
-    const leaves = m.detail ? 9 : 5;
-    for (let k = 0; k < leaves; k++) {
-      const a = (tau * k) / leaves + 0.35,
-        x = Math.cos(a),
-        y = Math.sin(a),
-        mid = [0.47 * x, 0.47 * y, 0.47];
-      const A = [0.12 * x, 0.12 * y, 0.06],
-        B = [0.33 * x - 0.24 * y, 0.33 * y + 0.24 * x, 0.59],
-        C = [0.26 * x, 0.26 * y, 0.85 + 0.07 * Math.sin(k * 2)],
-        D = [0.33 * x + 0.24 * y, 0.33 * y - 0.24 * x, 0.59];
-      for (const p of [
-        [A, B, mid],
-        [B, C, mid],
-        [C, D, mid],
-        [D, A, mid]
-      ])
-        m.face(p, k % 3 ? 1 : 2, [x, y, 0.34]);
-      if (m.detail) m.tube([A, mid, C], [0.016, 0.012, 0.006], "#cad49f", 4);
-    }
-    return;
-  }
-  if (name === "banana") {
-    for (let j = 0; j < 4; j++) {
-      const y = -0.31 + j * 0.195;
-      m.tube(
-        [
-          [-0.37, y, 0.72],
-          [-0.3, y - 0.035, 0.38],
-          [-0.04, y - 0.053, 0.22],
-          [0.21, y, 0.34],
-          [0.392, y + 0.043, 0.64]
-        ],
-        [0.061, 0.122, 0.133, 0.11, 0.045],
-        j % 2 ? 1 : 2,
-        m.detail ? 8 : 5
-      );
-    }
-    m.tube(
-      [
-        [-0.35, -0.06, 0.63],
-        [-0.4, -0.045, 0.79],
-        [-0.36, 0.025, 0.94]
-      ],
-      [0.12, 0.09, 0.07],
-      "#868344",
-      6
-    );
-    return;
-  }
-  if (name === "grapes" || name === "tomatoPack" || name === "cutFruit" || name === "eggPack" || name === "mushrooms") {
+  if (name === "grapes" || name === "cutFruit" || name === "eggPack") {
     if (name !== "grapes") tray(m, name === "eggPack" ? "#c5ba9f" : "#cfdbd3", 0.2);
     const berries = name === "grapes",
-      eggs = name === "eggPack",
-      shroom = name === "mushrooms";
+      eggs = name === "eggPack";
     for (let j = 0; j < (berries ? 4 : 2); j++)
       for (let i = 0; i < (berries ? 4 : 3); i++) {
         const x = (i - (berries ? 1.5 : 1)) * (berries ? 0.207 : 0.278) + (j % 2) * 0.025,
           y = (j - (berries ? 1.5 : 0.5)) * (berries ? 0.2 : 0.37);
-        if (shroom) {
-          m.turned(
-            x,
-            y,
-            [
-              [0.16, 0.052],
-              [0.59, 0.07]
-            ],
-            "#e5dac2",
-            6
-          );
-          m.oval(x, y, 0.61, 0.129, 0.16, 0.18, "#ad8967", 9, 5);
-        } else
-          m.oval(
+        m.oval(
             x,
             y,
             berries ? 0.35 : eggs ? 0.52 : 0.45,
@@ -513,7 +418,6 @@ function produce(m, name) {
             berries ? 0.28 : eggs ? 0.4 : 0.32,
             (i + j) % 3 ? 1 : 2
           );
-        if (name === "tomatoPack" && m.detail) leafBlade(m, [x, y, 0.74], [x + 0.06, y + 0.07, 0.78], 0.032, leaf);
       }
     if (berries) {
       m.tube(
@@ -529,40 +433,6 @@ function produce(m, name) {
       lid(m, 0.935);
       m.box(0.3, 0, 0.937, 0.15, 0.58, 0.012, paper);
       m.box(0.3, 0.08, 0.951, 0.1, 0.17, 0.006, 2);
-    }
-    return;
-  }
-  if (name === "carrots" || name === "leek" || name === "greens") {
-    const count = name === "greens" ? 7 : 4;
-    for (let k = 0; k < count; k++) {
-      const x = -0.34 + (k * 0.67) / (count - 1),
-        y = 0.39 - (k % 2) * 0.065;
-      if (name === "carrots") {
-        m.tube(
-          [
-            [x, y, 0.46],
-            [x - 0.018, 0.24, 0.49],
-            [x + 0.015, -0.12, 0.32],
-            [x + 0.08, -0.45, 0.18]
-          ],
-          [0.074, 0.104, 0.075, 0.012],
-          1
-        );
-        leafBlade(m, [x, y, 0.46], [x + 0.074, 0.47, 0.73], 0.047, leaf);
-      } else {
-        m.tube(
-          [
-            [x, -0.45, 0.17],
-            [x, -0.12, 0.32],
-            [x, y, 0.64]
-          ],
-          [0.035, 0.051, 0.033],
-          name === "leek" ? paper : "#adc388",
-          6
-        );
-        leafBlade(m, [x, -0.12, 0.3], [x + 0.13, y, 0.93], name === "leek" ? 0.041 : 0.12, 1, 0.07);
-        leafBlade(m, [x, -0.08, 0.33], [x - 0.11, y - 0.07, 0.81], name === "leek" ? 0.04 : 0.125, 2, 0.045);
-      }
     }
     return;
   }
@@ -802,17 +672,21 @@ function bread(m, name) {
   }
 }
 function bouquet(m) {
-  m.turned(
-    0,
-    0,
-    [
-      [0, 0.27],
-      [0.25, 0.38],
-      [0.29, 0.39]
-    ],
-    "#515e59"
-  );
-  for (let i = 0; i < 7; i++) {
+  m.turned(0,0,[[.001,.29],[.03,.304],[.319,.42],[.344,.443],[.36,.44]],"#272329",m.detail?14:8);
+  m.turned(0,0,[[.335,.438],[.349,.458],[.361,.44]],"#393738",m.detail?14:8);
+  m.turned(0,0,[[.36,.416],[.363,.416]],"#161514",m.detail?14:8);
+  if(m.detail){
+    const n=9;
+    const wrap=m.ring(0,0,.297,.29,.273,n);
+    const rim=m.ring(0,0,.964,.491,.473,n);
+    for(let j=0;j<n;j++)rim[j][2]+=.061*Math.sin(j*3.68);
+    for(let j=0;j<n;j++) {
+      const k=(j+1)%n;
+      m.face([wrap[j],wrap[k],rim[k],rim[j]],"clear");
+    }
+    m.turned(0,0,[[.416,.337],[.429,.345]],"#b2907b",9);
+  }
+  for (let i = 0; i < (m.detail ? 7 : 4); i++) {
     const a = i * 2.39,
       x = 0.32 * Math.cos(a),
       y = 0.32 * Math.sin(a),
@@ -837,10 +711,10 @@ function bouquet(m) {
         0.07,
         0.06,
         i % 2 ? 1 : 2,
-        7,
-        4
+        m.detail ? 7 : 4,
+        m.detail ? 4 : 3
       );
-    m.oval(x, y, z + 0.04, 0.042, 0.042, 0.042, "#e2b656", 7, 4);
+    m.oval(x, y, z + 0.04, 0.042, 0.042, 0.042, "#e2b656", m.detail ? 7 : 4, 4);
   }
 }
 
@@ -943,8 +817,6 @@ function distantProduct(m, name) {
       "tofuPack",
       "eggPack",
       "cutFruit",
-      "tomatoPack",
-      "mushrooms",
       "sushi",
       "bento",
       "croquettes"
@@ -962,9 +834,9 @@ function distantProduct(m, name) {
         m.oval(((i % 2) - 0.5) * 0.38, (Math.floor(i / 2) - 0.5) * 0.39, 0.42, 0.196, 0.19, 0.22, i % 3 ? 1 : 2, 5, 3);
     return;
   }
-  if (["orange", "apple", "melonpan", "loaf", "baguette", "cabbage", "grapes"].includes(name)) {
+  if (["melonpan", "loaf", "baguette", "grapes"].includes(name)) {
     m.oval(0, 0, 0.46, 0.49, 0.46, 0.43, 1, 8, 4);
-    if (name === "grapes" || name === "cabbage")
+    if (name === "grapes")
       for (let i = 0; i < 3; i++)
         m.oval(0.22 * Math.cos(i * 2), 0.22 * Math.sin(i * 2), 0.56, 0.23, 0.22, 0.24, 2, 5, 3);
     return;
@@ -987,7 +859,11 @@ export function marketProductModel(name, detail) {
   const key = name + Number(detail);
   if (cache.has(key)) return cache.get(key);
   const m = new MarketModel(detail);
-  if (MARKET_SHELF_LABELS[name]) {
+  if (Object.hasOwn(produceGoods, name)) {
+    produceGoods[name](m);
+  } else if (Object.hasOwn(packageModels, name)) {
+    packageModels[name][3](m, name);
+  } else if (MARKET_SHELF_LABELS[name]) {
     shelfDivider(m, MARKET_SHELF_LABELS[name]);
   } else if (name === "iceBed") {
     m.loft([m.rect(0, 0, 0.02, 0.98, 0.97), m.rect(0, 0, 0.31, 0.99, 0.98)], "#d4dfdc");
@@ -1027,6 +903,7 @@ export function marketProductModel(name, detail) {
   else if (["croissant", "melonpan", "baguette", "loaf"].includes(name)) bread(m, name);
   else if (name === "bouquet") bouquet(m);
   else produce(m, name);
+  if (detail && MARKET_GOODS.includes(name)) contactPatch(m);
   const model = m.finish();
   cache.set(key, model);
   return model;

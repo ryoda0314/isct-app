@@ -6,6 +6,7 @@ import { buildMesh, worldOf } from "../campus-sns/campus3dMesh.js";
 import { raycastMesh } from "../campus-sns/campus3dDebug.js";
 import { ceilingMount, ceilingProfile } from "../campus-sns/campus3dCeiling.js";
 import { insideLightPlan } from "../campus-sns/campus3dFloorMaterials.js";
+import { northAisle } from "../campus-sns/campus3dLibraryGrid.js";
 import { floorWalk } from "../campus-sns/campus3dInterior.js";
 import { BOOK_STRIDE, bookModel, rackBooks } from "../campus-sns/campus3dLibraryBooks.js";
 import { collectSeats, seatPick, sitPose } from "../campus-sns/campus3dSeats.js";
@@ -25,8 +26,16 @@ const stacks = ([x, y]) => {
 test("the library aisles, entrance gate and routes past the floor guide and reading desks stay clear", () => {
   const view = detailView(site, { detail: true, level: "all" });
   const world = walkWorld({ data: { buildings: [], water: [] }, features: view, groundAt });
+  // The old straight approach now straddles the 4th and 3rd steps.
+  const [sx,sy]=onPlan([-7.36,21.88]);
+  const fourth=world.floorBelow(sx,sy,groundAt()+.66);
+  assert.ok(Math.abs(fourth.z-groundAt()-4*4.8/34)<.005);
+  const third=world.move(sx,sy,fourth.z,.058,.017);
+  assert.ok(Math.abs(third.floor.z-groundAt()-3*4.8/34)<.005);
   const routes = [
-    ["1F", onPlan, [[-7.36, 21.88], [-6.73, 22.07], [-5.8, 22.36]]],
+    // The foot of the photographed 10 + 24 stair is at t=.397.
+    // Pass the warning strip, both readers, then leave the lane.
+    ["1F", ([t,b])=>northAisle.xy(t,b), [[.491,23.063],[1.582,23.054],[2.842,23.049]]],
     ["B1", onPlan, [[3.35, 14.5], [6.44, 13.91], [9.72, 13.97], [12.2, 14.64]]],
     ["B2", onPlan, [[4.5, 15.7], [3.95, 15.15], [3.25, 14.36]]],
     ["2F", onPlan, [[-5.27, 12.15], [-6.59, 3.2]]],

@@ -1,3 +1,6 @@
+import { driveHardware } from "./campus3dTsubameDrain.js";
+import { laneHatch } from "./campus3dWestLaneMetal.js";
+
 // The four surveyed corners run along the long edge, then across the fitting.
 function insetFrame([a, b, , d]) {
   const dx = b[0] - a[0], dy = b[1] - a[1], ex = d[0] - a[0], ey = d[1] - a[1];
@@ -14,7 +17,7 @@ function oval(frame, radius) {
 }
 
 export function roadInsetFootprint(ring, kind) {
-  const frame = kind === "ironCover" && insetFrame(ring);
+  const frame = (kind === "ironCover" || kind === "workshopCover") && insetFrame(ring);
   return frame ? oval(frame, .5) : ring;
 }
 
@@ -30,6 +33,28 @@ export function drawRoadHardware(mesh, ring, kind, height, tone) {
   function rect(s, t, end, edge, lift, color) {
     mesh.quad([at(s,t), at(end,t), at(end,edge), at(s,edge)].map(p => [p,height(p)+lift]), up, color);
   }
+  if (kind === "driveGrate" || kind === "drivePit" || kind === "driveFrame") {
+    return driveHardware(kind,frame,face,rect);
+  }
+  if (kind === "gateTracks") {
+    // Cut the two channels into a flush sill. Resolve the change of
+    // gradient under the east jamb in the same datum as the grate.
+    const bed = tone({light:"#aca79b",dark:"#4c4944"});
+    const bright = tone({light:"#d5cec3",dark:"#646260"});
+    const pieces = Math.ceil(length / .219);
+    for(let i=0;i<pieces;i++){
+      const a=length*i/pieces,b=length*(i+1)/pieces;
+      rect(a,0,b,width,.019,bed);
+      for(const v of [.039,width-.039]){
+        rect(a,v-.037,b,v+.037,.023,iron);
+        rect(a,v-.014,b,v+.016,.026,slot);
+        rect(a,v-.025,b,v-.014,.029,bright);
+      }
+      if(i%5===3)rect(a,.072,a+.006,width-.072,.024,iron);
+    }
+    return;
+  }
+  if (kind === "laneHatch") return laneHatch(frame,face,rect,{slot,iron,steel,tone});
   if (kind === "graniteCourse" || kind === "slotDrain") {
     const granite = kind === "graniteCourse";
     const count = Math.max(1, Math.round(length / (granite ? .57 : .82)));
@@ -45,6 +70,43 @@ export function drawRoadHardware(mesh, ring, kind, height, tone) {
         for (let k = 0; k < 6; k++) rect(a+.008, k*width/6, b-.008, (k+.40)*width/6, .029, steel);
         for (let k = 0; k < 4; k++) rect(a+(k+.5)*pitch/4, 0, a+(k+.5)*pitch/4+.013, width, .025, iron);
       }
+    }
+    return;
+  }
+  if (kind === "cycleCover") {
+    // IMG_1138 26.583–27.568 s. The square concrete frame cuts the
+    // brick courses. The round insert has two small opposed key slots.
+    const rim=tone({light:"#999892",dark:"#575a5c"});
+    const faceTone=tone({light:"#777577",dark:"#414147"});
+    rect(0,0,length,width,.014,slot);
+    rect(.009,.009,length-.009,width-.009,.016,rim);
+    face(oval(frame,.411),.018,slot);
+    face(oval(frame,.393),.020,faceTone);
+    for(let i=-11;i<=11;i++){
+      const x=i*length*.033,dy=width*Math.sqrt(.375**2-(i*.033)**2);
+      rect(length*.5+x-.003,width*.5-dy,length*.5+x+.003,width*.5+dy,.022,iron);
+    }
+    for(const sign of [-1,1]){
+      const u=length*.5+sign*.15,v=width*.5-sign*.149;
+      rect(u-.016,v-.011,u+.016,v+.011,.024,slot);
+    }
+    return;
+  }
+  if (kind === "workshopCover") {
+    // IMG_1138 19.540. Two dark lifting slots, offset on the diagonal.
+    // The pitch of the small raised diamonds is estimated.
+    face(oval(frame,.50),.016,slot);
+    face(oval(frame,.478),.021,iron);
+    const ridge=tone({light:"#77736e",dark:"#404046"});
+    for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++){
+      const u=i*.066+.033*(j&1), v=j*.066;
+      if(u*u+v*v>.425**2 || Math.hypot(Math.abs(u)-.32,v+.255*u)<.077)continue;
+      const s=length*(u+.5),t=width*(v+.5);
+      face([at(s-.012,t),at(s,t-.009),at(s+.012,t),at(s,t+.009)],.023,ridge);
+    }
+    for (const sign of [-1,1]) {
+      const s=length*(.5+.32*sign),t=width*(.5-.081*sign);
+      rect(s-.019,t-.014,s+.019,t+.014,.024,slot);
     }
     return;
   }

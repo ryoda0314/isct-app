@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東京科学大学 大岡山キャンパス 3Dマップ | Science Tokyo Digital Twin</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230284c7'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='28' fill='white'%3EST%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-Viewport WebGL Canvas -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D Projected Smart Labels Layer -->
+  <div id="labels-layer"></div>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+  <!-- Splash Loading Screen -->
+  <div id="loading-overlay">
+    <div class="loader-card">
+      <div class="loader-ring"></div>
+      <div class="loader-brand">SCIENCE TOKYO · OOKAYAMA</div>
+      <div class="loader-sub">Synthesizing 3D Topography, Shaders &amp; Landmark Architecture…</div>
+    </div>
+  </div>
+
+  <!-- Top Bar: Brand Header & Camera Mode / Quick Utilities -->
+  <header class="top-bar ui-chrome">
+    <div class="brand-cluster glass">
+      <div class="brand-mark">ST</div>
+      <div>
+        <h1 id="brand-title">東京科学大学 大岡山キャンパス 3D</h1>
+        <div id="brand-sub" class="brand-sub">ARCHITECTURAL DIGITAL TWIN · 6 DISTRICTS · DEM TOPOGRAPHY</div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="segmented glass" role="group" aria-label="Camera Mode">
+        <button class="seg-btn active" data-cam-mode="orbit">🌐 俯瞰 Orbit</button>
+        <button class="seg-btn" data-cam-mode="walk">🚶 散策 Walk</button>
+        <button class="seg-btn" data-cam-mode="tour">🎬 建築ツアー Tour</button>
+      </div>
+      <div class="utility-btns glass">
+        <button id="btn-reset-view" class="util-btn" title="初期視点へリセット">⌖</button>
+        <button id="btn-snapshot" class="util-btn" title="高画質PNGを保存">📷</button>
+        <button id="btn-hide-ui" class="util-btn" title="UI非表示 (Hキー)">👁</button>
+        <button id="btn-lang" class="util-btn lang-btn" title="Language">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Control Dock -->
+  <aside class="left-dock ui-chrome">
+    <!-- Smart Search & District Filter -->
+    <section class="panel glass">
+      <div class="search-box">
+        <span class="search-icon">🔍</span>
+        <input
+          id="search-input"
+          type="text"
+          autocomplete="off"
+          placeholder="建物検索 (本館, チーズケーキ, W8, EEI, つばめ…)"
+        />
+        <div id="search-results" class="search-results hidden"></div>
+      </div>
+      <div id="district-pills" class="pills-grid"></div>
+    </section>
+
+    <!-- Environment: Solar Time & Four Seasons -->
+    <details class="panel glass" open>
+      <summary class="panel-title">☀️ 環境・四季・太陽軌道</summary>
+      <div class="panel-body">
+        <div class="row-between">
+          <span class="label-sm">時刻 / Solar Time</span>
+          <span class="time-readout">
+            <strong id="time-display">10:24</strong>
+            <small id="sun-telemetry">☀ 48°</small>
+          </span>
+        </div>
+        <div class="slider-row">
+          <input id="time-slider" type="range" min="0" max="24" step="0.05" value="10.4" />
+          <button id="btn-autotime" class="chip-btn" title="時間自動再生">▶</button>
+        </div>
+        <div class="preset-grid-4">
+          <button class="chip-btn" data-preset-hour="6.4">🌅 朝</button>
+          <button class="chip-btn" data-preset-hour="11.5">☀️ 昼</button>
+          <button class="chip-btn" data-preset-hour="17.2">🌇 夕景</button>
+          <button class="chip-btn" data-preset-hour="21.0">🌃 夜景</button>
+        </div>
+
+        <div class="label-sm mt-10">季節 / Season</div>
+        <div class="preset-grid-4">
+          <button class="chip-btn active" data-season="spring">🌸 春</button>
+          <button class="chip-btn" data-season="summer">🌿 夏</button>
+          <button class="chip-btn" data-season="autumn">🍁 秋</button>
+          <button class="chip-btn" data-season="winter">❄️ 冬</button>
+        </div>
+      </div>
+    </details>
+
+    <!-- Visualization & Digital Twin Layers -->
+    <details class="panel glass" open>
+      <summary class="panel-title">🗺️ 建築解析・表示レイヤー</summary>
+      <div class="panel-body">
+        <div class="preset-grid-3 mb-8">
+          <button class="chip-btn active" data-vmode="normal">リアル</button>
+          <button class="chip-btn" data-vmode="district">地区色</button>
+          <button class="chip-btn" data-vmode="clay">建築模型</button>
+        </div>
+        <div class="toggle-grid">
+          <label class="toggle-item">
+            <input id="toggle-contours" type="checkbox" />
+            <span>等高線 (1m/5m)</span>
+          </label>
+          <label class="toggle-item">
+            <input id="toggle-heatmap" type="checkbox" />
+            <span>標高ヒートマップ</span>
+          </label>
+          <label class="toggle-item accent-xray">
+            <input id="toggle-xray" type="checkbox" />
+            <span>地下構造 X-Ray</span>
+          </label>
+          <label class="toggle-item">
+            <input id="toggle-labels" type="checkbox" checked />
+            <span>3D建物ラベル</span>
+          </label>
+          <label class="toggle-item">
+            <input id="toggle-living" type="checkbox" checked />
+            <span>東急線・学生</span>
+          </label>
+          <label class="toggle-item">
+            <input id="toggle-particles" type="checkbox" checked />
+            <span>桜吹雪・季節粒子</span>
+          </label>
+        </div>
+      </div>
+    </details>
+
+    <!-- 3D A* Elevation-Aware Route Planner -->
+    <details id="nav-section" class="panel glass">
+      <summary class="panel-title">🧭 3D経路案内 ＆ 標高グラフ (A*)</summary>
+      <div class="panel-body">
+        <div class="route-select-group">
+          <label>出発地</label>
+          <select id="route-from"></select>
+          <label>目的地</label>
+          <select id="route-to"></select>
+        </div>
+        <label class="toggle-item mt-6 mb-8">
+          <input id="route-accessible" type="checkbox" />
+          <span>♿ バリアフリー優先（階段・急坂回避）</span>
+        </label>
+        <div class="row-gap">
+          <button id="btn-calc-route" class="action-btn primary flex-1">ルート探索</button>
+          <button id="btn-clear-route" class="action-btn">クリア</button>
+        </div>
+        <div id="route-summary" class="route-summary"></div>
+      </div>
+    </details>
+  </aside>
+
+  <!-- Right Floating Building Inspector -->
+  <aside id="inspector-panel" class="inspector glass ui-chrome hidden"></aside>
+
+  <!-- Bottom-Left Cinematic Tour Subtitle Banner -->
+  <div id="tour-banner" class="tour-banner glass hidden">
+    <div class="tour-meta">
+      <span class="tour-badge">ARCHITECTURAL TOUR</span>
+      <span id="tour-step" class="tour-step">1 / 9</span>
+    </div>
+    <h3 id="tour-title" class="tour-title"></h3>
+    <p id="tour-subtitle" class="tour-subtitle"></p>
+    <div class="tour-controls">
+      <button id="btn-tour-prev" class="chip-btn">◀ 前へ</button>
+      <button id="btn-tour-next" class="chip-btn">次へ ▶</button>
+      <button id="btn-tour-exit" class="chip-btn danger">終了</button>
+    </div>
+  </div>
+
+  <!-- Bottom-Left First-Person Walk Telemetry HUD -->
+  <div id="walk-hud" class="walk-hud glass hidden">
+    <div class="walk-row">
+      <span><strong>🚶 キャンパス散策モード</strong> (WASD移動 / ドラッグ見回し / Shiftダッシュ)</span>
+      <button id="btn-walk-exit" class="chip-btn danger">俯瞰へ戻る</button>
+    </div>
+    <div class="walk-telemetry">
+      <div>標高 T.P. <strong id="walk-elev">36.8 m</strong></div>
+      <div>方位 <strong id="walk-compass">SW</strong></div>
+      <div>最寄り <strong id="walk-nearest">正門</strong></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Interactive 2D Radar Mini-Map -->
+  <div class="minimap-wrap glass ui-chrome">
+    <div class="minimap-head">
+      <span>RADAR MINIMAP</span>
+      <small>クリックで移動</small>
+    </div>
+    <canvas id="minimap-canvas" width="210" height="175"></canvas>
+  </div>
+
+  <!-- Persistent Restore UI Pill when UI is hidden -->
+  <button id="restore-ui-btn" class="restore-ui-btn glass" onclick="document.body.classList.remove('cinematic-hidden')">
+    👁 UIを表示 (H)
+  </button>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

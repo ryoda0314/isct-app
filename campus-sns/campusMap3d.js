@@ -7,6 +7,9 @@ import { MIN_PX, PALETTES, WIDTH_M, mixHex, walkSegments } from "./campusBasemap
 import { TERRAIN } from "./campusTerrain.js";
 import { RELIEF_COLORS } from "./campus3dSky.js";
 
+// Keep the first colour in the source so fresh tiles can draw immediately.
+const pavementColor = key => ["coalesce",["feature-state",key],["get",key]];
+
 // MapLibre は 512px タイル基準なので、同じ縮尺は Leaflet のズームより 1 小さい
 export const ML_ZOOM_OFFSET = -1;
 export const PITCH = 55; // ふだんの傾き
@@ -278,7 +281,7 @@ export function buildCampus3D(data, { dark = false, accent = "#28c868", dem = ST
       id: "cb-hillshade", type: "hillshade", source: "cbDemShade",
       paint: {
         "hillshade-exaggeration": shade.exaggeration,
-        "hillshade-illumination-direction": 315,
+        "hillshade-illumination-direction": look?.sun?.azimuth ?? 315,
         "hillshade-illumination-anchor": "map",
         "hillshade-shadow-color": shade.shadow,
         "hillshade-highlight-color": shade.highlight,
@@ -298,12 +301,15 @@ export function buildCampus3D(data, { dark = false, accent = "#28c868", dem = ST
     // なぞるための航空写真（道路の上・手で描いた路面の下）
     { id: PHOTO_LAYER, type: "raster", source: "cbPhoto", layout: { visibility: "none" }, paint: { "raster-opacity": 0.85, "raster-fade-duration": 0 } },
     // 手で描いた道路（車道・歩道）・路面（広場など）と、その上の白線・横断歩道。地形に貼って描く
-    { id: "cb-pave-surface", type: "fill", source: "cbPaveSurf", paint: { "fill-color": ["get", "color"] } },
+    { id: "cb-pave-surface", type: "fill", source: "cbPaveSurf", paint: { "fill-color": pavementColor("color") } },
     // 木の床の板の目地：引くと細かすぎてちらつくので、寄ったとき（歩いて見るなど）だけ。だんだん出す
-    { id: "cb-pave-fine", type: "fill", source: "cbPaveFine", minzoom: 20.5, paint: { "fill-color": ["get", "color"], "fill-opacity": ["interpolate", ["linear"], ["zoom"], 20.5, 0, 21.5, 1] } },
+    { id: "cb-pave-fine", type: "fill", source: "cbPaveFine", minzoom: 20.5, paint: { "fill-color": pavementColor("color"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], 20.5, 0, 21.5, 1] } },
     // 道路の歩道のふち（縁石）
-    { id: "cb-pave-edge", type: "line", source: "cbPaveSurf", filter: ["==", ["get", "edge"], 1], layout: { "line-join": "round" }, paint: { "line-color": ["get", "curb"], "line-width": widthExpr(0.3, 0.6) } },
-    { id: "cb-pave-mark", type: "fill", source: "cbPaveMark", paint: { "fill-color": ["get", "color"] } },
+    { id: "cb-pave-edge", type: "line", source: "cbPaveSurf", filter: ["==", ["get", "edge"], 1], layout: { "line-join": "round" }, paint: { "line-color": pavementColor("curb"), "line-width": widthExpr(0.3, 0.6) } },
+    { id: "cb-pave-mark", type: "fill", source: "cbPaveMark", paint: {
+      "fill-color": pavementColor("color"),
+      "fill-opacity": ["case", ["==", ["get", "id"], "oky-light-lib-crossing"], .26, 1],
+    } },
     // 建物をくぐる通路の床は暗くする（上は屋根で隠れるので、穴の口からだけ見える）
     { id: "cb-passage-shade", type: "fill", source: "cbPassShade", paint: { "fill-color": passage.color, "fill-opacity": passage.opacity } },
     { id: "cb-rail-tunnel", type: "line", source: "cbRailTunnel", paint: { "line-color": pal.rail, "line-width": 2.5, "line-opacity": 0.55, "line-dasharray": [2, 3] } },
@@ -392,6 +398,7 @@ export function applyLook(map, built, look, accent) {
   set("cb-green", "fill-color", greenExpr(pal));
   set("cb-water", "fill-color", pal.water);
   set("cb-hillshade", "hillshade-exaggeration", look.hillshade.exaggeration);
+  if (look.sun) set("cb-hillshade", "hillshade-illumination-direction", look.sun.azimuth);
   set("cb-hillshade", "hillshade-shadow-color", look.hillshade.shadow);
   set("cb-hillshade", "hillshade-highlight-color", look.hillshade.highlight);
   set("cb-hillshade", "hillshade-accent-color", look.hillshade.accent);

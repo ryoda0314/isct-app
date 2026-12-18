@@ -54,7 +54,7 @@ const DSide=({cid,did,view,setView,setCid,setDid,setCh,ac,unreadN,dmUnread=0,cou
       <SideItem icon={I.map} label={t("nav.navigation")} on={view==="navigation"} click={()=>setView("navigation")} compact={cp}/>
       <SideItem icon={I.users||I.map} label={t("nav.vcampus")} on={view==="vcampus"} click={()=>setView("vcampus")} compact={cp}/>
       <SideItem icon={I.book} label={t("nav.library")} on={view==="library"} click={()=>setView("library")} compact={cp}/>
-      <SideItem icon={I.clock} label="Taki Plaza" on={view==="takiplaza"} click={()=>setView("takiplaza")} compact={cp}/>
+      <SideItem icon={I.pin} label="Taki Plaza" on={view==="takiplaza"} click={()=>setView("takiplaza")} compact={cp}/>
       <SideItem icon={I.dumbbell} label={t("tool.gym")} on={view==="gym"} click={()=>setView("gym")} compact={cp}/>
       <SideItem icon={I.swallow} label={t("tool.tsubame")} on={view==="tsubame"} click={()=>setView("tsubame")} compact={cp}/>
       <SideItem icon={I.train} label={t("nav.train")} on={view==="train"} click={()=>setView("train")} compact={cp}/>
@@ -286,6 +286,7 @@ const MoreMenu=({setView,unreadN,pendingFriendCount=0,dmUnread=0,isAdmin=false,g
     ]},
     {title:t("more.campus"),items:[
       {id:"freeroom",i:I.pin,l:t("tool.freeroom"),d:t("more.d.freeroom")},
+      {id:"takiplaza",i:I.pin,l:"Taki Plaza",d:t("more.d.takiplaza")},
       {id:"library",i:I.tgt,l:t("nav.library"),d:t("more.d.library")},
       {id:"train",i:I.train,l:t("nav.train"),d:t("more.d.train")},
       {id:"gym",i:I.dumbbell,l:t("tool.gym"),d:t("more.d.gym")},
@@ -313,7 +314,6 @@ const MoreMenu=({setView,unreadN,pendingFriendCount=0,dmUnread=0,isAdmin=false,g
       {id:"notif",i:I.bell,l:t("nav.notif"),d:t("more.d.notif"),lock:true},
       {id:"pocket",i:I.inbox,l:t("more.pocketDesc"),d:t("more.d.pocket"),lock:true},
       {id:"vcampus",i:I.users||I.map,l:t("nav.vcampus"),d:t("more.d.vcampus")},
-      {id:"takiplaza",i:I.clock,l:"Taki Plaza",d:t("more.d.takiplaza"),lock:true},
       {id:"tsubame",i:I.swallow,l:t("tool.tsubame"),d:t("more.d.tsubame"),lock:true},
       {id:"bmarks",i:I.bmark,l:t("tool.bmarks"),d:t("more.d.bmarks"),lock:true},
     ]},
@@ -357,7 +357,7 @@ const MoreMenu=({setView,unreadN,pendingFriendCount=0,dmUnread=0,isAdmin=false,g
     ]},
     {title:t("more.campus"),items:[
       {id:"vcampus",i:I.users||I.map,l:t("nav.vcampus")},
-      {id:"takiplaza",i:I.clock,l:"Taki Plaza"},
+      {id:"takiplaza",i:I.pin,l:"Taki Plaza"},
       {id:"gym",i:I.dumbbell,l:t("tool.gym")},
       {id:"tsubame",i:I.swallow,l:t("tool.tsubame")},
       {id:"train",i:I.train,l:t("nav.train")},

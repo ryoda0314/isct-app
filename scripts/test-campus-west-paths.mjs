@@ -9,7 +9,7 @@ import { walkWorld } from "../campus-sns/campus3dWalk.js";
 import { PALETTES } from "../campus-sns/campusBasemap.js";
 
 const survey = JSON.parse(readFileSync(new URL("../public/map-3d/features.json", import.meta.url)));
-const ids = ["walkfilm-west8-ramp", "w3-w8ent-deck", "taki-walk", "ent-walk", "walkfilm-auditorium-carriage"];
+const ids = ["walkfilm-west8-ramp", "w3-w8ent-deck", "taki-walk", "ent-walk", "walkfilm-auditorium-carriage", "w9-north-court-frontage"];
 const features = parseFeatures(survey.features.filter(f => ids.includes(f.id)));
 const get = id => features.find(f => f.id === id);
 
@@ -46,7 +46,10 @@ test("the lightwell boards clear the upper slab without filling the basement, an
   const road=get("walkfilm-auditorium-carriage"), patch=preparePaving(road);
   assert.ok(patch && road.groundBlend>0);
   const n=road.coords.length/2;
-  const centerRise=(road.grade[n-1]+road.grade[n]-road.grade[0]-road.grade.at(-1))/2;
+  // The west half at the junction belongs to the adjoining carriageway. Use the
+  // same two points on the physical centreline even when the surface is split.
+  const junction = preparePaving(get("w9-north-court-frontage"));
+  const centerRise = junction.heightAt(-18.02, 151.36) - patch.heightAt(-21.15, 122.28);
   assert.ok(centerRise>1.1 && centerRise<1.3);
   for (let i=1;i<n;i++) {
     assert.ok(Math.abs(road.grade[i]-road.grade[i-1])<.35);

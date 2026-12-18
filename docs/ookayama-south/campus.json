@@ -1,0 +1,687 @@
+{
+  "slug": "science-tokyo-ookayama-south",
+  "university": "東京科学大学",
+  "campus": "大岡山キャンパス",
+  "officialUrl": "https://www.isct.ac.jp/ja/001/about/campuses-and-offices/ookayama",
+  "scope": "南4号館のセブン-イレブンから、南1〜9号館、南実験棟1〜5、南講義棟とサークル棟1へ。既存の各棟の詳細を保ち、撮影や測量の根拠がある出入口、屋内の共用部、階段、通りを中心に整備した。",
+  "map": [
+    139.667938,
+    35.596982,
+    139.695289,
+    35.612316
+  ],
+  "terrain": [
+    139.663519,
+    35.593377,
+    139.699708,
+    35.615921
+  ],
+  "surveyOrigin": [
+    139.6835,
+    35.6048
+  ],
+  "terrainNote": "既存の標高タイルと東京都の2023年度区部点群 09LD4665-lp.las、09LD4666-lp.las を使用した。店床の基準標高は31.9375mに0.02mを加えた値。庇の下で測点がない所は出入口と排水側の高さから補間した。",
+  "defaultAccess": "gate-main",
+  "streetStart": {
+    "id": "seven",
+    "yaw": 187.7
+  },
+  "shortcuts": {
+    "from": [
+      "gate-main",
+      "seven",
+      "s2"
+    ],
+    "to": [
+      "seven",
+      "s4",
+      "s2",
+      "s2-workshop",
+      "s3",
+      "circle1",
+      "park-15",
+      "s1",
+      "s7",
+      "s8",
+      "s9",
+      "se1",
+      "se4",
+      "se5",
+      "se3",
+      "s5",
+      "s6",
+      "sl",
+      "se2"
+    ]
+  },
+  "credits": [
+    {
+      "label": "東京科学大学 アクセシビリティマップ 大岡山南地区",
+      "url": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/"
+    },
+    {
+      "label": "東京都デジタルツイン実現プロジェクト 区部点群データを加工（CC BY 4.0）",
+      "url": "https://www.geospatial.jp/ckan/dataset/tokyopc-23ku-2024"
+    },
+    {
+      "label": "国土地理院の標高タイルを加工",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html"
+    },
+    {
+      "label": "© OpenStreetMap contributors（ODbL）",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ],
+  "navigationNote": "経度・緯度の順で表記。position は検索の代表点、entry と entryNode は正門から通常の案内で到達する地点。到着口は出発地や階段回避の選択により変わる。歩行確認はアプリ内で行った。",
+  "places": [
+    {
+      "id": "gate-main",
+      "navId": "gate_main",
+      "name": "正門",
+      "path": [
+        "屋外",
+        "門"
+      ],
+      "position": [
+        139.68505,
+        35.60688
+      ],
+      "entry": [
+        139.68505,
+        35.60688
+      ],
+      "entryNode": "wp_mmaoabbl",
+      "icon": "gate",
+      "streetView": {
+        "position": [
+          139.68505,
+          35.60688
+        ],
+        "yaw": 190.5,
+        "tilt": 91,
+        "fov": 64
+      }
+    },
+    {
+      "id": "seven",
+      "name": "セブン-イレブン（南4号館）",
+      "path": [
+        "南地区",
+        "ショップ"
+      ],
+      "position": [
+        139.684264645,
+        35.603352356
+      ],
+      "entry": [
+        139.684264645,
+        35.603352356
+      ],
+      "entryNode": "door_seven_e",
+      "aliases": [
+        "セブンイレブン",
+        "7-Eleven",
+        "南4 売店"
+      ],
+      "landmarkGroup": "店舗とイートイン",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg4/",
+      "streetView": {
+        "position": [
+          139.68426762,
+          35.603370309
+        ],
+        "yaw": 187.7
+      }
+    },
+    {
+      "id": "s4",
+      "name": "南4号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68424,
+        35.60335
+      ],
+      "entry": [
+        139.684187998,
+        35.603396845
+      ],
+      "entryNode": "ent_47",
+      "aliases": [
+        "S4",
+        "南4"
+      ],
+      "landmarkGroup": "ピロティと玄関1",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg4/",
+      "overview": true,
+      "streetView": {
+        "position": [
+          139.684182526,
+          35.603364534
+        ],
+        "yaw": 7.7,
+        "tilt": 90,
+        "fov": 63
+      }
+    },
+    {
+      "id": "park-15",
+      "navId": "park_15",
+      "name": "駐輪場（南4号館前駐輪場）",
+      "path": [
+        "南地区",
+        "駐輪場"
+      ],
+      "position": [
+        139.68437,
+        35.60338
+      ],
+      "entry": [
+        139.684391072,
+        35.603377557
+      ],
+      "entryNode": "park_15",
+      "aliases": [
+        "P15",
+        "南4駐輪場"
+      ],
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg4/"
+    },
+    {
+      "id": "s2",
+      "name": "南2号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68421,
+        35.60301
+      ],
+      "entry": [
+        139.684352512,
+        35.603127715
+      ],
+      "entryNode": "ent_48",
+      "aliases": [
+        "S2",
+        "南2"
+      ],
+      "landmarkGroup": "北側階段と工房入口・2階入口",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg2/",
+      "streetView": {
+        "position": [
+          139.684364513,
+          35.603169854
+        ],
+        "yaw": 187.7,
+        "tilt": 68,
+        "fov": 63
+      }
+    },
+    {
+      "id": "s2-workshop",
+      "navId": "s2_workshop",
+      "name": "ものつくりセンター（南2号館1階）",
+      "path": [
+        "南地区",
+        "工房"
+      ],
+      "position": [
+        139.684352512,
+        35.603127715
+      ],
+      "entry": [
+        139.684352512,
+        35.603127715
+      ],
+      "entryNode": "ent_48",
+      "aliases": [
+        "ものつくりセンター",
+        "ものづくりセンター",
+        "Monotsukuri"
+      ],
+      "sourceUrl": "https://www.mono.titech.ac.jp/",
+      "landmarkGroup": "ものつくりセンターと玄関1"
+    },
+    {
+      "id": "s3",
+      "name": "南3号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68393,
+        35.60313
+      ],
+      "entry": [
+        139.684023137,
+        35.603117119
+      ],
+      "entryNode": "door_s3_e",
+      "aliases": [
+        "S3",
+        "南3"
+      ],
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg3/",
+      "landmarkGroup": "東西の入口とエレベーター",
+      "streetView": {
+        "position": [
+          139.684062768,
+          35.603112648
+        ],
+        "yaw": -82.3,
+        "tilt": 91,
+        "fov": 62
+      }
+    },
+    {
+      "id": "circle1",
+      "name": "サークル棟1",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68431,
+        35.60356
+      ],
+      "entry": [
+        139.684409689,
+        35.603565462
+      ],
+      "entryNode": "ent_45",
+      "aliases": [
+        "サークル棟１",
+        "生協本部",
+        "サ1"
+      ],
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/extracurricular-bldg1/",
+      "landmarkGroup": "東口・西口・ピロティとエレベーター",
+      "streetView": {
+        "position": [
+          139.684452293,
+          35.603565539
+        ],
+        "yaw": -90.1,
+        "tilt": 88,
+        "fov": 66
+      }
+    },
+    {
+      "id": "s1",
+      "name": "南1号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68341,
+        35.60367
+      ],
+      "entry": [
+        139.683721558,
+        35.603546246
+      ],
+      "entryNode": "ent_44",
+      "aliases": [
+        "S1"
+      ],
+      "landmarkGroup": "南側の柱・V字架構と北玄関",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg1/",
+      "streetView": {
+        "position": [
+          139.683732547,
+          35.6035126
+        ],
+        "yaw": -11.3,
+        "tilt": 90,
+        "fov": 63
+      }
+    },
+    {
+      "id": "s5",
+      "name": "南5号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68386,
+        35.60264
+      ],
+      "entry": [
+        139.684293457,
+        35.602595394
+      ],
+      "entryNode": "ent_52",
+      "aliases": [
+        "S5"
+      ],
+      "landmarkGroup": "南5号館と北の通り",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg5/",
+      "streetView": {
+        "position": [
+          139.684326839,
+          35.602643965
+        ],
+        "yaw": 212.75,
+        "tilt": 98.88,
+        "fov": 56
+      }
+    },
+    {
+      "id": "s6",
+      "name": "南6号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68452,
+        35.60263
+      ],
+      "entry": [
+        139.684459982,
+        35.602847328
+      ],
+      "entryNode": "ent_50",
+      "aliases": [
+        "S6"
+      ],
+      "landmarkGroup": "南6号館",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg6/",
+      "streetView": {
+        "position": [
+          139.684400994,
+          35.602868158
+        ],
+        "yaw": 112.13,
+        "tilt": 94,
+        "fov": 63
+      }
+    },
+    {
+      "id": "s7",
+      "name": "南7号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68323,
+        35.60342
+      ],
+      "entry": [
+        139.683239529,
+        35.603328914
+      ],
+      "entryNode": "s7",
+      "aliases": [
+        "S7"
+      ],
+      "landmarkGroup": "外階段・ラウンジ・昇降機",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg7/",
+      "streetView": {
+        "position": [
+          139.683255866,
+          35.603291832
+        ],
+        "yaw": -15.3,
+        "tilt": 88,
+        "fov": 62
+      }
+    },
+    {
+      "id": "s8",
+      "name": "南8号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68345,
+        35.60315
+      ],
+      "entry": [
+        139.683509734,
+        35.603237359
+      ],
+      "entryNode": "s8",
+      "aliases": [
+        "S8"
+      ],
+      "landmarkGroup": "北玄関・西玄関と渡り廊下",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg8/",
+      "streetView": {
+        "position": [
+          139.683506995,
+          35.603277331
+        ],
+        "yaw": 175.7,
+        "tilt": 91,
+        "fov": 63
+      }
+    },
+    {
+      "id": "s9",
+      "name": "南9号館",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68359,
+        35.60291
+      ],
+      "entry": [
+        139.683622341,
+        35.602820388
+      ],
+      "entryNode": "ent_54",
+      "aliases": [
+        "S9"
+      ],
+      "landmarkGroup": "階段とスロープ",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/bldg9/",
+      "streetView": {
+        "position": [
+          139.68364055,
+          35.6027864
+        ],
+        "yaw": -9.3,
+        "tilt": 102,
+        "fov": 72
+      }
+    },
+    {
+      "id": "se1",
+      "name": "南実験棟1",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68334,
+        35.60294
+      ],
+      "entry": [
+        139.683389215,
+        35.602846138
+      ],
+      "entryNode": "ent_55",
+      "aliases": [
+        "SE1"
+      ],
+      "landmarkGroup": "バルコニー・西外階段と機械設備",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/lab-bldg1/",
+      "streetView": {
+        "position": [
+          139.683397378,
+          35.602826309
+        ],
+        "yaw": -13.3,
+        "tilt": 91,
+        "fov": 62
+      }
+    },
+    {
+      "id": "se2",
+      "name": "南実験棟2",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68458,
+        35.60323
+      ],
+      "entry": [
+        139.684491283,
+        35.603214511
+      ],
+      "entryNode": "ent_49",
+      "aliases": [
+        "SE2"
+      ],
+      "landmarkGroup": "南実験棟2",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/lab-bldg2/",
+      "streetView": {
+        "position": [
+          139.684435138,
+          35.603211468
+        ],
+        "yaw": 86.28,
+        "tilt": 97,
+        "fov": 63
+      }
+    },
+    {
+      "id": "se3",
+      "name": "南実験棟3",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68369,
+        35.60386
+      ],
+      "entry": [
+        139.683727955,
+        35.603914484
+      ],
+      "entryNode": "ent_42",
+      "aliases": [
+        "SE3"
+      ],
+      "landmarkGroup": "二連の外階段",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/lab-bldg3/",
+      "streetView": {
+        "position": [
+          139.683740892,
+          35.603923714
+        ],
+        "yaw": -103.3,
+        "tilt": 99,
+        "fov": 64
+      }
+    },
+    {
+      "id": "se4",
+      "name": "南実験棟4",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.6836,
+        35.6034
+      ],
+      "entry": [
+        139.68376699,
+        35.603366282
+      ],
+      "entryNode": "se4",
+      "aliases": [
+        "SE4"
+      ],
+      "landmarkGroup": "東口・シャッター・駐輪列",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/lab-bldg4/",
+      "streetView": {
+        "position": [
+          139.683808925,
+          35.603362629
+        ],
+        "yaw": -83.3,
+        "tilt": 96,
+        "fov": 62
+      }
+    },
+    {
+      "id": "se5",
+      "name": "南実験棟5",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68326,
+        35.60386
+      ],
+      "entry": [
+        139.683252875,
+        35.603843957
+      ],
+      "entryNode": "ent_43",
+      "aliases": [
+        "SE5"
+      ],
+      "landmarkGroup": "1階と2階の入口",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/lab-bldg5/",
+      "streetView": {
+        "position": [
+          139.683356379,
+          35.603815349
+        ],
+        "yaw": -62.3,
+        "tilt": 100,
+        "fov": 66
+      }
+    },
+    {
+      "id": "sl",
+      "name": "南講義棟",
+      "path": [
+        "南地区",
+        "建物"
+      ],
+      "position": [
+        139.68415,
+        35.60246
+      ],
+      "entry": [
+        139.684226072,
+        35.602434881
+      ],
+      "entryNode": "ent_51",
+      "aliases": [
+        "SL"
+      ],
+      "landmarkGroup": "南講義棟",
+      "sourceUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/south/lecture-bldg/",
+      "streetView": {
+        "position": [
+          139.684275858,
+          35.602446506
+        ],
+        "yaw": 254.42,
+        "tilt": 93.62,
+        "fov": 58
+      }
+    }
+  ]
+}

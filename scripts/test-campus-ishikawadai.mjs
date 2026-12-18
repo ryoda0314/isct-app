@@ -18,7 +18,9 @@ import { dem } from "../campus-sns/campusDem.js";
 const origin = toXY([139.68435, 35.6027]), angle = -7.7 * Math.PI / 180;
 const c = Math.cos(angle), s = Math.sin(angle);
 const xy = (u, v) => [origin[0] + c*u - s*v, origin[1] + s*u + c*v];
-const inDistrict = ([lng, lat]) => lng > 139.68351 && lng < 139.68548 && lat > 35.60156 && lat < 35.60364;
+// Include the west end of the S5 laboratory row (bay 12 and sash 1).
+// Omitting them selects the editor fallback at the graded junction.
+const inDistrict = ([lng, lat]) => lng > 139.68348 && lng < 139.68548 && lat > 35.60156 && lat < 35.60364;
 const raw = JSON.parse(readFileSync(new URL("../public/map-3d/features.json", import.meta.url)));
 const features = detailView(parseFeatures(raw.features.filter(f => f.coords.some(inDistrict))), { detail: true, level: "all" });
 const byId = new Map(features.map(f => [f.id, f]));
@@ -62,16 +64,29 @@ function walkBothWays(route, maxStep, streetLevel) {
 }
 
 test("both routes from the Seven-Eleven frontage reach Ishikawadai; the lower workshop path joins the avenue", () => {
-  const avenue = [[-8.25,63.5],[-4.5,63.5],[-2.65,55],[-2.6,49],[-2.62,42],[-2.6,27],[-2.55,15.4],[-.45,9.8],[-.45,3.5],[-1.05,.8]];
-  const gates = [[-3.1,-5.4],[-3.44,-15],[-3.59,-19.7],[-4.1,-25.8],[-4.83,-31.7],[-4.83,-39.7],
-    [-4.88,-44.15],[-4.92,-45.3],[-4.88,-47.6],[-4.15,-50],[-4.15,-54.8],[-2.02,-56.6],[-1.84,-59.9],
-    [-1.98,-63.5],[.75,-66.3],[3.45,-70.7],[3.53,-75.8]];
+  // IMG_0728 37.20, 39.35, 40.58, 54.81 and 57.12. Verify the
+  // pedestal without blocking the original walk from the south.
+  const table = xy(-8.015,64.297);
+  assert.ok(world.blocked(...table, groundAt(toLngLat(table))));
+  const avenue = [[-8.25,62.53],[-8.25,63.5],[-7.31,63.5],[-4.5,63.5],[-2.65,55],[-2.6,49],[-2.62,42],[-2.6,27],[-2.55,15.4],[-.45,9.8],[-.45,3.5],[-1.05,.8]];
+  // IMG_0729 6.77–10.35. Stay on the street east of the raised door
+  // platform, then rejoin the centre line past the bicycle sign.
+  const gates = [[-3.1,-5.4],[-2.511,-15],[-3.21,-19.7],[-4.1,-25.8],[-4.83,-31.7],[-4.83,-39.7],
+    [-4.88,-44.15],[-4.92,-45.3],[-4.88,-47.6],[-4.15,-50],[-4.15,-54.8],
+    // IMG_1139 20.41–28.46. Turn east after the zebra crossing.
+    // The old straight line hits the notice board and the planting bed.
+    [-3.33,-56.43],[-1.33,-56.41],[1.37,-56.6],[1.46,-57.33],[1.19,-59.93],
+    [1.51,-61.76],[2.03,-63.63],[3.45,-70.7],[3.53,-75.8]];
   const underpass = [[2.3,-7.88],[2.3,-20],[2.3,-31.4],[2.36,-41.45],[2.95,-47.45],[3.3,-48.7],
     [5.86,-53.43],[9.45,-58.17],[10,-59.45],[11.5,-61.05],[14.45,-63.2],[18.1,-64.83],[22.3,-65.31],
     [29.35,-65.35],[34,-65.7],[36,-69.3],[37,-77.2],[37,-83.5],[37,-88.6]];
   walkBothWays([...avenue, ...gates], .11);
   walkBothWays([...avenue, ...underpass], .11);
-  walkBothWays([[-4.67,52.8],[-4.62,49.1],[-4.64,45],[-4.65,34],[-4.64,25.7],[-4.66,15],[-4.64,12.7]], .2);
+  // IMG_1392 11.94 and 13.28. A central handrail divides the eight
+  // steps down to S2. Traverse both lanes and rejoin the lower walk.
+  for (const side of [-.515,.515]) {
+    walkBothWays([[-5.19+side,52.8],[-5.14+side,49.1],[-4.64,45],[-4.65,34],[-4.64,25.7],[-4.66,15],[-4.64,12.7]], .2);
+  }
   // The joint between the two planting beds is a side path, with a narrow concrete rim on each side.
   walkBothWays([[-4.8,-41.06],[-6.4,-40.96],[-7.35,-40.82],[-8.4,-40.25],[-10,-39.6],
     [-12,-38.75],[-15,-37.94],[-17,-37.48],[-19,-37.1],[-20.6,-36.8]], .05);
@@ -132,7 +147,13 @@ test("the stone, brick and asphalt along the route survive terrain paint orderin
       return polygons.some(([outer,...holes]) => pointInRing(...ll,outer) && !holes.some(r => pointInRing(...ll,r)));
     });
     assert.equal(top?.properties.paving, expected, "finish at " + point);
-    assert.ok(rainMaterial(top.properties) > .5, "missing wet finish at " + point);
+    if(expected==="gateAshlar"){
+      // The small forecourt stones have a separate wet response.
+      // Check both paint order and material so the generic stone
+      // fallback cannot pass when the forecourt overlay is missing.
+      assert.equal(top.properties.id,"ent-plaza");
+      assert.equal(rainMaterial(top.properties),.29);
+    }else assert.ok(rainMaterial(top.properties) > .5, "missing wet finish at " + point);
   }
 });
 

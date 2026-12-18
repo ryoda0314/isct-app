@@ -1,33 +1,50 @@
 import { addMarketArt } from "./campus3dMarketSigns.js";
+import { detailModels } from "./campus3dTokyuDetails.js";
+import { arrangeProduce } from "./campus3dTokyuProduce.js";
+import { arrangeGarden } from "./campus3dTokyuGarden.js";
+import { arrangeDumplings } from "./campus3dTokyuMarketTables.js";
+import { packageModels } from "./campus3dTokyuPackages.js";
 
 export const MARKET_STYLES = {
-  wallCase: ["cutFruit", "vegetables", "tofu", "meat", "milk", "dairy", "juice"],
-  gondola: ["pantry", "seasoning", "household", "bottles", "bread", "snacks", "tea", "canned"],
-  lowShelf: ["pantry", "snacks", "tea", "household", "bread", "cutFruit"],
-  glassFreezer: ["frozen", "iceCups"],
-  produce: ["oranges", "cabbage", "apples", "bananas", "cutFruit", "vegetables"],
-  island: ["fish", "deli", "bread", "iceCups", "meat", "tofu", "sushi"],
+  detail: Object.keys(detailModels),
+  wallCase: ["cutFruit", "vegetables", "tofu", "meat", "milk", "dairy", "juice", "noodles", "poultry", "beef", "sausages", "pickles", "soda", "liquor", "sandwich"],
+  gondola: ["pantry", "seasoning", "household", "bottles", "bread", "snacks", "tea", "canned",
+    "chocolate","jam","flour","rice","soups","wine","liquor","crackers","soyShelf","cerealShelf","curry"],
+  sideShelf: ["household","wrap","pet","snacks","soda","pantry","seasoning","tea","rice","flour","infant",
+    "wine","jam","soups","canned","specials","toiletries","biscuits","spirits","dried"],
+  lowShelf: ["pantry", "snacks", "tea", "household", "bread", "cutFruit","soda","bottles"],
+  glassFreezer: ["frozen", "iceCups", "vegetables", "dairy"],
+  chest: ["iceCups", "frozen"],
+  produce: ["oranges", "cabbage", "apples", "bananas", "cutFruit", "vegetables", "roots", "dry"],
+  island: ["fish", "deli", "bread", "iceCups", "meat", "tofu", "sushi", "dairy", "frozen"],
   selfCheckout: [],
   payment: [],
   carts: [],
   ceilingPanel: [],
   flowers: [],
+  organic: [],
+  dumplings: [],
   prep: []
 };
 
 const shelfStock = {
   cutFruit: ["cutFruit", "tomatoPack", "grapes", "cutFruit"],
   vegetables: ["greens", "mushrooms", "leek", "carrots", "tomatoPack"],
-  tofu: ["tofuPack", "eggPack", "tofuPack", "mushrooms"],
+  tofu: ["tofuPack", "natto", "tofuPack", "eggPack", "natto"],
   meat: ["porkTray", "beefTray", "porkTray"],
+  beef: ["beefTray","beefTray","porkTray"],
+  poultry: ["poultryTray","poultryTray","porkTray"],
+  sausages: ["franks","franks","porkTray","franks"],
+  pickles: ["pickles","pickles","natto","pickles"],
+  noodles: ["sobaPack","sobaPack","pastaBag","sobaPack"],
   milk: ["milkCarton", "milkCarton", "yogurt", "juiceCarton"],
   dairy: ["yogurt", "milkCarton", "yogurt", "jar"],
   juice: ["juiceCarton", "petBottle", "teaBottle", "juiceCarton"],
   bottles: ["teaBottle", "petBottle", "juiceCarton", "can"],
   pantry: ["snackBag", "cereal", "can", "pastaBag", "teaBox", "jar"],
-  seasoning: ["sauceBottle", "jar", "pastaBag", "can", "teaBox"],
-  household: ["refill", "pump", "cereal", "refill"],
-  frozen: ["frozenBox", "snackBag", "frozenBox", "iceTub"],
+  seasoning: ["soy", "jar", "sauceBottle", "soy", "miso"],
+  household: ["laundry","refill", "pump","laundry","refill"],
+  frozen: ["frozenPouch", "frozenBox", "frozenPouch", "frozenBox"],
   oranges: ["orange", "orange", "apple"],
   apples: ["apple", "apple", "grapes"],
   cabbage: ["cabbage", "leek", "carrots", "cabbage"],
@@ -36,13 +53,35 @@ const shelfStock = {
   fish: ["wholeFish", "salmonTray", "sushi", "wholeFish"],
   deli: ["bento", "croquettes", "sushi"],
   sushi: ["sushi", "salmonTray", "sushi"],
-  iceCups: ["iceTub", "iceTub", "frozenBox"],
+  iceCups: ["iceTub", "iceTub", "iceBox", "iceBox"],
   snacks: ["snackBag", "cereal", "snackBag", "pastaBag"],
-  tea: ["teaBox", "teaBottle", "teaBox", "jar"],
-  canned: ["can", "jar", "can", "sauceBottle"]
+  tea: ["teaBox","teaLeaves","coffeePack","jar"],
+  canned: ["can", "jar", "can", "sauceBottle"],
+  soda: ["petBottle", "petBottle", "teaBottle", "can"],
+  chocolate: ["chocolateBar","teaBox","chocolateBar","chocolateBar"],
+  wrap: ["clingFilm","tissueBox","clingFilm","rolls"],
+  pet: ["petBox","petBox","can","petBox"],
+  jam: ["jar","jar","teaBox","cereal"],
+  flour: ["flourBag","flourBag","miso","pastaBag"],
+  rice: ["riceBag","riceBag","riceBag","flourBag"],
+  soups: ["noodleCup","ramenPack","noodleCup","ramenPack"],
+  toiletries: ["pump","toothbrush","refill","toothbrush"],
+  infant: ["infantBox","jar","infantBox","infantBox"],
+  specials: ["wineBottle","sauceBottle","jar","soy"],
+  biscuits: ["biscuitBox","chocolateBar","biscuitBox","snackBag"],
+  crackers: ["snackBag","riceCracker","riceCracker","riceCracker"],
+  dried: ["nori","furikake","stockBag","riceBag"],
+  cerealShelf: ["cereal","curryBox","sobaPack","pastaBag"],
+  soyShelf: ["soy","stockBag","sauceBottle"],
+  curry: ["spiceTin","curryBox","sauceBottle","curryBox"],
+  spirits: ["sake","sake","beerBottle"],
+  sandwich: ["bento","loaf","croissant","cutFruit"],
+  wine: ["wineBottle","sake","wineBottle","wineBottle"],
+  liquor: ["can","can","beerBottle","can","beerBottle"]
 };
 // Nominal width, depth and height (m). The facing count is derived from the shelf width.
 const packs = {
+  ...Object.fromEntries(Object.entries(packageModels).map(([key, descriptor]) => [key, descriptor.slice(0,3)])),
   milkCarton: [0.079, 0.078, 0.234],
   juiceCarton: [0.079, 0.073, 0.211],
   teaBottle: [0.08, 0.08, 0.236],
@@ -94,6 +133,7 @@ const packColors = [
   ["#71648b", "#b3a7c0"]
 ];
 const natural = {
+  ...Object.fromEntries(Object.entries(packageModels).map(([key, descriptor]) => [key, descriptor[4]])),
   orange: [
     ["#e99424", "#eebb46"],
     ["#eda537", "#f1b34c"]
@@ -160,17 +200,46 @@ const random = (n) => {
   return x - Math.floor(x);
 };
 const priceNames = ["price198", "price298", "price158", "price398", "price128", "price248"];
-const aisleLabels = {
-  pantry: ["shelfNoodles", "shelfRice"],
-  seasoning: ["shelfDressing", "shelfSauce", "shelfSpice"],
-  canned: ["shelfCanned", "shelfSauce"],
-  tea: ["shelfTea", "shelfCoffee"],
-  bottles: ["shelfDrinks", "shelfTea"],
-  snacks: ["shelfSnacks"],
-  household: ["shelfHousehold"],
-  bread: ["shelfBakery"]
-};
 const choose = (a, n) => a[((Math.floor(n) % a.length) + a.length) % a.length];
+
+// Alternating bays of similarly shaped packages read as a continuous run.
+// Keep the tall stock on lower levels and the light cartons at the top.
+function assortment(stock,bay,row,rows) {
+  switch(stock) {
+    case "wrap": return bay===0?["clingFilm"]:bay===1?["clingFilm","tissueBox"]:["refill"];
+    case "toiletries":return bay<2 || row<1 ? ["pump","refill"]:bay===2?["toothbrush"]:["tissueBox","refill"];
+    case "specials":return bay===0?["wineBottle","sauceBottle"]:row>3?["riceBag","stockBag"]:["jar","soy"];
+    case "infant":return row===2||row===3?["jar","infantBox"]:["infantBox"];
+    // The walk down aisle 5 (307–315 s) faces towards the meat case.
+    // On the left bay 0 starts at the freezer. On the right it starts
+    // at the opposite end of the run, beside the rice and vinegar.
+    case "dried":return bay<=1 ? ["stockBag","sobaPack"] : bay<=3 ? ["stockBag","furikake"] :
+      bay<=6? ["nori","furikake"]:row===0?["riceBag"]:["nori","sobaPack"];
+    case "canned":return bay<4 ? ["sauceBottle","jar"] : row===0 ? ["riceBag","flourBag"] :
+      bay<7?["can","jar"]:["can"];
+    case "cerealShelf":return bay<=2 ? ["cereal"] : bay<=5 ? ["curryBox","teaBox"] :
+      bay<=8 ? ["pastaBag"] : ["cereal","pastaBag"];
+    case "curry":return bay<3 ? ["spiceTin","jar","spiceTin"] : bay<6 ? ["sauceBottle"] :
+      row<1?["soy","sauceBottle"]:["curryBox"];
+    case "soyShelf":return bay<2?["sauceBottle","soy"]:bay<7?["soy"]:row===0?["soy"]:["stockBag","soy"];
+    case "tea":return bay<4 ? ["teaBox","teaLeaves"] : bay<7 ? ["coffeePack","jar"] : ["teaLeaves","teaBox"];
+    case "wine":return row===rows-1 && bay>=4 ? ["stockBag"] : ["wineBottle"];
+    case "spirits":return bay<=1?["beerBottle","wineBottle"]:["sake"];
+    case "household": return row===0 && bay<4 ? ["rolls","laundry"] : row<2?["laundry","refill"]:
+      row===rows-1&&bay%3===0?["tissueBox"]:bay%2?["pump","refill"]:["refill","laundry"];
+    case "soups": return (bay+1)%3===0 || row<=1 ? ["ramenPack"] : ["noodleCup"];
+    case "seasoning": return bay<=1 ? ["flourBag"] : bay<=4 ? ["soy","sauceBottle"] :
+      bay<=7 ? ["jar","spiceTin"] : ["miso","miso","jar"];
+    case "rice": return row===rows-1?["flourBag"]:["riceBag"];
+    case "milk": return row < rows-1 ? ["milkCarton"] : ["milkCarton","yogurt"];
+    case "liquor": return row===0||bay%4===1?["beerBottle"]:["can"];
+    case "tofu": return bay%3===1 ? ["natto","tofuPack"] : ["tofuPack","tofuPack","natto"];
+    case "iceCups":return row>2?["iceBox","iceBox","iceTub"]:["iceTub"];
+    case "dairy":return bay%4===2?["eggPack"]:row<2?["milkCarton","juiceCarton"]:["yogurt","yogurt","jar"];
+    case "snacks":return bay%3===0?["snackBag"]:["snackBag","snackBag","cereal"];
+    default: return shelfStock[stock] || shelfStock.pantry;
+  }
+}
 
 export function addMarketDownlight(m, ring, z, T) {
   const center = ring.reduce((p, q) => [p[0] + q[0] / ring.length, p[1] + q[1] / ring.length], [0, 0]);
@@ -250,7 +319,7 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
       promo ? ["#9e3426", "#ca9648"] : ["#373c3d", "#a5aeaa"]
     );
   };
-  function stockRow(names, a, b, y, depth, z, room, rowSeed, flipped = false, capDepth = 3) {
+  function stockRow(names, a, b, y, depth, z, room, rowSeed, flipped = false, capDepth = 3, brightness=1) {
     const end = flipped ? -1 : 1;
     let x = a,
       group = 0;
@@ -281,7 +350,7 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
             h,
             (flipped ? Math.PI : 0) + (random(s + i * 13 + j * 7) - 0.5) * 0.067,
             colors,
-            0.99 - j * 0.037,
+            brightness * (.988 - j * .068),
             j > Number(skipFront)
           );
           if (h < room * 0.43 && j < 2 && name !== "mushrooms" && name !== "greens" && random(s + i * 53 + j) > 0.13)
@@ -295,7 +364,7 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
               h,
               flipped ? Math.PI : 0,
               colors,
-              0.99,
+              brightness * (.998 - .064*j),
               j > Number(skipFront)
             );
         }
@@ -304,24 +373,79 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
       group++;
     }
   }
-  if (["gondola", "wallCase", "glassFreezer", "lowShelf"].includes(it.style)) {
+  if (it.style === "detail") {
+    put("tokyu/" + it.stock,L/2,D/2,z0,L,D,H,0,["#f4ebda","#b34332"],1.21);
+    return;
+  }
+  if (it.style === "dumplings") {
+    arrangeDumplings(L,D,z0,H,put,random,seed);
+    return;
+  }
+  if (it.style === "produce") {
+    arrangeProduce({L,D,z0,H,it,put,tag,seed,packs,natural,random});
+    return;
+  }
+  if (it.style === "chest") {
+    const pots = it.stock === "iceCups", frame = T("#202329"), light = T("#e0e4e6");
+    const top = z0 + H, lower = top - .342, back = D - .628;
+    box(.015,L-.015,.061,D,z0+.013,z0+.113,frame);
+    box(.008,L-.008,.005,D,z0+.082,lower,steel);
+    box(.009,L-.009,.022,D,lower,lower+.019,light);
+    box(0,L,back,D,lower,top+.045,white);
+    box(0,L,.011,.024,lower-.068,lower-.009,rim);
+    sheet(.027,L-.028,.009,lower,top-.022);
+    box(0,L,-.007,.035,top-.037,top,frame);
+    box(.01,L-.01,back-.129,back+.013,top-.004,top+.063,white);
+    box(.01,L-.01,back-.133,back-.128,top+.051,top+.068,led);
+    const bays=Math.max(1,Math.round(L/.79));
+    for(let b=0;b<bays;b++){
+      const a=L*b/bays, e=L*(b+1)/bays;
+      box(a,a+.018,.027,back,lower,top,light);
+      box(a+.003,a+.016,.016,back,top-.026,top+.012,steel);
+      const cups=pots && b<3, cols=cups?7:5, rows=cups?5:3;
+      for(let i=0;i<cols;i++) {
+        const x=a+.023+(i+.5)*(e-a-.039)/cols;
+        const name=cups?"iceTub":pots?"iceBox":b%2?"frozenBox":"frozenPouch";
+        const colors=choose(natural[name]||packColors,b+Math.floor(i/2));
+        for(let j=0;j<rows;j++){
+          const y=.044+(j+.5)*(back-.067)/rows;
+          const n=cups?3:1;
+          for(let l=0;l<n;l++) {
+            const height=cups?.085:.227+.022*random(i+b*7+j);
+            if(cups&&l===2&&random(7*i+12*b+5*j)>.935)continue;
+            put(name,x,y,lower+.022+height*l,Math.min(packs[name][0],(e-a-.04)/cols),
+              (back-.071)/rows*.964,height,(random(i*41+b*31+j*3)-.5)*(cups?2.98:.116),
+              colors,.985+(j>0?.06:0),j>1 && l<n-1);
+          }
+        }
+        if(i%2===0)tag(x,back-.143,top+.01,0,i+13*b,.096,.044);
+      }
+      glassTop(a+.018,e,.029,back-.11,top-.015,top-.012);
+    }
+    return;
+  }
+  if (["gondola", "wallCase", "glassFreezer", "lowShelf", "sideShelf"].includes(it.style)) {
     const double = it.style === "gondola",
       glazed = it.style === "glassFreezer",
-      ambient = it.style === "lowShelf";
-    const bays = Math.max(1, Math.round(L / (double || ambient ? 1.08 : 1.35)));
-    const rows = ambient
+      ambient = it.style === "lowShelf",
+      single = it.style === "sideShelf", open = single || double;
+    const bays = Math.max(1, Math.round(L / (open || ambient ? .925 : glazed ? .75 : 1.24)));
+    const recessed = it.style === "wallCase" && H < 1.8 && D > .74;
+    const raised = glazed && H < 1.5;
+    const rows = raised ? 4 : ambient
       ? H < 1.18
         ? 3
         : 4
-      : double && H >= 1.79 && it.stock !== "household" && it.stock !== "bread"
+      : open && H >= 1.79 && it.stock !== "household" && it.stock !== "bread"
         ? 6
         : 5;
-    const margin = double ? 0.25 : 0.027,
+    const separateEnds = double && it.endShelves === false;
+    const margin = double && !separateEnds ? .25 : .027,
       start = margin,
       end = L - margin,
       step = (end - start) / bays;
-    const base = z0 + (double ? 0.13 : 0.245),
-      head = z1 - (double ? 0.059 : 0.145),
+    const base = z0 + (open ? .13 : raised ? .077 : recessed ? .37 : .245),
+      head = z1 - (open || recessed ? .021 : .145),
       pitch = (head - base) / rows;
     box(0.04, L - 0.04, 0.07, D - 0.06, z0 + 0.025, base - 0.035, body);
     box(0.017, L - 0.017, 0.025, D - 0.026, base - 0.058, base, glazed ? rim : white);
@@ -337,14 +461,22 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
     const shelfMetal = double ? T("#b9bcb5") : white,
       rail = double ? T("#444747") : rim;
     const warmEdge = double && ["seasoning", "snacks", "bread"].includes(it.stock);
-    if (!double && !ambient) {
+    if (recessed) {
+      box(.012,L-.012,.285,D-.017,head,z1,body);
+      box(.039,L-.039,.295,.372,head-.013,head+.005,led);
+      box(.017,L-.017,.034,.076,z0+.129,z0+.177,rim);
+      box(.024,L-.024,.032,.075,z0+.16,z0+.175,steel);
+      box(.033,L-.033,.029,.042,z0+.251,z0+.269,T("#1c1d1f"));
+      sheet(.04,L-.04,.018,base-.021,base+.076);
+    } else if (!open && !ambient) {
       box(0.008, L - 0.008, 0.025, D - 0.02, head, z1, body);
       box(0.015, L - 0.015, 0.015, 0.075, head - 0.013, head + 0.014, led);
       for (let x = 0.14; x < L - 0.08; x += 0.157) box(x, x + 0.057, 0.012, 0.023, z0 + 0.105, z0 + 0.12, rim);
     }
     for (let row = 0; row < rows; row++) {
       const lo = base + row * pitch,
-        inset = (glazed ? 0.1 : 0.04) + (double ? 0.013 : 0.04) * row;
+        inset = recessed ? [.053,.221,.262,.279,.297][row] :
+          (glazed ? .1 : .04) + (open ? .011 : .04) * row;
       box(start, end, inset, double ? D - inset : D - 0.072, lo, lo + 0.022, shelfMetal);
       for (let side = 0; side < (double ? 2 : 1); side++) {
         const y = side ? D - inset : inset,
@@ -356,7 +488,7 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
             b = start + (bay + 1) * step - 0.026,
             s = seed + bay * 61 + row * 179 + side * 337;
           stockRow(
-            shelfStock[it.stock] || shelfStock.pantry,
+            assortment((side && it.stock2) || it.stock, bay, row, rows),
             a,
             b,
             y + dir * 0.026,
@@ -365,9 +497,10 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
             pitch - 0.016,
             s,
             Boolean(side),
-            double ? 3 : 4
+            double ? 3 : 4,
+            recessed ? 1.135 : glazed ? 1.158 : 1.037
           );
-          for (const f of double ? [0.12, 0.31, 0.52, 0.73, 0.91] : [0.2, 0.53, 0.82])
+          for (const f of double || recessed ? [.095,.28,.485,.673,.893] : [.17,.51,.83])
             tag(a + (b - a) * f, y - dir * 0.026, lo - 0.03, side * Math.PI, s + f * 100, 0.088, 0.041);
           if (row > 0)
             bar(
@@ -389,26 +522,23 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
     }
     if (double) {
       for (const side of [0, 1]) {
-        const cy = side ? D + 0.025 : -0.025,
-          inside = side ? D - 0.095 : 0.095;
-        for (let bay = 0; bay < bays; bay += 3) {
-          const x = start + (bay + 0.4) * step,
-            top = head - 0.11;
-          const label = choose(aisleLabels[it.stock] || aisleLabels.pantry, seed + bay + side);
-          bar(x, inside, top, x, cy + (side ? 0.075 : -0.075), top, 0.013, steel);
-          put(label, x, cy, top - 0.56, 0.15, 0.014, 0.56, Math.PI / 2, ["#343636", "#f1eddd"]);
-        }
-        // The uppermost cans and bottles sit behind a low metal retainer.
+        // Projecting category signs are placed in the survey frame at the
+        // observed shelf edges. Keep a metal retainer at the highest tier.
         const z = base + (rows - 1) * pitch + 0.075,
           y = side ? D - 0.106 : 0.106;
         bar(start, y, z, end, y, z, 0.01, steel);
         for (let x = start + 0.05; x < end; x += step) bar(x, y, z - 0.065, x, y, z, 0.01, steel);
       }
+      if (separateEnds) return;
       // Recessed shelves at both ends face into the cross aisles.
       for (const back of [false, true]) {
         const x = back ? L - 0.04 : 0.04,
           yaw = back ? Math.PI / 2 : -Math.PI / 2,
           dir = back ? -1 : 1;
+        if (it.stock === "snacks" && !back) {
+          put("tokyu/cookieBay", start / 2, D / 2, z0, D - .056, start, 1.911, yaw, ["#f4ebda","#b34332"], 1.17);
+          continue;
+        }
         for (let row = 0; row < 4; row++) {
           const z = base + ((head - base) * row) / 4;
           box(back ? end : x, back ? x : start, 0.035, D - 0.035, z, z + 0.025, white);
@@ -431,7 +561,10 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
         }
       }
     } else {
-      for (const x of [0, L - 0.035]) box(x, x + 0.035, 0, D, base, head, body);
+      for(const x of [0,L-.035]){
+        box(x,x+.035,recessed?.286:0,D,base,head,body);
+        if(recessed)box(x,x+.034,.019,.289,base,base+.101,rim);
+      }
       if (ambient) box(0.005, L - 0.005, D - 0.095, D, head, z1, oak);
       if (glazed)
         for (let b = 0; b < bays; b++) {
@@ -440,18 +573,18 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
           box(a, a + 0.031, -0.012, 0.043, base, head, steel);
           box(a, e, 0.002, 0.04, base, base + 0.034, steel);
           sheet(a + 0.031, e - 0.022, 0.009, base + 0.036, head - 0.018);
-          for (const z of [z0 + 0.78, z0 + 1.22]) bar(e - 0.063, -0.01, z, e - 0.063, -0.076, z, 0.022, body);
-          bar(e - 0.063, -0.076, z0 + 0.775, e - 0.063, -0.076, z0 + 1.23, 0.029, body);
+          const grip = raised ? z0 + .326 : z0 + .78;
+          for (const z of [grip, grip + .44]) bar(e - .063, -.01, z, e - .063, -.076, z, .022, body);
+          bar(e - .063, -.076, grip-.005, e - .063, -.076, grip+.45, .029, body);
         }
     }
     return;
   }
-  if (it.style === "produce" || it.style === "island") {
-    const fruit = it.style === "produce",
-      bread = it.stock === "bread",
-      ice = it.stock === "iceCups";
-    const timber = fruit || bread || it.stock === "deli",
-      base = z0 + H * (fruit ? 0.49 : ice ? 0.61 : 0.66);
+  if (it.style === "island") {
+    const bread = it.stock === "bread",
+      ice = it.stock === "iceCups" || it.stock === "frozen";
+    const timber = bread || it.stock === "deli",
+      base = z0 + H * (ice ? 0.61 : 0.66);
     const corner = Math.min(0.149, D * 0.14),
       ring = (pad) =>
         [
@@ -469,16 +602,16 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
     kit.prism(ring(0.011), base - 0.052, base + 0.01, body);
     if (timber)
       for (let x = 0.15; x < L - 0.1; x += 0.32) box(x, x + 0.009, 0.023, 0.03, z0 + 0.135, base - 0.055, T("#927c65"));
-    const bays = Math.max(1, Math.round(L / (fruit ? 0.75 : 0.81))),
-      tiers = fruit || bread ? 2 : ice ? 1 : 2;
+    const bays = Math.max(1, Math.round(L / 0.81)),
+      tiers = ice ? 1 : 2;
     const pool = shelfStock[it.stock] || shelfStock.deli;
     for (let t = 0; t < tiers; t++) {
       const y0 = 0.04 + (t * (D - 0.08)) / tiers,
         y1 = 0.04 + ((t + 1) * (D - 0.08)) / tiers;
       const z = base + 0.024 + (H - (base - z0)) * (ice ? 0.01 : (0.6 * t) / tiers),
-        rise = fruit ? 0.07 : bread ? 0.035 : 0;
-      box(0.035, L - 0.035, y0, y1, base, z, fruit ? T("#876947") : steel);
-      if (rise) kit.ramp(face(0.034, L - 0.034, y0, y1, z, z + rise), fruit ? T("#ab8a61") : T("#ccb38d"));
+        rise = bread ? 0.035 : 0;
+      box(0.035, L - 0.035, y0, y1, base, z, steel);
+      if (rise) kit.ramp(face(0.034, L - 0.034, y0, y1, z, z + rise), T("#ccb38d"));
       for (let b = 0; b < bays; b++) {
         const a = 0.042 + (b * (L - 0.084)) / bays,
           e = 0.042 + ((b + 1) * (L - 0.084)) / bays,
@@ -492,49 +625,27 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
           dep = y1 - y0 - 0.049;
         const onIce = it.stock === "fish" && name !== "sushi";
         if (onIce) put("iceBed", (a + e) / 2, (y0 + y1) / 2, z + 0.002, width, dep, 0.046, 0, ["#d6e2df", "#eaf1ea"]);
-        const nx = Math.max(1, Math.floor(width / (dim[0] * (fruit ? 0.94 : 1.02)))),
-          ny = Math.max(1, Math.floor(dep / (dim[1] * (fruit ? 0.91 : 1.025))));
+        const nx = Math.max(1, Math.floor(width / (dim[0] * (1.02)))),
+          ny = Math.max(1, Math.floor(dep / (dim[1] * (1.025))));
         for (let j = 0; j < ny; j++)
           for (let i = 0; i < nx; i++) {
             const variation = random(s + 113 * i + 29 * j),
-              jitter = fruit ? 0.13 : bread ? 0.075 : 0.025;
+              jitter = bread ? 0.075 : 0.025;
             const px = a + 0.029 + ((i + 0.5 + (variation - 0.5) * jitter) * width) / nx;
             const py = y0 + 0.025 + ((j + 0.5 + (random(s + i * 27 + j * 3) - 0.5) * jitter) * dep) / ny;
             const h = z + (rise * (py - y0)) / (y1 - y0) + (onIce ? 0.037 : 0.004),
-              yaw = (random(s + i * 21 + j * 7) - 0.5) * (fruit ? 0.74 : bread ? 0.38 : 0.19);
-            if (!fruit && random(s + i * 7 + j * 19) > 0.965) continue;
+              yaw = (random(s + i * 21 + j * 7) - 0.5) * (bread ? 0.38 : 0.19);
+            if (random(s + i * 7 + j * 19) > 0.965) continue;
             const w = Math.min(dim[0], (width / nx) * 1.035),
               d = Math.min(dim[1], (dep / ny) * 1.025);
-            const size = fruit || bread ? 0.93 + 0.115 * variation : 1;
-            const shades = natural[name] || [colors],
-              piece = fruit ? choose(shades, variation > 0.7 ? s + 1 : s) : colors;
-            put(name, px, py, h, w * size, d * size, dim[2] * size, yaw, piece, 0.96 + 0.075 * variation);
-            const stacked =
-              fruit && ["orange", "apple", "cabbage", "grapes"].includes(name) && i < nx - 1 && j < ny - 1;
-            if (stacked && (name !== "cabbage" || j % 2 === 0))
-              put(
-                name,
-                px + (width / nx) * 0.5,
-                py + (dep / ny) * 0.5,
-                h + dim[2] * 0.65,
-                w * 0.98,
-                d * 0.98,
-                dim[2] * 0.98,
-                yaw + 0.71,
-                colors,
-                1.02
-              );
+            const size = bread ? 0.93 + 0.115 * variation : 1;
+            put(name, px, py, h, w * size, d * size, dim[2] * size, yaw, colors, 0.96 + 0.075 * variation);
             if (ice && j % 3 !== 0) put(name, px, py, h + dim[2], w, d, dim[2], yaw + 0.4, colors);
           }
         tag((a + e) * 0.5, y0 - 0.038, z - 0.012, 0, s, 0.123, 0.06);
       }
     }
-    if (fruit) {
-      const top = z1 + 0.19;
-      for (const x of [0.095, L - 0.095]) bar(x, D - 0.057, z1 - 0.25, x, D - 0.057, top, 0.022, steel);
-      bar(0.09, D - 0.057, top, L - 0.09, D - 0.057, top, 0.024, steel);
-      for (let b = 0; b < bays; b++) tag(((b + 0.5) * L) / bays, D - 0.075, top - 0.132, 0, seed + b, 0.235, 0.136);
-    } else if (ice) {
+    if (ice) {
       for (let b = 0; b < bays; b++) {
         const a = (b * L) / bays + 0.01,
           e = ((b + 1) * L) / bays - 0.01;
@@ -627,116 +738,32 @@ export function addMarketFixture(m, it, frame, D, z0, z1, T, kit) {
       put("baguette", L * 0.34 + i * 0.34, 0.89, work + 0.004, 0.26, 0.09, 0.09, 0.14, ["#be935e", "#d4b57c"]);
     return;
   }
-  if (it.style === "flowers") {
-    for (let i = 0; i < 4; i++)
-      for (let j = 0; j < 2; j++)
-        put(
-          "bouquet",
-          (L * (i + 0.5)) / 4,
-          (D * (j + 0.5)) / 2,
-          z0,
-          L * 0.22,
-          D * 0.42,
-          H * (0.78 + 0.17 * random(i + seed)),
-          random(j + 7 * i),
-          choose(
-            [
-              ["#b95f77", "#ead8aa"],
-              ["#bc874b", "#dec569"],
-              ["#b07c9f", "#e2c3c8"]
-            ],
-            i + j
-          )
-        );
+  if (it.style === "flowers" || it.style === "organic") {
+    arrangeGarden(it.style === "flowers",L,D,z0,H,put,tag);
     return;
   }
   if (it.style === "selfCheckout" || it.style === "payment") {
-    const deck = z0 + H * 0.49,
-      black = T("#282e2e"),
-      purple = T("#785372");
-    box(0.019, L * 0.6, 0.08, D - 0.026, z0 + 0.05, deck, black);
-    box(L * 0.6, L - 0.036, 0.105, D - 0.069, z0 + 0.07, deck - 0.075, T("#a9aea7"));
-    box(0.01, L - 0.01, 0.029, D, deck - 0.047, deck, white);
-    box(L * 0.62, L - 0.032, 0.052, D - 0.069, deck, deck + 0.015, steel);
-    for (let k = 0; k < 6; k++)
-      box(L * 0.65, L - 0.055, D * (0.15 + k * 0.09), D * (0.15 + k * 0.09) + 0.008, deck + 0.014, deck + 0.019, rim);
-    const monLo = deck + 0.18,
-      monHi = z0 + H * 0.91,
-      y0 = D * 0.45,
-      y1 = D * 0.55;
-    bar(L * 0.29, D * 0.59, deck, L * 0.29, D * 0.59, monHi - 0.14, 0.06, steel);
-    box(L * 0.048, L * 0.57, y1, y1 + 0.064, monLo, monHi, black);
-    kit.ramp(face(L * 0.047, L * 0.568, y0, y1, monLo, monHi), black);
-    addMarketArt(
-      m,
-      "terminalScreen",
-      face(L * 0.074, L * 0.542, y0 - 0.004, y1 - 0.004, monLo + 0.024, monHi - 0.024),
-      [...nf, 0],
-      kit.ctx.tint
-    );
-    box(0.038, L * 0.44, 0.065, D * 0.33, deck, deck + 0.035, rim);
-    box(0.062, L * 0.4, 0.075, D * 0.3, deck + 0.035, deck + 0.044, black);
-    box(0.084, L * 0.37, 0.088, 0.1, deck + 0.044, deck + 0.047, T("#a65141"));
-    box(L * 0.46, L * 0.6, D * 0.17, D * 0.36, deck, deck + 0.097, black);
-    for (let r = 0; r < 3; r++)
-      for (let k = 0; k < 3; k++)
-        box(
-          L * (0.47 + k * 0.038),
-          L * (0.49 + k * 0.038),
-          D * (0.19 + r * 0.042),
-          D * (0.215 + r * 0.042),
-          deck + 0.098,
-          deck + 0.104,
-          steel
-        );
-    box(0.05, L * 0.33, 0.071, 0.084, deck - 0.127, deck - 0.101, rim);
-    box(0.061, L * 0.3, 0.067, 0.071, deck - 0.119, deck - 0.11, black);
-    box(L * 0.73, L * 0.96, 0.102, 0.115, deck - 0.25, deck - 0.19, black);
-    const top = z1 + 0.45;
-    bar(L - 0.119, D - 0.1, deck, L - 0.119, D - 0.1, top - 0.08, 0.023, steel);
-    box(L - 0.239, L + 0.005, D - 0.124, D - 0.072, top - 0.24, top, purple);
-    addMarketArt(
-      m,
-      "lane" + (it.n || 1),
-      face(L - 0.226, L - 0.008, D - 0.129, D - 0.129, top - 0.215, top - 0.027),
-      [...nf, 0],
-      kit.ctx.tint
-    );
+    const self = it.style === "selfCheckout", n = Math.min(self ? 14 : 6, it.n || 1);
+    const body = self ? "selfTerminal" : "payTerminal";
+    const tag = (self ? "selfBadge" : "payBadge") + n;
+    const side = n <= 8 ? -1 : 1;
+    put("tokyu/" + body, L / 2, D / 2, z0, L, D, H, 0, ["#faf8ed", "#725962"], 1.2);
+    put("tokyu/" + tag,
+      self ? L * (.5 + .235 * side) : L * .823,
+      self ? D * (side < 0 ? .811 : .302) : D * .854,
+      z0 + H * (self ? .837 : .817),
+      ...detailModels[tag].size, self ? side * Math.PI / 2 : 0, ["#faf8ed", "#725962"], 1.24);
     return;
   }
   if (it.style === "carts") {
-    const count = Math.max(1, Math.min(10, Math.floor((L - 0.46) / 0.21)));
+    const child = L > .56 && D > L;
+    const width = Math.min(child ? .536 : .448, L - .014);
+    const depth = Math.min(D, child ? .744 : .586);
+    const count = Math.max(1, 1 + Math.round((D - depth) / (child ? .268 : .154)));
     for (let i = 0; i < count; i++) {
-      const a = 0.039 + (i * (L - 0.68)) / Math.max(1, count - 1),
-        b = a + 0.56;
-      for (const y of [0.052, D - 0.052]) {
-        bar(a, y, z0 + 0.16, b, y, z0 + 0.14, 0.029, steel);
-        bar(a, y, z0 + 0.16, a + 0.065, y, z0 + H * 0.96, 0.026, steel);
-        bar(a + 0.065, y, z0 + 0.91 * H, b, y, z0 + 0.8 * H, 0.022, steel);
-        bar(a + 0.09, y, z0 + 0.47 * H, b - 0.049, y, z0 + 0.49 * H, 0.02, steel);
-        bar(b - 0.049, y, z0 + 0.49 * H, b, y, z0 + 0.8 * H, 0.019, steel);
-        for (let k = 1; k <= 5; k++)
-          bar(
-            a + 0.061 + k * 0.077,
-            y,
-            z0 + 0.47 * H,
-            a + 0.061 + k * 0.081,
-            y,
-            z0 + H * (0.9 - k * 0.016),
-            0.011,
-            steel
-          );
-        for (const cx of [a, b - 0.03]) {
-          box(cx - 0.036, cx + 0.036, y - 0.022, y + 0.022, z0 + 0.015, z0 + 0.108, body);
-          bar(cx, y, z0 + 0.09, cx + 0.02, y, z0 + 0.16, 0.022, steel);
-        }
-      }
-      for (let k = 0; k < 6; k++) {
-        const y = 0.06 + (k * (D - 0.12)) / 5;
-        bar(b - 0.049, y, z0 + 0.49 * H, b, y, z0 + 0.8 * H, 0.011, steel);
-      }
-      bar(a + 0.065, 0.032, z0 + 0.96 * H, a + 0.065, D - 0.032, z0 + 0.96 * H, 0.034, T("#9d7158"));
-      bar(b, 0.054, z0 + 0.8 * H, b, D - 0.054, z0 + 0.8 * H, 0.019, steel);
+      const y = depth/2 + (D-depth) * i / Math.max(1,count-1);
+      put(child ? "tokyu/childTrolley" : "tokyu/trolley", L/2, y, z0,
+        width, depth, H, 0, ["#ededec", "#353638"], 1.21);
     }
     return;
   }

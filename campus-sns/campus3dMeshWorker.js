@@ -8,6 +8,9 @@
 import { buildMesh, setMeshPacking, worldOf } from "./campus3dMesh.js";
 import { dem } from "./campusDem.js";
 import { chunkTriangles } from "./campus3dChunks.js";
+import { roomChunks } from "./campus3dRoomChunks.js";
+import { indexSurface } from "./campus3dIndex.js";
+import { surfaceRuns } from "./campus3dSurfaceRuns.js";
 import { toneOf } from "./campus3dSky.js";
 
 setMeshPacking(true);
@@ -53,11 +56,26 @@ self.onmessage = async ({ data }) => {
       tone: data.toneF ? (d, n) => toneOf(data.toneF, d, n) : null,
     });
     const t1 = performance.now();
-    // 建物の中だけの形（only）は小さく、近くの建物だけなので升目に分けない（全部描く）
+    // 本館・講堂の家具は室内だけでも大きい。頂点を共有する前に、順序を
+    // 変えない小さな範囲の外接箱を作る。透明な面は従来どおりまとめて描く。
+    if (data.chunks && data.only && data.inside?.some(id=>
+      id==="hon-block-24" || id==="hon-lect-core" || id==="k70-body")) {
+      for(const d of [res,res.cull])if(d?.count)d.chunks=roomChunks(d,KXY);
+    }
     if (data.chunks && !data.only) {
       const ch = (d, inside) => (d?.count ? chunkTriangles(d, [["pos", 3], ["nrm", 3], ["col", 4]], { kxy: KXY, interior: inside || null }) : null);
       res.chunks = ch(res, res.interior?.m);
       for (const k of BUCKETS) if (res[k]) res[k].chunks = ch(res[k], res.interior?.[k]);
+    }
+    // Culling still uses the original order and lengths, in index units.
+    if (data.chunks || data.only) {
+      // Take the material runs from the final index stream. The main
+      // thread only intersects them with the current camera's visible spans.
+      for(const d of [res,...BUCKETS.map(k=>res[k])]){
+        if(!d?.count)continue;
+        indexSurface(d);
+        d.runs=surfaceRuns(d);
+      }
     }
     res.timing = { build: Math.round(t1 - t0), chunk: Math.round(performance.now() - t1) };
     self.postMessage({ id, res }, [...buffersOf(res)]);

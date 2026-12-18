@@ -1,0 +1,39 @@
+{
+  "bbox": {
+    "south": 35.6005,
+    "west": 139.6765,
+    "north": 35.6102,
+    "east": 139.6895
+  },
+  "zoom": 15,
+  "tiles": [
+    {
+      "zoom": 15,
+      "x": 29097,
+      "y": 12911,
+      "layer": "dem5a_png",
+      "filename": "dem_15_29097_12911.png"
+    },
+    {
+      "zoom": 15,
+      "x": 29097,
+      "y": 12912,
+      "layer": "dem5a_png",
+      "filename": "dem_15_29097_12912.png"
+    },
+    {
+      "zoom": 15,
+      "x": 29098,
+      "y": 12911,
+      "layer": "dem5a_png",
+      "filename": "dem_15_29098_12911.png"
+    },
+    {
+      "zoom": 15,
+      "x": 29098,
+      "y": 12912,
+      "layer": "dem5a_png",
+      "filename": "dem_15_29098_12912.png"
+    }
+  ]
+}

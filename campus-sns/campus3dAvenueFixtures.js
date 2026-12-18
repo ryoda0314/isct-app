@@ -1,6 +1,9 @@
 // Street-level details on the east walk from Taki Plaza to the south gate.
 // Local x runs along the frontage, negative y faces the observer. Dimensions are metres.
+import { fiveLabFixtures } from "./campus3dSouthFiveLabModels.js";
 import { pathFixtures } from "./campus3dPathFixtures.js";
+import { promenadeFixtures } from "./campus3dPromenadeFixtures.js";
+import { cribFixtures } from "./campus3dCribFixtures.js";
 import { tejimaFixtures } from "./campus3dTejima.js";
 const alloy = "#a6adaa",
   steel = "#687374",
@@ -36,47 +39,81 @@ function treePit(m) {
   }
 }
 
-function bicycle(m, child) {
+function bicycle(m, child, sport = false, store = false, compact = false, trim = "") {
+  const cream=trim==="cream", touring=trim==="touring";
+  const rimMetal = store ? "#c4cac8" : alloy;
+  const basket = store ? "#43444a" : steel;
   const wheel = 0.325,
-    sides = m.detail ? 24 : 14;
+    sides = m.detail ? 24 : store ? 19 : 14;
   const arc = (x, radius, from, to, y, count) =>
     Array.from({ length: count + 1 }, (_, i) => {
       const t = from + ((to - from) * i) / count;
       return [x + radius * Math.cos(t), y, wheel + radius * Math.sin(t)];
     });
   for (const x of [-0.54, 0.52]) {
-    m.tube(arc(x, wheel - 0.018, 0, Math.PI * 2, 0, sides), 0.022, "#2d302e", 5);
-    m.tube(arc(x, wheel - 0.046, 0, Math.PI * 2, 0, sides), 0.009, alloy, 4);
+    const tyre=cream ? "#e8e2d6" : store ? "#1c1c24" : "#2d302e";
+    m.tube(arc(x, wheel - 0.018, 0, Math.PI * 2, 0, sides), store && !compact ? .016 : .022, tyre, 5);
+    m.tube(arc(x, wheel - (store ? .036 : .046), 0, Math.PI * 2, 0, sides),
+      cream ? .009 : store ? .006 : .009, cream ? "#faf9f6" : rimMetal, 4);
     const guard=arc(x,wheel+.024,.29,2.91,0,m.detail?15:8);
-    for(let k=1;k<guard.length;k++){
+    if (!(store && sport) || touring) for(let k=1;k<guard.length;k++){
       const [a,b]=[guard[k-1],guard[k]], edge=(p,y)=>[p[0],y,p[2]-.004];
-      m.face([edge(a,-.028),edge(b,-.028),edge(b,.028),edge(a,.028)],"#8f9693",[0,0,1]);
+      const w=store ? .021 : .028;
+      const enamel=touring ? "#3b3d46" : store ? "#77767a" : "#8f9693";
+      m.face([edge(a,-w),edge(b,-w),edge(b,w),edge(a,w)],enamel,[0,0,1]);
     }
-    for (let i = 0; i < (m.detail ? 14 : 6); i++) {
-      const t = (i * Math.PI * 2) / (m.detail ? 14 : 6);
+    const spokes = store ? (m.detail ? 21 : 11) : m.detail ? 14 : 6;
+    for (let i = 0; i < spokes; i++) {
+      const t = (i * Math.PI * 2) / spokes;
       const end = [x + (wheel - 0.045) * Math.cos(t), 0, wheel + (wheel - 0.045) * Math.sin(t)];
-      m.tube([[x, i % 2 ? -0.033 : 0.033, wheel], end], 0.0045, alloy, 3);
+      m.tube([[x, i % 2 ? -0.033 : 0.033, wheel], end], store ? .0027 : .0045, rimMetal, 3);
     }
-    m.tube(arc(x, wheel + 0.022, 0.36, Math.PI - 0.17, 0, 10), 0.023, alloy, 5);
+    if(!store) m.tube(arc(x, wheel + 0.022, 0.36, Math.PI - 0.17, 0, 10), 0.023, alloy, 5);
+    else {
+      m.tube([[x,-.048,wheel],[x,.048,wheel]],.022,rimMetal,6);
+      if (!sport || touring) {
+        const end=[x+Math.sign(x)*.315,0,wheel+.129];
+        for (const v of [-.039,.039])m.tube([[x,v,wheel],end],.005,rimMetal,3);
+      }
+    }
   }
   const hub = [-0.08, 0, 0.32],
     seat = [-0.22, 0, 0.83],
     head = [0.32, 0, 0.83];
-  m.tube([[-0.54, 0, wheel], hub, head], 0.026, 1, 6);
+  if(store&&!sport)m.tube([[-.54,0,wheel],hub,[.054,0,.346],[.307,0,.791]],compact ? .039 : .024,1,6);
+  else m.tube([[-0.54, 0, wheel], hub, head], store ? .022 : .026, 1, 6);
   m.tube([hub, seat, [-0.54, 0, wheel]], 0.019, 1, 6);
-  m.tube([[-0.17, 0, 0.63], [0, 0, 0.46], [0.16, 0, 0.52], head], 0.021, 1, 6);
+  if (sport) m.tube([[-0.20, 0, 0.71], [0.32, 0, 0.78], head], 0.019, 1, 6);
+  else if (!store) m.tube([[-0.17, 0, 0.63], [0, 0, 0.46], [0.16, 0, 0.52], head], 0.021, 1, 6);
   for (const y of [-0.044, 0.044]) m.tube([[0.52, y, wheel], [0.36, y, 0.66], head], 0.017, steel, 5);
-  m.tube([head, [0.31, 0, 0.98], [0.32, -0.13, 1.01], [0.23, -0.27, 1.01]], 0.016, alloy);
-  m.tube(
-    [
-      [0.31, 0, 0.98],
-      [0.32, 0.13, 1.01],
-      [0.23, 0.27, 1.01],
-    ],
-    0.016,
-    alloy
-  );
-  m.oval(-0.22, 0, 0.87, 0.135, 0.094, 0.048, dark);
+  if (!sport) {
+    m.tube([head, [0.31, 0, 0.98], [0.32, -0.13, 1.01], [0.23, -0.27, 1.01]], 0.016, alloy);
+    m.tube(
+      [
+        [0.31, 0, 0.98],
+        [0.32, 0.13, 1.01],
+        [0.23, 0.27, 1.01],
+      ],
+      0.016,
+      alloy
+    );
+  }
+  if (store) {
+    const leather=compact ? "#965438" : "#24232a";
+    m.oval(-.261,0,.864,.103,.087,.031,leather);
+    m.oval(-.162,0,.87,.106,.036,.021,leather);
+    m.tube([[-.54,0,wheel],[-.57,0,.029],[-.624,0,.012]],.011,steel,5);
+    if (!sport) {
+      for(const y of [-.273,.174])m.tube([[.23,y,1.012],[.236,y+.095,1.012]],.022,"#232128",6);
+      m.tube([[-.528,.049,.325],[-.107,.049,.314]],.046,"#303036",6);
+      m.oval(-.084,.048,.311,.099,.024,.104,dark);
+    }
+    if(compact){
+      m.box(-.28,0,.48,.093,.139,.32,"#221f26");
+      m.tube([[-.22,-.027,.423],[-.229,-.027,.571]],.012,steel,6);
+      m.box(-.777,0,.568,.043,.069,.058,"#a72f2f");
+    }
+  } else m.oval(-0.22, 0, 0.87, 0.135, 0.094, 0.048, dark);
   m.tube(
     [
       [-0.41, 0, 0.34],
@@ -99,18 +136,42 @@ function bicycle(m, child) {
     [-0.05, 0.12, 0.4],
   ])
     m.box(x, y, z, 0.08, 0.085, 0.025, dark);
+  if (sport) {
+    // Rear mudguard, cassette and return cable seen behind the leaves
+    // at the corner of South 3 (IMG_0728, 100.61–100.98).
+    if(touring){
+      m.tube([[-.536,-.047,.321],[-.587,-.061,.273],[-.522,-.068,.231],
+        [-.539,-.071,.166]],.013,"#373642",5);
+      m.tube([[-.539,-.071,.166],[-.079,-.056,.242],[-.052,-.053,.391],
+        [-.545,-.05,.391]],.005,"#292933",4);
+      for(let i=0;i<(m.detail?5:2);i++)
+        m.tube(arc(-.54,.068-.006*i,0,Math.PI*2,-.034-.005*i,m.detail?15:8),.0034,rimMetal,4);
+      m.tube([[-.42,-.039,.321],[-.589,-.047,.305],[-.63,-.055,.252],
+        [-.608,-.057,.221],[-.562,-.058,.203]],.004,"#211f27",3);
+      for(const y of [-.025,.025])
+        m.tube([[-.358,y,.568],[-.403,y,.685],[-.484,y,.702],[-.542,y,.69]],.005,rimMetal,4);
+    }
+    m.tube([seat, [-0.2, 0, 0.75]], .014, alloy);
+    m.tube([head, [.3, 0, .951], [.427, 0, .973]], .019, alloy);
+    for (const y of [-.231, .231]) m.tube([[.43, 0, .97], [.43, y, .97]], .016, dark);
+    return;
+  }
   for (const y of [-0.09, 0.09]) m.tube([[-0.55, y, wheel], [-0.65, y, 0.7], [-0.33, y, 0.7], seat], 0.012, alloy);
   // The wire basket stays open, including at a grazing angle down a row.
   const rim = (z, w, d) => [...m.rect(0.575, 0, z, w, d), m.rect(0.575, 0, z, w, d)[0]];
   const low = rim(0.73, 0.25, 0.22),
     high = rim(0.98, 0.35, 0.32);
-  for (const r of [low, rim(0.86, 0.3, 0.27), high]) m.tube(r, 0.009, steel, 4);
+  for (const r of [low, rim(0.86, 0.3, 0.27), high]) m.tube(r, store ? .005 : .009, basket, 4);
+  if(store)for(const z of [.753,.787,.819,.899,.936]) {
+    const w=.25+.4*(z-.73);
+    m.tube(rim(z,w,w-.03),compact ? .012 : .0036,basket,4);
+  }
   for (let i = 0; i < 4; i++) {
-    m.tube([low[i], high[i]], 0.009, steel, 4);
+    m.tube([low[i], high[i]], store ? .005 : .009, basket, 4);
     if (m.detail)
       for (const t of [0.25, 0.5, 0.75]) {
         const between = (r) => r[i].map((v, j) => v + (r[i + 1][j] - v) * t);
-        m.tube([between(low), between(high)], 0.004, steel, 3);
+        m.tube([between(low), between(high)], store ? .0035 : .004, basket, 3);
       }
   }
   if (child) {
@@ -510,7 +571,7 @@ function laboratoryWindow(m) {
   m.box(0, -.045, 0, 5.20, .096, .03, "#99998e");
 }
 
-function serviceBay(m) {
+function serviceBay(m, aboveEntry = false) {
   // Repeated galvanized shading rails stand clear of the South 5 laboratory windows.
   for (const z of [3.78, 7.03, 10.3, 13.57]) {
     for (const x of [-2.92, 0, 2.92])
@@ -531,6 +592,7 @@ function serviceBay(m) {
     m.box(0,-.02,z-.09,5.96,.52,.048,"punchedMetal:#788184");
     for(const x of [-2.83,-1.45,0,1.45,2.83]) m.box(x,-.02,z-.165,.065,.54,.095,"#656f71");
   }
+  if (aboveEntry) return;
   // External soil stack, flanged goosenecks and the low safety rail visible from
   // the junction. The tubes stand clear of the window reveals.
   m.tube([[-.17,.15,.02],[-.17,.15,3.60]],.106,"#a9a9a3",11);
@@ -612,8 +674,8 @@ function cornerLouvers(m) {
   for (let i = 0; i < 23; i++) m.box(0, -0.095, i * 0.142, 2.75, 0.075, 0.048, "#888d89");
 }
 
-function rainCoverCycle(m) {
-  bicycle(m, true);
+function rainCoverCycle(m, store = false) {
+  bicycle(m, true, false, store);
   // The fabric hood folds back over the child's seat. Its forward and side
   // windows share a curved zip; the seat is visible through those panels.
   const stations = [[-.85,.15,.92],[-.83,.213,1.14],[-.74,.25,1.29],[-.57,.255,1.35],[-.39,.25,1.32],[-.27,.229,1.22],[-.21,.192,1.06],[-.19,.16,.87]];
@@ -630,18 +692,79 @@ function rainCoverCycle(m) {
     for (const k of [0,sides]) {
       const a=back[k], b=front[k], dir=[0,Math.sign(a[1]),0];
       const hem=p=>[p[0],p[1]*.89,.625], sill=p=>[p[0],p[1],Math.min(p[2],.924)];
-      m.face([hem(a),hem(b),sill(b),sill(a)],"canvas:#3d403f",dir);
+      m.face([hem(a),hem(b),sill(b),sill(a)],store?"canvas:#c4c995":"canvas:#3d403f",dir);
       const win=i>=3 && i<=6;
-      m.face([sill(a),sill(b),b,a],win ? "shopglass:#a2b0ac" : "canvas:#737779",dir,win ? m.glassIndices : m.i);
-      m.tube([a,b],.009,dark,5);
+      m.face([sill(a),sill(b),b,a],win ? "shopglass:#a2b0ac" : store ? "canvas:#d3d2c7" : "canvas:#737779",dir,win ? m.glassIndices : m.i);
+      m.tube([a,b],store ? .017 : .009,store ? "#e5e2d0" : dark,5);
     }
   }
-  for (const i of [1,4,7]) m.tube(ribs[i], .009, dark, 5);
+  for (const i of [1,4,7]) m.tube(ribs[i],store ? .015 : .009,store ? "#deded8" : dark,5);
   const rear=ribs[0], edge=[rear[0],[-.80,-.127,.645],[-.80,.127,.645],rear[sides]];
-  m.face(edge,"canvas:#535651",[-1,0,0]);
+  m.face(edge,store?"canvas:#b8bf92":"canvas:#535651",[-1,0,0]);
   for(const sign of [-1,1])
     m.tube([[ -.82,sign*.186,1.04],[-.72,sign*.235,1.14],[-.53,sign*.245,1.27],[-.39,sign*.246,1.29]],.007,"#747873",5);
   m.oval(-.54,0,.92,.15,.13,.11,"#656867");
+}
+
+// IMG_0728 98.85–100.39. The child carrier in the rear court has a
+// deep apron and a high black headrest. The canopy by the front door is
+// a different bicycle. Keep its pale, shallower cover and its proportions.
+function darkCoverCycle(m) {
+  bicycle(m, false, false, true);
+  const charcoal = "canvas:#323139", seam = "#26252f", bead = "#bcb9af";
+  m.box(-.54, 0, .744, .35, .328, .085, "#30313a");
+  m.loft([m.rect(-.716,0,.786,.102,.268),m.rect(-.743,0,1.049,.113,.288),
+    m.rect(-.787,0,1.206,.094,.279),m.rect(-.797,0,1.3,.083,.261)],"#282932");
+  m.oval(-.795, 0, 1.295, .078, .187, .083, "#252631");
+  m.box(-.793,0,1.228,.112,.323,.099,"#2c2c32");
+  m.box(-.803, 0, 1.044, .014, .101, .037, "#ad3322");
+  // Form the footprint at the carrier, then narrow the hood towards the crown.
+  const profile = [
+    [-.807, .142, .842], [-.761, .21, 1.202], [-.677, .223, 1.356],
+    [-.548, .212, 1.409], [-.424, .203, 1.377], [-.356, .202, 1.29],
+    [-.241, .212, 1.012], [-.156, .22, .821], [-.097, .16, .604]
+  ];
+  const n = m.detail ? 8 : 4;
+  const arches = profile.map(([x, w, h]) => Array.from({length:n+1}, (_, j) => {
+    const a = j * Math.PI / n;
+    return [x, -w*Math.cos(a), h-.069+.069*Math.sin(a)];
+  }));
+  // The thin upper panels crease along their sewn sides.
+  for (let i=1; i<arches.length; i++) {
+    const a=arches[i-1], b=arches[i];
+    const clear = i>=3 && i<=6;
+    for (let k=0; k<n; k++) {
+      const ny = -Math.cos((k+.5)*Math.PI/n);
+      const color = clear ? (k%4===0 ? "tintedglass:#d1d6db" : "tintedglass:#9ca6b4") : charcoal;
+      m.face([a[k],b[k],b[k+1],a[k+1]], color,
+        [i<3 ? -.65 : i<5 ? 0 : .65, ny, 1-Math.abs(ny)*.49], clear ? m.glassIndices : m.i);
+    }
+  }
+  for (const side of [-1,1]) {
+    const k=side<0 ? 0 : n, edge=arches.map(a=>a[k]), dir=[0,side,0];
+    const [a,b,c,d,e,f,g,h,j]=edge;
+    const low=[-.58,side*.187,.721], toe=[-.192,side*.159,.539], tail=[-.757,side*.201,.823];
+    const join=[-.63,side*.215,1.052], bend=[-.327,side*.217,.82];
+    m.face([a,b,join,tail],"canvas:#d3c4b2",dir);
+    const fold=[-.518,.23*side,1.174], ridge=[-.472,.228*side,1.125];
+    m.face([b,c,d,fold,join],"tintedglass:#b4c0c6",dir,m.glassIndices);
+    m.face([fold,d,e,f,ridge],"tintedglass:#e5d9cb",dir,m.glassIndices);
+    m.face([join,fold,ridge,f,g],"tintedglass:#afafa9",dir,m.glassIndices);
+    if(m.detail){
+      m.tube([c,fold,ridge],.005,"#cacbcb",4);
+      m.tube([join,ridge,f],.004,"#a3a9ac",4);
+    }
+    m.face([join,g,h,bend],"canvas:#35343b",dir);
+    m.face([join,bend,toe,low,tail],charcoal,dir);
+    m.face([h,j,toe,bend],"canvas:#23232b",dir);
+    m.tube(edge,.011,seam,5);
+    m.tube([b,join,g],.012,seam,5);
+    m.tube([b,join,g].map(([x,y,z])=>[x,y+side*.01,z+.006]),.004,bead,4);
+    m.tube([tail,low,toe,j],.009,seam,5);
+    m.tube([join,bend,toe],.005,"#48474e",4);
+    m.tube([[-.548,side*.05,.34],[-.548,side*.109,.026],[-.647,side*.112,.022]],.009,"#b3b3ad",4);
+  }
+  for (const i of [2,6]) m.tube(arches[i],.009,seam,5);
 }
 
 function cycleHoop(m) {
@@ -745,6 +868,25 @@ function retainingCells(m) {
 }
 
 export const avenueFixtures = {
+  ...fiveLabFixtures,
+  fiveFamily: [[1.76,.55,1.28], m=>{
+    // IMG_1138 38.31 s. Pale wraparound headrest, open gap, low
+    // foot shields, cross brace and rear reflector on the step-through.
+    bicycle(m,false,false,true);
+    const shell="#f5f3e4";
+    m.box(-.548,0,.665,.397,.357,.094,shell);
+    m.box(-.701,0,.737,.073,.348,.286,shell);
+    m.box(-.755,0,1.022,.046,.132,.171,shell);
+    m.oval(-.769,0,1.193,.063,.233,.094,shell);
+    for(const y of [-.178,.178]){
+      m.oval(-.724,y,1.177,.087,.051,.094,shell);
+      m.box(-.605,y,.77,.277,.044,.079,shell);
+      m.tube([[-.682,y,.945],[-.386,y,.913],[-.338,y,.697]],.023,shell,5);
+      m.box(-.371,y,.431,.118,.049,.285,shell);
+      m.box(-.324,y,.402,.193,.114,.047,shell);
+    }
+    m.box(-.791,0,.576,.037,.099,.045,"#aa3d38");
+  }],
   ...tejimaFixtures,
   ginkgoBed: [[2.16,1.64,.05],treePit],
   graniteKerb: [[1,.135,.05],m=>{
@@ -752,6 +894,8 @@ export const avenueFixtures = {
   }],
   concreteSpandrel: [[1,.052,1],m=>m.box(0,0,0,1,.052,1,"castConcrete:#c4c0b3")],
   ...pathFixtures,
+  ...promenadeFixtures,
+  ...cribFixtures,
   retainingCells: [[2.70,2.46,4.50],retainingCells],
   cribPlants: [[.68,.28,.27],cribPlants],
   stopPlate: [[.70,.14,2.52],stopPlate],
@@ -759,9 +903,19 @@ export const avenueFixtures = {
   wellMasonry: [[3.45,.12,3.36],wellMasonry],
   courtyardPost: [[.21,.21,.55],courtyardPost],
   safetyCone: [[.34,.34,.60],safetyCone],
+  crossCycle: [[1.76, 0.55, 1.04], (m) => bicycle(m, false, true)],
   parkedCycle: [[1.76, 0.55, 1.04], (m) => bicycle(m, false)],
   childCycle: [[1.76, 0.55, 1.28], (m) => bicycle(m, true)],
-  coveredCycle: [[1.76, 0.55, 1.35], rainCoverCycle],
+  coveredCycle: [[1.76, 0.55, 1.35], m=>rainCoverCycle(m)],
+  // South 4 uses narrower fenders, bare sport wheels and a smaller
+  // e-bike. Reuse the avenue's instanced geometry and distance LOD.
+  southCity: [[1.76, .55, 1.04], m=>bicycle(m,false,false,true)],
+  southCross: [[1.76, .55, 1.04], m=>bicycle(m,false,true,true)],
+  southCream: [[1.76, .55, 1.04], m=>bicycle(m,false,true,true,false,"cream")],
+  southTouring: [[1.76, .55, 1.04], m=>bicycle(m,false,true,true,false,"touring")],
+  southHood: [[1.76, .55, 1.35], m=>rainCoverCycle(m,true)],
+  southDarkHood: [[1.76, .485, 1.41], darkCoverCycle],
+  southMini: [[1.76, .55, 1.04], m=>bicycle(m,false,false,true,true)],
   cycleHoop: [[1.62, 0.07, 0.78], cycleHoop],
   parapetBlocks: [[6.01, 0.27, 0.71], parapetBlocks],
   photoBooth: [[1.48, 1.02, 2.29], photoBooth],
@@ -773,7 +927,8 @@ export const avenueFixtures = {
   graniteLanding: [[6.34, 1.9, 0.145], (m) => graniteLanding(m, false)],
   roundCoping: [[0.56, 0.48, 1.11], stonePost],
   wellPipes: [[2.94, 0.29, 1.05], wellPipes],
-  laboratoryBay: [[5.98, 0.63, 14.23], serviceBay],
+  laboratoryBay: [[5.98, 0.63, 14.23], m => serviceBay(m)],
+  laboratoryEntry: [[5.98, 0.63, 14.23], m => serviceBay(m, true)],
   laboratoryWindow: [[5.2, .12, 1.70], laboratoryWindow],
   cornerLouvers: [[2.75, 0.29, 3.26], cornerLouvers],
   trafficMirror: [[0.66, 0.23, 2.94], mirror],

@@ -4,7 +4,7 @@ import test from "node:test";
 import { MONUMENT_VIEWS, PHOTO_GROUPS, PHOTO_VIEWS } from "../campus-sns/campus3dPhotoViews.js";
 import { linkedStreetView, streetViewEye, streetViewSpawn } from "../campus-sns/campus3dStreetViews.js";
 import { parseFeatures, toLngLat, toXY } from "../campus-sns/campus3dFeatures.js";
-import { eyeCamera, WALK_MAX_ZOOM } from "../campus-sns/campus3dWalk.js";
+import { eyeCamera, WALK_MAX_ZOOM, overviewEye } from "../campus-sns/campus3dWalk.js";
 import { streetModel } from "../campus-sns/campus3dStreetModels.js";
 import { collectSeats, seatPick, sitPose } from "../campus-sns/campus3dSeats.js";
 
@@ -82,6 +82,42 @@ test("the Tejima garden uses the measured stone base and a single seated casting
   }
 });
 
+// Recover the optical centre with the same normalised Mercator units
+// used by MapLibre's getCameraLngLat and getCameraAltitude, including
+// their latitude-dependent relationship to metres on the ground.
+function lensAt({ center, bearing, pitch, zoom, elevation }, { height, fov }) {
+  const [lng, lat] = center, rad = Math.PI / 180;
+  const pixels = .5 * height / Math.tan(fov / 2);
+  const distance = pixels / (512 * 2 ** zoom);
+  const horizontal = distance * Math.sin(pitch * rad);
+  const my = .5 - Math.log(Math.tan(Math.PI / 4 + lat * rad / 2)) / (2 * Math.PI);
+  const eyeLng = lng - horizontal * Math.sin(bearing * rad) * 360;
+  const eyeY = my + horizontal * Math.cos(bearing * rad);
+  const eyeLat = 360 * Math.atan(Math.exp(Math.PI * (1 - 2 * eyeY))) / Math.PI - 90;
+  const dz = distance * 2 * Math.PI * 6371008.8 * Math.cos(lat * rad) * Math.cos(pitch * rad);
+  return [...toXY([eyeLng,eyeLat]), elevation + dz];
+}
+
+test("looking around the residence gate leaves the eye fixed and the overhead return centred",()=>{
+  const body={x:143.056,y:-483.699,z:29.137};
+  for(const yaw of [-171.2,-90,-19.13,0,6.659,90,133.7,180]){
+    for(const [height,f] of [[576,64],[852,48],[1440,12],[2360,7]]){
+      const view={height,fov:f*Math.PI/180};
+      for(const pitch of [19,85,90,91,148]){
+        const c=eyeCamera(body,yaw,pitch,view);
+        assert.ok(c.zoom<=WALK_MAX_ZOOM);
+        const [x,y,z]=lensAt(c,view);
+        assert.ok(Math.hypot(x-body.x,y-body.y,z-body.z)<.0001,[x,y,z,yaw,f,pitch].join(","));
+      }
+      const p=overviewEye(body,yaw,55,18.8,height,f);
+      const cam=eyeCamera(p,yaw,55,view,p.D);
+      const [x,y]=toXY(cam.center);
+      assert.ok(Math.hypot(x-body.x,y-body.y,cam.elevation-body.z)<.001);
+      assert.ok(Math.abs(cam.zoom-18.8)<.00001);
+    }
+  }
+});
+
 test("the two close portraits keep the MapLibre eye at the walking position on different screen heights", () => {
   const garden=parseFeatures(records.filter(f=>f.id==="tsz-pedestal"));
   for (const id of ["tejima-portrait","tejima-three-quarter"]) {
@@ -90,11 +126,9 @@ test("the two close portraits keep the MapLibre eye at the walking position on d
       const rad=Math.PI/180, fov=shot.fov*rad;
       const camera=eyeCamera({x:shot.x,y:shot.y,z:35+shot.eye},shot.yaw,shot.pitch,{height,fov});
       assert.ok(camera.zoom<=WALK_MAX_ZOOM);
-      const d=.5*height/Math.tan(fov/2)*40075016.686*Math.cos(camera.center[1]*rad)/(512*2**camera.zoom);
-      const [cx,cy]=toXY(camera.center), horizontal=d*Math.sin(shot.pitch*rad);
-      assert.ok(Math.hypot(cx-horizontal*Math.sin(shot.yaw*rad)-shot.x,
-        cy-horizontal*Math.cos(shot.yaw*rad)-shot.y)<.02);
-      assert.ok(Math.abs(camera.elevation+d*Math.cos(shot.pitch*rad)-35-shot.eye)<.002);
+      const [x,y,z]=lensAt(camera,{height,fov});
+      assert.ok(Math.hypot(x-shot.x,y-shot.y)<.0001);
+      assert.ok(Math.abs(z-35-shot.eye)<.0001);
     }
   }
 });

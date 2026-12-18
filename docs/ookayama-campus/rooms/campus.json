@@ -1,0 +1,250 @@
+{
+  "slug": "science-tokyo-ookayama-public-rooms",
+  "university": "東京科学大学",
+  "campus": "大岡山キャンパス",
+  "officialUrl": "https://www.ssc.titech.ac.jp/amap/home/ookayama/",
+  "map": [
+    139.667938,
+    35.596982,
+    139.695289,
+    35.612316
+  ],
+  "terrain": [
+    139.663519,
+    35.593377,
+    139.699708,
+    35.615921
+  ],
+  "surveyOrigin": [
+    139.6835,
+    35.6048
+  ],
+  "terrainNote": "既存の国土地理院 DEM5A と建物基準面を使用。大学の図面、測量台帳、撮影原本で建物軸と階高を照合。屋根点群は屋内家具の測定には用いない。",
+  "defaultAccess": "gate-main",
+  "streetStart": {
+    "id": "gate-main",
+    "yaw": 190.5
+  },
+  "credits": [
+    {
+      "label": "東京科学大学・教室資料",
+      "url": "https://www.titech.ac.jp/student/students/facilities/rooms/ookayama"
+    },
+    {
+      "label": "70周年記念講堂使用マニュアル",
+      "url": "https://www.titech.ac.jp/student-support/pdf/koudou-manual190805.pdf"
+    },
+    {
+      "label": "東京科学大学生協",
+      "url": "https://www.univcoop.jp/isct/shop/index.html"
+    },
+    {
+      "label": "東京都デジタルツイン実現プロジェクト 区部点群データを加工（CC BY 4.0）",
+      "url": "https://www.geospatial.jp/ckan/dataset/tokyopc-23ku-2024"
+    },
+    {
+      "label": "国土地理院の標高タイルを加工",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html"
+    },
+    {
+      "label": "© OpenStreetMap contributors（ODbL）",
+      "url": "https://www.openstreetmap.org/copyright"
+    }
+  ],
+  "places": [
+    {
+      "id": "gate-main",
+      "name": "正門と百年記念館",
+      "path": [
+        "屋外",
+        "正門"
+      ],
+      "position": [
+        139.68509874,
+        35.60702965
+      ],
+      "yaw": 190.5,
+      "tilt": 91
+    },
+    {
+      "id": "main",
+      "name": "本館と時計塔",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68399365,
+        35.60523191
+      ],
+      "yaw": 187.7,
+      "tilt": 107.3
+    },
+    {
+      "id": "porch",
+      "name": "本館 車寄せの5灯",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68377119,
+        35.60497122
+      ],
+      "yaw": 105.38,
+      "tilt": 99.35
+    },
+    {
+      "id": "foyer",
+      "name": "本館 玄関ホール",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68393355,
+        35.60489752
+      ],
+      "level": "hon-int-1f-ent",
+      "yaw": 172,
+      "tilt": 101
+    },
+    {
+      "id": "west-hall",
+      "walkView": "westHall",
+      "name": "本館1階 西廊下",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68371564,
+        35.60481781
+      ],
+      "level": "hon-int-1f",
+      "yaw": 288.61,
+      "tilt": 86.36
+    },
+    {
+      "id": "east-hall",
+      "walkView": "eastHall",
+      "name": "本館1階 東廊下",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68423469,
+        35.60475657
+      ],
+      "level": "hon-int-1f",
+      "yaw": 281.91,
+      "tilt": 77
+    },
+    {
+      "id": "mb101",
+      "name": "本館 M-B101",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68387622,
+        35.60451845
+      ],
+      "level": "hon-lect-int",
+      "yaw": 6.3948,
+      "tilt": 83.86
+    },
+    {
+      "id": "mb104",
+      "name": "本館 M-B104",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68387026,
+        35.60448046
+      ],
+      "level": "hon-lect-int",
+      "yaw": 186.16,
+      "tilt": 83.41
+    },
+    {
+      "id": "lecture",
+      "name": "本館 M-B107",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.68384865,
+        35.60435225
+      ],
+      "level": "hon-lect-int",
+      "yaw": 187.7,
+      "tilt": 81
+    },
+    {
+      "id": "dining",
+      "name": "本館 第2食堂",
+      "path": [
+        "本館・中央",
+        "本館"
+      ],
+      "position": [
+        139.6831406,
+        35.60461864
+      ],
+      "level": "hon-int-b1",
+      "yaw": 7.7,
+      "tilt": 85
+    },
+    {
+      "id": "auditorium",
+      "name": "70周年記念講堂",
+      "path": [
+        "本館・中央",
+        "70周年記念講堂"
+      ],
+      "position": [
+        139.68368031,
+        35.60587471
+      ],
+      "level": "k70-int-hall-rear",
+      "yaw": 277.7,
+      "tilt": 84
+    },
+    {
+      "id": "lobby",
+      "name": "講堂 南窓のロビー",
+      "path": [
+        "本館・中央",
+        "70周年記念講堂"
+      ],
+      "position": [
+        139.68374108,
+        35.6058521
+      ],
+      "level": "k70-int-1f",
+      "yaw": 206.93,
+      "tilt": 90.71
+    },
+    {
+      "id": "stage",
+      "name": "講堂 舞台",
+      "path": [
+        "本館・中央",
+        "70周年記念講堂"
+      ],
+      "position": [
+        139.68338067,
+        35.60590861
+      ],
+      "level": "k70-int-hall",
+      "yaw": 97.7,
+      "tilt": 95
+    }
+  ]
+}

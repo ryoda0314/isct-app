@@ -1,5 +1,8 @@
 import { BOOK_STRIDE, SPINE_TITLES, bookModel, rackBooks } from "./campus3dLibraryBooks.js";
 
+import { LIBRARY_GRID } from "./campus3dLibraryMaterials.js";
+import { READING_FIELD } from "./campus3dLibraryLightMap.js";
+
 const BATCH_SIZE = 24;
 const vertexShader = instanced => `
 attribute vec3 a_model;
@@ -13,6 +16,7 @@ uniform vec3 u_origin;
 uniform vec2 u_along;
 uniform vec2 u_across;
 uniform float u_hand;
+varying highp vec3 v_page;
 varying highp vec4 v_surface;
 varying mediump vec3 v_color;
 varying highp vec2 v_print;
@@ -21,14 +25,22 @@ void main() {
   vec4 a_pose = u_books[i], a_size = u_books[i+1], a_binding = u_books[i+2];`}
   float x = a_pose.x + a_model.x * a_size.x * sign(a_size.y) * u_hand + a_model.z * a_pose.w;
   float y = a_pose.y + a_model.y * a_size.y;
-  gl_Position = u_matrix * vec4(u_origin.xy + x*u_along + y*u_across,
-      u_origin.z + a_pose.z + a_model.z*a_size.z, 1.0);
+  vec3 world=vec3(u_origin.xy+x*u_along+y*u_across,u_origin.z+a_pose.z+a_model.z*a_size.z);
+  gl_Position=u_matrix*vec4(world,1.);
+  // Project the probe out of the back board into the aisle on this
+  // side of the bookcase, while retaining its height within the shelf.
+  v_page=world-vec3(.237*sign(a_size.y)*u_across,0.);
   v_surface = a_surface;
   v_color = a_binding.rgb;
   v_print = vec2(a_binding.a, a_size.w);
 }`;
-const FS = `
+const FS = useField => `
 precision highp float;
+${useField?"#define LIBRARY_BOOK 1":""}
+${LIBRARY_GRID}
+${READING_FIELD}
+varying highp vec3 v_page;
+uniform float u_bookDay;
 uniform sampler2D u_letters;
 uniform vec4 u_highlight;
 uniform float u_legible;
@@ -52,10 +64,19 @@ void main() {
     if (u_legible > .5) color *= .98 + .02 * cos((face < 2.5 ? uv.x : uv.y)*180.0);
   } else if (face < .5) {
     float design = mod(printID.x, 8.0);
-    if (journal && ((uv.y > .858 && uv.y < .872) || (uv.y > .292 && uv.y < .303))) color = mix(color, letters, .8);
+    bool pale=journal && color.r>.677 && color.g>.565;
+    if (pale) {
+      float groove=1.-smoothstep(.025,.059,abs(uv.x-.114));
+      float foot=1.-smoothstep(.005,.012,abs(uv.y-.129));
+      color*=1.-.117*groove-.136*foot;
+      if (uv.y>.82 && uv.y<.853) color*=.955;
+    }
+    if (journal && !pale && ((uv.y > .858 && uv.y < .872) || (uv.y > .292 && uv.y < .303))) color = mix(color, letters, .8);
     if (!journal && design < 3.0 && uv.y < .27) color = mix(color, vec3(.17,.31,.39), .56);
     bool label = uv.x > .11 && uv.x < .89 && uv.y > .052 && uv.y < .197;
-    if (label) {
+    if (pale && label) {
+      if (mod(printID.y, 11.)<2.) color=mix(color,vec3(.73,.759,.67),.28);
+    } else if (label) {
       color = uv.y > .165 ? (journal ? vec3(.52,.55,.48) : vec3(.46,.57,.64)) : vec3(.93,.91,.82);
       if (u_legible > .5 && uv.y > .079 && uv.y < .153) {
         float pos = clamp((uv.x-.12)/.76, 0.0, .999)*3.0;
@@ -64,13 +85,24 @@ void main() {
       }
     } else if (u_legible > .5 && uv.y > .34 && uv.y < (journal ? .84 : .92)) {
       float top = journal ? .84 : .92;
-      color = mix(color, letters, ink(printID.x, vec2(uv.x, (top-uv.y)/(top-.34))));
+      float inkWeight=pale?.116:journal?.88:.74;
+      color=mix(color,letters,inkWeight*ink(printID.x,vec2(uv.x,(top-uv.y)/(top-.34))));
     }
     color *= .93 + .07 * sin(3.14159 * uv.x);
   } else if (face < 1.5) {
     if (uv.x < .065) color *= .83;
     if (!journal && mod(printID.x, 8.0) < 3.0 && uv.y < .27) color = mix(color, vec3(.17,.31,.39), .56);
   }
+#ifdef LIBRARY_BOOK
+  vec3 q=libStack(v_page*vec3(31.07377,-30.97050,1.));
+  bool deep=q.z< -4.61;
+  float weight=deep?u_library.z:u_library.y;
+  if(weight>0. && q.z<0. && q.z> -8.13 && abs(q.x)<33. && abs(q.y-23.)<41.){
+    vec3 illumination=libIrradiance(libStackLight(q,deep),u_bookDay);
+    color*=mix(vec3(1.),vec3(.285,.282,.273)+.731*illumination,weight);
+    color*=1.-.076*smoothstep(.77,1.,uv.y)*weight;
+  }
+#endif
   gl_FragColor = vec4(mix(color * v_surface.w, u_highlight.rgb, u_highlight.a), 1.0);
 }`;
 
@@ -82,18 +114,20 @@ function letterTexture(gl) {
   const ctx = canvas.getContext("2d");
   ctx.fillStyle = "white";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  for (const [i, title] of [...SPINE_TITLES, ..."0123456789"].entries()) {
+  for (const [i, title] of [...SPINE_TITLES, ..."0123456789","JIS"].entries()) {
     ctx.save();
     ctx.translate((i % 8 + .5)*w, (Math.floor(i/8)+.5)*h);
-    if (i >= 48) {
-      ctx.font = "bold 86px sans-serif"; ctx.fillText(title, 0, 2);
+    if(i===58) {
+      ctx.font="600 35px serif";ctx.fillText(title,0,0,58);
+    } else if (i >= 48) {
+      ctx.font = "600 86px sans-serif"; ctx.fillText(title, 0, 2);
     } else if (/^[A-Za-z]/.test(title)) {
-      ctx.rotate(-Math.PI/2); ctx.font = i % 2 ? "bold 25px serif" : "600 24px sans-serif";
+      ctx.rotate(-Math.PI/2); ctx.font = i % 2 ? "500 25px serif" : "500 24px sans-serif";
       ctx.fillText(title, 0, 0, h-12);
     } else {
       const line = Math.min(30, (h-12)/title.length);
       ctx.scale(1.28, 1);
-      ctx.font = `${i%3 ? "600" : "bold"} ${line}px "${i%2 ? "Yu Gothic" : "Yu Mincho"}", sans-serif`;
+      ctx.font = `${i%3 ? "500" : "600"} ${line}px "${i%2 ? "Yu Gothic" : "Yu Mincho"}", sans-serif`;
       [...title].forEach((ch,j) => ctx.fillText(ch,0,(j-(title.length-1)/2)*line));
     }
     ctx.restore();
@@ -120,7 +154,7 @@ function inView(r, M) {
 export function createBookRenderer(gl, compile) {
   const ext = gl.drawElementsInstanced ? null : gl.getExtension("ANGLE_instanced_arrays");
   const instanced = Boolean(gl.drawElementsInstanced || ext);
-  const prog = compile(gl, vertexShader(instanced), FS);
+  const prog = compile(gl, vertexShader(instanced), FS(Boolean(gl.RG8)));
   const divisor = (loc,n) => gl.vertexAttribDivisor ? gl.vertexAttribDivisor(loc,n) : ext.vertexAttribDivisorANGLE(loc,n);
   const buffer = (target, data) => {
     const b = gl.createBuffer();
@@ -159,11 +193,15 @@ export function createBookRenderer(gl, compile) {
   const attr = (a,n,stride,offset) => gl.vertexAttribPointer(a,n,gl.FLOAT,false,stride*4,offset*4);
   return {
     set(list) { release(); racks = (list || []).map(r => ({ ...r, buffer:null, count:null })); },
-    draw(M, eye) {
+    draw(M, eye, library, day=1) {
       if (!eye) return;
       const visible = racks.filter(r => inView(r,M));
       if (!visible.length) return;
       gl.useProgram(prog.p); gl.uniformMatrix4fv(uniforms.matrix,false,M);
+      if(gl.RG8 && library){
+        library.bind(prog);
+        gl.uniform1f(prog.loc("u_bookDay"),day);
+      }
       gl.depthMask(true);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,texture); gl.uniform1i(uniforms.letters,0);
       [model,surface,...attrs].forEach(a => gl.enableVertexAttribArray(a));

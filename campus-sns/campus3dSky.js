@@ -60,7 +60,7 @@ const NAVY = "#0d1a33"; // 夜は紺に寄せる
 const TEXT_KEYS = ["label", "labelMuted", "halo", "station", "stationBg"];
 // 段彩（campusMap3d.js の RELIEF と同じ順）
 export const RELIEF_COLORS = {
-  light: ["#c9d5e0", "#d9e2e9", "#e6ebef", "#eff2f1", "#f6f6f2"],
+  light: ["#aeb7b4", "#b9bfba", "#c6c8bf", "#cfcec3", "#d5d1c5"],
   dark: ["#040507", "#0a0c0f", "#111418", "#1a1d22", "#23272c"],
 };
 
@@ -109,7 +109,9 @@ export function lookFor(mode, { dark = false, date = lookClock(), weather = null
     let n = k.dark;
     if (kind === "lawn" && lawn < 1) d = lerpHex(d, STRAW, (1 - lawn) * 0.75);
     if (f.wet > 0) {
-      const k1 = kind === "road" ? 0.3 : kind === "lawn" ? 0.16 : kind === "paint" ? 0.12 : 0.22;
+      // The pale blocks in IMG_0382 17–26 s and IMG_0406 58–67 s
+      // stay light under the water film. Reflections are drawn separately.
+      const k1 = kind === "paleStone" ? .033 : kind === "road" ? 0.3 : kind === "lawn" ? 0.16 : kind === "paint" ? 0.12 : 0.22;
       d = lerpHex(lerpHex(d, "#000000", k1 * f.wet), "#40506a", 0.06 * f.wet);
       n = lerpHex(n, "#000000", 0.12 * f.wet);
     }
@@ -124,7 +126,12 @@ export function lookFor(mode, { dark = false, date = lookClock(), weather = null
   const pal = {};
   // 3D 表示の昼の公道はアスファルトの灰色（2D のイラスト地図は白い道のまま。2026-11-17、ユーザー「見た目がまだ真っ白」）。
   // キャンパスの中の車道（路面 road #8d959d）より少し明るくして、手で描いた道と見分けがつくように
-  const DAY_3D = { street: "#a4abb3", streetCase: "#c3cad1" };
+  const DAY_3D = {
+    street: "#888a8b", streetCase: "#aeaba4", walk: "#c3c1b9", walkCase: "#a6a7a1",
+    campus: "#c7c5b9", campusEdge: "#b3b5a4", park: "#92ad79", wood: "#7d9162",
+    pitch: "#a6b687", track: "#b2937a", water: "#55928e", bldMuted:"#bfbdb3",
+    outside:"#d5d9da", rail:"#777979",railDash:"#bbb9aa",platform:"#9d9e98",
+  };
   for (const k of Object.keys(PALETTES.light)) {
     const d = DAY_3D[k] || PALETTES.light[k];
     const n = PALETTES.dark[k];

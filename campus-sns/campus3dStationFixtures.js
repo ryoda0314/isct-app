@@ -288,6 +288,18 @@ export function drawTactileStrip(inst, r, z, warning) {
 // Work from the actual door intervals, even when a platform edge bends. Fixed numbers and lamps
 // stand on the public side of each pocket. Moving leaves remain linked to the arriving train.
 export function drawStationBoarding(inst, openings, pathPoint, z, platformSide, style, clear) {
+  // Grey nosing between the barrier and the yellow warning strip. Unlike
+  // the flush ceramic field, these bevelled blocks follow the curved gap
+  // with real end joints and individual threshold lights (IMG_1009, 138 s).
+  const span=openings.at(-1)?.[1] || 0, count=Math.round(span/.30);
+  const stone=["#a6a397","#afaca1","#aba99f","#b7b1a5"];
+  for(let i=0;i<count;i++){
+    const a=pathPoint(span*i/count), b=pathPoint(span*(i+1)/count), d=len(a,b);
+    if(d<.015)continue;
+    const [x,y]=middle(a,b), angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const p=[x-platformSide*Math.sin(angle)*.336,y+platformSide*Math.cos(angle)*.336];
+    put(inst,"tile",p,z+.0007,angle,d-.004,.349,.0029,stone[(i*7+Math.floor(i/3))%4]);
+  }
   openings.forEach(([a, b], index) => {
     const A = pathPoint(a),
       B = pathPoint(b),
@@ -300,14 +312,14 @@ export function drawStationBoarding(inst, openings, pathPoint, z, platformSide, 
     const at = (x, y) => [A[0] + ux * x + nx * y, A[1] + uy * x + ny * y];
     const angle = Math.atan2(uy, ux),
       faceAngle = Math.atan2(ny, nx) + Math.PI / 2;
-    const pieces = 4;
+    const pieces = Math.max(4,Math.round(L/.24));
     for (let i = 0; i < pieces; i++)
       put(
         inst,
         "threshold",
         at(((i + 0.5) * L) / pieces, 0.22),
-        z + 0.003,
-        angle,
+        z + 0.004,
+        angle+(platformSide<0?Math.PI:0),
         L / pieces - 0.009,
         0.24,
         0.012,
@@ -330,7 +342,9 @@ export function drawStationBoarding(inst, openings, pathPoint, z, platformSide, 
     if (clear(at(L / 2, 2.13)) && clear(at(L / 2, 1.3))) {
       for (const x of [0.17, L - 0.17])
         put(inst, "queue", at(x, 1.52), z + 0.003, angle + Math.PI / 2, 1.15, 0.046, 0.004, "#72839c", "#d9ddd5");
-      put(
+      // The orange Q SEAT boarding mark replaces the small grey arrow.
+      const reserved=style==="om" && platformSide===-1 && openings.length===28 && index===19;
+      if(!reserved)put(
         inst,
         "boardingArrow",
         at(L / 2, 1.52),
@@ -342,18 +356,20 @@ export function drawStationBoarding(inst, openings, pathPoint, z, platformSide, 
         chalk
       );
     }
-    if (style !== "mg") return;
-    const p = at(-0.26, 0.179);
-    put(inst, "pocket", at(-0.56, 0.169), z + 0.055, faceAngle, 1.03, 0.018, 1.22, silver);
-    put(inst, "position", p, z + 0.69, faceAngle, 0.32, 0.025, 0.35, "#383d41");
+    const mg=style==="mg";
+    const p = at(-0.283,mg?.184:.201);
+    if(!mg)put(inst,"windowPocket",at(-.464,0),z+.022,faceAngle,.922,.353,1.289,silver);
+    put(inst, "pocket", at(-.498,mg?.169:.183), z + 0.055, faceAngle, .895, 0.018, 1.22, silver);
     const car = Math.ceil((openings.length - index) / 4),
       door = 4 - (index % 4);
+    const short=car<=(mg?6:5);
+    put(inst,(mg?"position":"positionOm")+(short?"":"Long"),p,z+.69,faceAngle,.371,.025,.35,"#383d41");
     for (const h of [0.705, 0.87]) {
-      if (car > 6 && h < 0.8) continue;
+      if (!short && h < 0.8) continue;
       put(
         inst,
         "digit" + car + "-" + door,
-        [p[0] + nx * 0.02, p[1] + ny * 0.02],
+        [p[0] + nx * 0.02 - ny*.056, p[1] + ny * 0.02 + nx*.056],
         z + h,
         faceAngle,
         0.192,

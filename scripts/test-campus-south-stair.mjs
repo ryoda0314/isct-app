@@ -7,6 +7,8 @@ import { raycastMesh } from "../campus-sns/campus3dDebug.js";
 import { burnsGround, detailView, parseFeatures, prepareBridge, toXY } from "../campus-sns/campus3dFeatures.js";
 import { buildMesh, worldOf } from "../campus-sns/campus3dMesh.js";
 import { walkWorld } from "../campus-sns/campus3dWalk.js";
+import { storeXY } from "../campus-sns/campus3dSouthStorePlan.js";
+import { selectionRows } from "../campus-sns/campus3dSouthDrinks.js";
 
 const data = JSON.parse(readFileSync(new URL("../public/map-3d/features.json", import.meta.url)));
 const features = detailView(parseFeatures(data.features.filter(f => /^s[24](-|av-)/.test(f.id))), { detail: true });
@@ -57,6 +59,45 @@ test("the rear steel stair has separate folded treads with visible gaps between 
   assert.ok(!through || through.t > 1);
   const below = raycastMesh(mesh, { o: [...worldOf(flight.at(s+.14, 0)), z-.40], d: [0, 0, 1] });
   near(z-.40+below.t, flight.top(s)-.025);
+});
+
+test("both rails have 39 distinct bars and clear spaces facing the stair",()=>{
+  const mesh=buildMesh([stair],{groundAt,clip,pal:PALETTES.light});
+  for(const side of [-1,1]){
+    let bars=0,was=false;
+    const d=worldOf(g.at(0,side)),start=worldOf(g.at(0,0));
+    for(let j=0;j<660;j++){
+      const s=j*.01,hit=raycastMesh(mesh,{o:[...worldOf(g.at(s,0)),g.slope(s)+.61],
+        d:[d[0]-start[0],d[1]-start[1],0]});
+      const next=!!hit&&hit.t>1.6&&hit.t<1.75;
+      if(next&&!was)bars++;
+      was=next;
+    }
+    assert.equal(bars,39);
+  }
+});
+
+test("the shallow vending recess stays open and the directory faces the passage",()=>{
+  const group=features.filter(f=>/^s2-(main|vend-\d|north-recycle|sign-name)$/.test(f.id));
+  const mesh=buildMesh(group,{groundAt,clip,pal:PALETTES.light});
+  const behind=(s,z,layer)=>{
+    const a=worldOf(storeXY(s,-169.2)),b=worldOf(storeXY(s,-170.2));
+    const hit=raycastMesh(mesh,{o:[...a,z],d:[b[0]-a[0],b[1]-a[1],0]},[layer]);
+    assert.ok(hit);
+    return -169.2-hit.t;
+  };
+  for(const s of [94.73,96.1,97.68,98.53,99.87])assert.ok(behind(s,32.64,"cull")<-170.73);
+  for(const s of [97.68,98.53])near(behind(s,32.184,""),-169.696);
+  near(behind(100.43,32.612,""),-169.538);
+  assert.deepEqual(selectionRows,[[12,12,12],[10,10,10]]);
+  const raw=data.features.filter(f=>/^s2-/.test(f.id));
+  const list=parseFeatures(raw);
+  const edited=list.find(f=>f.id==="s2-main");
+  edited.carves[1].top=4.2;
+  const view=detailView(list,{detail:true});
+  const result=view.find(f=>f.id==="s2-main");
+  assert.equal(result.carves[1].top,4.2);
+  assert.ok(!result.southNorthFace&&!result.carves[1].southNiche);
 });
 
 function walk(stations, startZ) {

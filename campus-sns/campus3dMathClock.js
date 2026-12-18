@@ -4,6 +4,7 @@
 // 箱と黒い面は campus3dInterior（物 mathclock。面の位置を buildMesh の clocks に）、ここは面の上の光る線（点いていない線もうすく）と
 // 「h」「min」。描くのは campus3dLayer の createDoorsLayer（自動ドアと同じ）。分が変わったときだけ作り直す
 import { Mesh, planeText } from "./campus3dMesh.js";
+import { foyerHands } from "./campus3dHonkanClock.js";
 
 export const MCLOCK_LAYER_ID = "cb-mclock";
 const OPS = ["+", "-", "*", "/"];
@@ -88,6 +89,21 @@ export function mathClockMesh(clocks, ms) {
       const ox = (-(y1 - y0) / L) * (t / 2), oy = ((x1 - x0) / L) * (t / 2);
       m.quad([Q(x0 - ox, y0 - oy, dd), Q(x1 - ox, y1 - oy, dd), Q(x1 + ox, y1 + oy, dd), Q(x0 + ox, y0 + oy, dd)], N, col);
     };
+    if(C.analog==="honkan"){
+      foyerHands(m,Q,h,mi);
+      continue;
+    }
+    if(C.analog) {
+      // Short and long hands on the twelve spokes at Taki B1. The
+      // clock uses the map's Japan time, including a fixed preview time.
+      const hand=(turn,r,width,d)=>{
+        const a=turn*2*Math.PI,u=Math.sin(a),v=Math.cos(a);
+        slant(-u*C.w*.054,-v*C.w*.054,u*C.w*r,v*C.w*r,width,d,[.133,.117,.11,.5]);
+      };
+      hand((h+mi/60)/12,.289,.012,.004);
+      hand(mi/60,.437,.007,.008);
+      continue;
+    }
     const dh = C.h * 0.33; // 字の高さ
     const dw = dh * 0.56, ow = dh * 0.5, gap = dh * 0.13, t = dh * 0.09;
     const x0 = C.w * 0.09;

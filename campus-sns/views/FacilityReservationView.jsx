@@ -1,16 +1,14 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { T } from "../theme.js";
 import { getLang, t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { openMaterial } from "../openMaterial.js";
 import { takiClock, takiDay } from "../takiAvailability.js";
+import { TakiPlazaGuideView } from "../components/TakiPlazaGuideView.jsx";
+import { TAKI_GUIDE_STOPS, TAKI_ROOM_STORIES } from "../takiPlazaGuide.js";
+import { roomId, roomPin } from "../takiPlazaRooms.js";
 import s from "./takiPlaza.module.css";
 
-const Model = dynamic(() => import("../components/TakiPlazaModel.jsx"), {
-  ssr: false,
-  loading: () => <div className={s.modelLoading}>{t("taki.modelLoading")}</div>,
-});
 const GUIDE = "https://www.titech.ac.jp/student-support/students/facilities/takiplaza";
 const WEBSITE = "https://takiplaza.gakumu.titech.ac.jp/";
 const PORTAL = "https://portal.titech.ac.jp/";
@@ -27,11 +25,12 @@ function dayLabel(date, options) {
   return new Intl.DateTimeFormat(locale(), { timeZone: "Asia/Tokyo", ...options }).format(new Date(date));
 }
 
-function useWeek(date) {
+function useWeek(date, enabled) {
   const monday = shiftDay(date, -((new Date(date + "T12:00:00Z").getUTCDay() + 6) % 7));
   const [version, setVersion] = useState(0);
   const [result, setResult] = useState(null);
   useEffect(() => {
+    if (!enabled) return;
     const controller = new AbortController();
     async function load() {
       try {
@@ -48,7 +47,7 @@ function useWeek(date) {
     }
     load();
     return () => controller.abort();
-  }, [monday, version]);
+  }, [monday, version, enabled]);
   return { result: result?.monday === monday && result.version === version ? result : null, reload: () => setVersion(v => v + 1) };
 }
 
@@ -152,14 +151,16 @@ function DatePicker({ date, today, onChange }) {
   </div>;
 }
 
-export function FacilityReservationView({ mob, onBack, onNavigate }) {
+export function FacilityReservationView({ mob, onBack, onNavigate, reservationGate }) {
   const [now, setNow] = useState(() => new Date());
   const [picked, setPicked] = useState(null);
   const [duration, setDuration] = useState(0);
   const [floor, setFloor] = useState("all");
   const [selected, setSelected] = useState(null);
-  const [scene, setScene] = useState({ floor: "all", space: null });
-  const modelRef = useRef(null);
+  const [scene, setScene] = useState(TAKI_GUIDE_STOPS[0]);
+  const [schedule, setSchedule] = useState(false);
+  const [wantedRoom, setWantedRoom] = useState(null);
+  const screenRef = useRef(null), scheduleBack = useRef(null), returnTrigger = useRef(null);
   const rowRefs = useRef(new Map());
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -169,7 +170,7 @@ export function FacilityReservationView({ mob, onBack, onNavigate }) {
   }, []);
   const today = takiClock(now).date;
   const date = picked || today;
-  const { result, reload } = useWeek(date);
+  const { result, reload } = useWeek(date, schedule && !reservationGate);
   const day = useMemo(() => takiDay(result?.data, date, now), [result, date, now]);
   const building = day.isToday ? day : takiDay(null, today, now);
   const freeCount = day.rooms.filter(room => room.state === "free").length;
@@ -183,56 +184,71 @@ export function FacilityReservationView({ mob, onBack, onNavigate }) {
     setPicked(value === today ? null : value);
     setSelected(null);
     setFloor("all");
-    setScene({ floor: "all", space: null });
+    setWantedRoom(null);
   }
-  function locate(room) {
-    setScene({ floor: room.floor, space: room.name });
-    modelRef.current?.scrollIntoView({ block: "center" });
-    modelRef.current?.focus({ preventScroll: true });
-  }
-  function fromModel(name, modelFloor) {
-    const room = day.rooms.find(r => r.name === name || r.englishName === name || r.rawName === name);
-    if (!room) {
-      setScene({ floor: modelFloor, space: name, retainCut: true });
-      return;
-    }
-    setSelected(roomKey(room));
-    setFloor("all");
-    setDuration(0);
-    setScene({ floor: room.floor, space: room.name, retainCut: true });
-    requestAnimationFrame(() => {
-      const btn = rowRefs.current.get(roomKey(room));
-      btn?.scrollIntoView({ block: "center" });
-      btn?.focus({ preventScroll: true });
+  function showPin(pin) {
+    const stop = TAKI_GUIDE_STOPS.find(item => item.reservationSpace && roomId(item.reservationSpace) === roomId(pin.en));
+    setScene(stop ? { ...stop, space: pin.en } : {
+      floor: pin.floor, room: pin, space: pin.en, story: TAKI_ROOM_STORIES[pin.en],
     });
   }
+  function openSchedule(name) {
+    returnTrigger.current = document.activeElement;
+    setWantedRoom(name || null);
+    if (name) { setFloor("all"); setDuration(0); }
+    setSchedule(true);
+  }
+  function closeSchedule(pin) {
+    if (pin) showPin(pin);
+    setSchedule(false);
+    setWantedRoom(null);
+    requestAnimationFrame(() => {
+      screenRef.current?.scrollTo({ top:0 });
+      const origin = pin ? screenRef.current?.querySelector('[data-ready="true"]') : returnTrigger.current;
+      origin?.focus({ preventScroll:true });
+    });
+  }
+  useEffect(() => {
+    if (!schedule) return;
+    screenRef.current?.scrollTo({top:0});
+    scheduleBack.current?.focus({preventScroll:true});
+  }, [schedule]);
+  useEffect(() => {
+    if (!schedule || !wantedRoom || !day.cached) return;
+    const key = roomId(wantedRoom);
+    const room = day.rooms.find(r => [r.englishName,r.rawName,r.name].some(n => roomId(n) === key));
+    if (!room) return;
+    const id = roomKey(room);
+    setSelected(id);
+    setWantedRoom(null);
+    requestAnimationFrame(() => {
+      const button = rowRefs.current.get(id);
+      button?.scrollIntoView({ block:"nearest" });
+      button?.focus({ preventScroll:true });
+    });
+  }, [day, wantedRoom, schedule]);
   const theme = {
     "--tp-bg": T.bg, "--tp-card": T.bg2, "--tp-surface": T.bg3, "--tp-ink": T.txH,
     "--tp-secondary": T.tx, "--tp-border": T.bd, "--tp-accent": T.accent,
     "--tp-green": T.green, "--tp-orange": T.orange,
   };
-  return <main className={s.screen} style={theme}>
-    <div className={s.page}>
-      <section className={s.hero} aria-label="Taki Plaza">
-        <div className={s.intro}>
-          <div className={s.place}>{mob && onBack && <button className={s.back} onClick={onBack} aria-label={t("common.back")}>{I.back}</button>}{I.pin}{t("library.ookayama")}</div>
-          <h1>Taki Plaza</h1>
-          <div className={s.hours}><span className={s.openBadge} data-open={building.phase === "open" || undefined}>
-            <i />{t(building.phase === "open" ? (building.close - building.nowMin <= 60 ? "facility.closingSoon" : "facility.openNow") : building.phase === "before" ? "facility.beforeOpen" : "taki.closed")}
-          </span><span>{building.open === building.close ? t("taki.closedDay") : time(building.open) + "–" + time(building.close)}</span></div>
-          {onNavigate && <button className={s.route} onClick={() => onNavigate("taki")}>{I.map}{t("taki.route")}<span aria-hidden="true">→</span></button>}
-        </div>
-        <div className={s.model} ref={modelRef} tabIndex={-1} aria-label={t("taki.floorGuide")}>
-          <Model focus={scene} onSpaceSelect={fromModel} />
-        </div>
-      </section>
-
+  return <main className={s.screen} style={theme} ref={screenRef}>
+    <div className={s.guidePage} hidden={schedule}>
+      <TakiPlazaGuideView scene={scene} active={!schedule} onStop={stop => setScene({ ...stop, space: stop.reservationSpace ? roomPin(stop.reservationSpace)?.en : null })}
+        onRoom={showPin} onSchedule={openSchedule} onBack={mob ? onBack : null} onNavigate={onNavigate}
+        isOpen={building.phase === "open"} hours={building.open === building.close ? t("taki.closedDay") : time(building.open) + "–" + time(building.close)}
+        openLabel={t(building.phase === "open" ? (building.close - building.nowMin <= 60 ? "facility.closingSoon" : "facility.openNow") : building.phase === "before" ? "facility.beforeOpen" : "taki.closed")} />
+    </div>
+    {schedule && <div className={s.page}>
+      <button className={s.guideBack} type="button" ref={scheduleBack} onClick={() => closeSchedule()}>{I.back}{t("taki.backGuide")}</button>
+      {reservationGate || <>
       <section className={s.planner} aria-labelledby="taki-search-heading">
         <div className={s.plannerHead}><div>
           <h2 id="taki-search-heading">{t("taki.find")}</h2>
           <p aria-live="polite">{day.cached && day.phase === "open" ? t("taki.countNow", { n: freeCount, all: day.rooms.length })
             : day.phase === "closed" ? t("taki.closedDay") : t("taki.scheduleHours", { hours: time(day.open) + "–" + time(day.close) })}</p>
         </div><DatePicker date={date} today={today} onChange={pickDate} /></div>
+        {wantedRoom && <p className={s.requestedRoom}>{getLang() === "ja" ? roomPin(wantedRoom)?.ja || wantedRoom : wantedRoom}</p>}
         {day.cached && <div className={s.filters}>
           <div className={s.lengths} role="group" aria-label={t("taki.findLength")}>
             {[0, 30, 60, 120].map(n => <button key={n} aria-pressed={duration === n} onClick={() => setDuration(n)}>
@@ -259,8 +275,7 @@ export function FacilityReservationView({ mob, onBack, onNavigate }) {
                   register={btn => { if (btn) rowRefs.current.set(key, btn); else rowRefs.current.delete(key); }}
                   onToggle={() => {
                     setSelected(selected === key ? null : key);
-                    if (selected !== key && room.floor !== "その他") setScene({ floor: room.floor, space: room.name });
-                  }} onLocate={() => locate(room)} openLink={openLink} />;
+                  }} onLocate={() => closeSchedule(roomPin(room.englishName) || roomPin(room.name))} openLink={openLink} />;
               }) : <div className={s.blank}>{t("taki.noMatches")}<button className={s.textAction}
                 onClick={() => { setFloor("all"); setDuration(0); }}>{t("taki.resetFilters")}</button></div>}
             </div>
@@ -272,6 +287,7 @@ export function FacilityReservationView({ mob, onBack, onNavigate }) {
         <div>{[[GUIDE,"facility.linkStudentGuide"],[WEBSITE,"facility.linkOfficial"]].map(([url,key]) =>
           <button key={url} onClick={() => openLink(url)}>{t(key)} <span aria-hidden="true">↗</span></button>)}</div>
       </footer>
-    </div>
+      </>}
+    </div>}
   </main>;
 }
