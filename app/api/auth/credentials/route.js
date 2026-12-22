@@ -6,6 +6,7 @@ import { COOKIE_NAME, destroyUserSessions, verifySession } from '../../../../lib
 import { getSupabaseAdmin } from '../../../../lib/supabase/server.js';
 import { generateTOTP } from '../../../../lib/auth/totp.js';
 import { deleteTimetableExamples } from '../../../../lib/timetable-examples.js';
+import { revokeAllAgents } from '../../../../lib/agent-access.js';
 
 // Capacitor ネイティブアプリのみ許可する Origin
 // server.url が設定されている場合、Origin はそのドメインになる
@@ -178,6 +179,7 @@ export async function DELETE(request) {
     if (error) console.warn('[Credentials DELETE] session revoke:', error.message);
   } catch (e) { console.warn('[Credentials DELETE] session revoke failed:', e.message); }
   invalidateAuthProfile(auth.userid);
+  try { await revokeAllAgents(auth.userid); } catch (e) { console.warn('[Credentials DELETE] agent revoke failed:', e.message); }
 
   if (type === 'all') {
     // Full account deletion: remove all user data from Supabase

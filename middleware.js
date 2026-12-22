@@ -96,7 +96,9 @@ export function middleware(request) {
   // M3: CSRF — verify Origin header for mutating API requests
   // Allow Capacitor native origins (capacitor://localhost, https://localhost)
   const CAPACITOR_ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost'];
-  if (isApi && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method)) {
+  // /api/agent/v1/* は外部 AI エージェント用。Cookie を一切見ず Bearer トークンだけで認証するので CSRF は成り立たない
+  const isAgentApi = pathname.startsWith('/api/agent/v1/');
+  if (isApi && !isAgentApi && ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method)) {
     const origin = request.headers.get('origin');
     if (!origin) {
       // Reject requests without Origin header to prevent CSRF via form submissions

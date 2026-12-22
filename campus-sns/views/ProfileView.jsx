@@ -16,6 +16,7 @@ import { PrivacyPolicyView } from './PrivacyPolicyView.jsx';
 import { TermsOfServiceView } from './TermsOfServiceView.jsx';
 import { useAuth, openLogin } from '../authState.js';
 import { useCareerVisible } from '../careerAccess.js';
+import { AgentAccessPanel } from '../components/AgentAccessPanel.jsx';
 
 /* ─── 画像 → 正方形クロップ → data URI ─── */
 const AV_SZ=160;
@@ -126,7 +127,7 @@ const CredForm=({form,setForm,showPw,showTotp,setShowPw,setShowTotp,onSave,savin
 );
 
 /* ─── メイン ─── */
-export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accentPref="default",setAccentPref,langPref="ja",setLangPref,sitelenPref=false,setSitelenPref,asgn,courses=[],user={},notifEnabled,setNotifEnabled,notifSettings,setNotifSettings,onLogout,appLock,blocks=[],unblockUser,mutes=[],unmuteUser,setView})=>{
+export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accentPref="default",setAccentPref,langPref="ja",setLangPref,sitelenPref=false,setSitelenPref,asgn,courses=[],user={},notifEnabled,setNotifEnabled,notifSettings,setNotifSettings,onLogout,appLock,blocks=[],unblockUser,mutes=[],unmuteUser,setView,agentAccess})=>{
   const careerOn=useCareerVisible(user?.isAdmin);
   // ログイン任意化: ゲストには表示設定・所属（端末に保存）・アカウント欄（ログイン）だけを出す。
   // 接続設定・セキュリティ・データ管理・ログアウトはアカウントのときだけ。
@@ -242,6 +243,7 @@ export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accen
 
   // メールアドレス連携
   const [emailOpen,setEmailOpen]=useState(false);
+  const [agentOpen,setAgentOpen]=useState(false);
   const [emailForm,setEmailForm]=useState({email:"",password:""});
   const [emailSaving,setEmailSaving]=useState(false);
   const [emailMsg,setEmailMsg]=useState(null);
@@ -549,11 +551,16 @@ export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accen
             label="Titech Portal" sub={credStatus?.hasPortal?t("profile.portalConfigured"):t("profile.notSetTapToConfig")}
             onClick={()=>setPortalOpen(p=>!p)}
             right={credStatus&&<Badge ok={credStatus.hasPortal} label={credStatus.hasPortal?t("profile.connected"):t("profile.notConnected")}/>}/>
-          <GRow last icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>}
+          <GRow icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>}
             label={t("profile.emailLink")} sub={credStatus?.hasEmail?t("profile.emailLoginAvailable"):t("profile.notSetTapToConfig")}
             onClick={()=>setEmailOpen(p=>!p)}
             right={credStatus&&<Badge ok={credStatus.hasEmail} label={credStatus.hasEmail?t("profile.linked"):t("profile.notLinked")}/>}/>
+          <GRow last icon={<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4M9 13v2M15 13v2M2 13v3M22 13v3"/></svg>}
+            label={t("agent.title")} sub={agentAccess?.agents?.length?t("agent.count",{n:agentAccess.agents.length}):t("agent.sub")}
+            onClick={()=>setAgentOpen(p=>!p)}/>
         </GCard>
+
+        {agentOpen&&agentAccess&&<AgentAccessPanel access={agentAccess} hasEmail={!!credStatus?.hasEmail}/>}
 
         {credOpen&&<div style={{marginTop:6,borderRadius:12,background:T.bg2,border:`1px solid ${T.bd}`,overflow:"hidden"}}>
           {credMsg&&<div style={{margin:"10px 14px 0",padding:"8px 10px",borderRadius:8,background:credMsg.type==="ok"?`${T.green}14`:`${T.red}14`,color:credMsg.type==="ok"?T.green:T.red,fontSize:12,fontWeight:500}}>{credMsg.text}</div>}

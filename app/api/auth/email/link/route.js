@@ -5,6 +5,7 @@ import { verifySession, COOKIE_NAME } from '../../../../../lib/auth/session.js';
 import { getSupabaseAdmin } from '../../../../../lib/supabase/server.js';
 import { sendVerificationCode } from '../../../../../lib/email.js';
 import { consumeRateLimit } from '../../../../../lib/rate-limit.js';
+import { revokeAllAgents } from '../../../../../lib/agent-access.js';
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -94,7 +95,9 @@ export async function DELETE(request) {
     }
 
     const sb = getSupabaseAdmin();
-    await sb.from('email_auth').delete().eq('login_id', session.loginId);
+    const { data: unlinked } = await sb.from('email_auth').delete().eq('login_id', session.loginId).select('moodle_id');
+    // このメールで許可した外部 AI エージェントも止める
+    if (unlinked?.length) await revokeAllAgents(unlinked[0].moodle_id);
 
     return NextResponse.json({ success: true });
   } catch (err) {

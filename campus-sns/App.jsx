@@ -89,6 +89,7 @@ import { useMutes } from "./hooks/useMutes.js";
 import { useTasks } from "./hooks/useTasks.js";
 import { useCalendarEvents } from "./hooks/useCalendarEvents.js";
 import { useCalendarFeed } from "./hooks/useCalendarFeed.js";
+import { useAgentAccess } from "./hooks/useAgentAccess.js";
 import { useOfflineQueue } from "./hooks/useOfflineQueue.js";
 import { useGroups } from "./hooks/useGroups.js";
 import { getClientToken, clearClientToken, fetchUserCourses as moodleFetchCourses, fetchAssignments as moodleFetchAssignments, fetchSubmissionStatus as moodleFetchSubmissionStatus } from "./moodleClient.js";
@@ -384,6 +385,7 @@ export default function App(){
   const [netOnline,setNetOnline]=useState(()=>typeof navigator==="undefined"||navigator.onLine!==false);
   const [dataAt,setDataAt]=useState(()=>{try{return Number(localStorage.getItem('dataAllCacheAt'))||null;}catch{return null;}});
   const saveDataCache=(d)=>{const now=Date.now();try{localStorage.setItem('dataAllCache',JSON.stringify(d));localStorage.setItem('dataAllCacheAt',String(now));}catch{}setDataAt(now);};
+  const agentAccess=useAgentAccess({enabled:acct,dataAt,asgn,hiddenAsgn,courses:coursesEff,qDataAll:qDataEff,pastTTCache,medSessions,records:attRecords});
 
   const lastAsnErrorRef=useRef(false);
   const startupBusyRef=useRef(true);
@@ -1304,7 +1306,7 @@ export default function App(){
           {view==="bmarks"&&(gated("bmarks")?fg("bmarks"):<BookmarkView bmarks={bmarks} mob={false} setView={setView} setCid={setCid} setCh={setCh} courses={coursesEff}/>)}
           {view==="attendance"&&(gated("attendance")?fg("attendance"):renderAttendance(false))}
           {view==="search"&&(gated("search")?fg("search"):<SearchView searchQ={searchQ} setSearchQ={setSearchQ} setView={setView} setCid={setCid} setCh={setCh} mob={false} courses={coursesEff}/>)}
-          {view==="profile"&&<ProfileView mob={false} togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView}/>}
+          {view==="profile"&&<ProfileView mob={false} togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView} agentAccess={agentAccess}/>}
           {view==="support"&&gated("support")&&fg("support")}
           {view==="support"&&!gated("support")&&<SupportChat embedded userId={user?.moodleId||user?.id} langPref={langPref} currentView="support" onClose={goBack}/>}
           {view==="vcampus"&&<VirtualCampusView mob={false} user={user}/>}
@@ -1376,7 +1378,7 @@ export default function App(){
         {view==="bmarks"&&(gated("bmarks")?<><MHdr title={t("tool.bmarks")} back={mBack}/>{fg("bmarks")}</>:<><MHdr title={t("tool.bmarks")} back={mBack}/><BookmarkView bmarks={bmarks} mob setView={setView} setCid={setCid} setCh={setCh} courses={coursesEff}/></>)}
         {view==="attendance"&&(gated("attendance")?<><MHdr title={t("nav.attendance")} back={mBack}/>{fg("attendance")}</>:<><MHdr title={t("nav.attendance")} back={mBack}/>{renderAttendance(true)}</>)}
         {view==="search"&&(gated("search")?<><MHdr title={t("nav.search")} back={mBack}/>{fg("search")}</>:<><MHdr title={t("nav.search")} back={mBack}/><SearchView searchQ={searchQ} setSearchQ={setSearchQ} setView={setView} setCid={setCid} setCh={setCh} mob courses={coursesEff}/></>)}
-        {view==="profile"&&<><MHdr title={t("nav.profile")} back={mBack}/><ProfileView mob togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView}/></>}
+        {view==="profile"&&<><MHdr title={t("nav.profile")} back={mBack}/><ProfileView mob togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView} agentAccess={agentAccess}/></>}
         {view==="support"&&gated("support")&&<><MHdr title={t("support.title")} back={mBack}/>{fg("support")}</>}
         {view==="support"&&!gated("support")&&<SupportChat embedded mob userId={user?.moodleId||user?.id} langPref={langPref} currentView="support" onClose={mBack}/>}
         {view==="vcampus"&&<><MHdr title={t("nav.vcampus")} back={mBack}/><VirtualCampusView mob user={user}/></>}
