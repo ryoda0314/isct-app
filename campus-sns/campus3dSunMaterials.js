@@ -1,6 +1,8 @@
 // Outside finishes use the spare component of the packed vertex colour.
 // Alpha < .75 is reserved for the existing luminous surfaces and cast metal.
 import { ROOM_VERTEX, ROOM_LIGHT } from "./campus3dTakiLightMap.js";
+import { PATIO_CONCRETE } from "./campus3dTakiPatioFinish.js";
+import { SIGNAL_LED, SIGNAL_LENS, SIGNAL_PAINT } from "./campus3dSignalCycle.js";
 import { DINING_GRID, DINING_VERTEX, DINING_LIGHT } from "./campus3dTsubameMaterials.js";
 import { STORE_GRID, STORE_VERTEX, STORE_LIGHT } from "./campus3dSouthStoreMaterials.js";
 import { PUBLIC_VERTEX, PUBLIC_LIGHT, roomPrograms } from "./campus3dPublicRooms.js";
@@ -33,6 +35,7 @@ export const PORCH_TILE = 180/255;
 export const WEST_ENTRY = 176/255, SHADED_ENTRY = 177/255;
 export const FOYER = 178/255, CERAMIC = 234/255, CLADDING = 235/255;
 export const SILL_LIGHT = 225/255, HEAD_LIGHT = 226/255;
+export const CENTENNIAL_METAL = 40/255;
 import { WEST_PANE, WEST_RAY } from "./campus3dWestGlazing.js";
 export const CURTAIN = 222/255, FRIT = 224/255, WHITE_METAL = 185/255;
 // 162–166 are a density ramp for the climbing screens at the station.
@@ -62,6 +65,9 @@ uniform vec3 u_lightpos, u_lightcolor;
 uniform float u_lightintensity, u_alpha;
 uniform vec4 u_metalEye;
 uniform vec3 u_season;
+#if defined(CAMPUS) || defined(BASE_SURFACE)
+uniform vec3 u_signal;
+#endif
 uniform vec2 u_night;
 varying vec4 v_color;
 varying vec4 v_finish;
@@ -183,6 +189,55 @@ void main() {
   // Real metre coordinates; no photo sampling, all courses and seams are analytic.
   vec2 p=pos.xy*u_metalEye.w;
   v_uv=vec4(p, dot(p,vec2(n.y,-n.x)),a_pos.z);
+#if defined(CAMPUS) || defined(BASE_SURFACE)
+  // The painted columns keep a cool rim against a low sun. A broad
+  // reflection follows the round pole while its brackets remain flat.
+  if(abs(material*255.-${Math.round(SIGNAL_PAINT*255)}.)<.45){
+    vec3 reflected=reflect(-E,n);
+    float rim=pow(1.-min(1.,abs(dot(n,E))),2.);
+    float clear=smoothstep(.18,.66,k);
+    float horizon=smoothstep(-.52,.28,reflected.z);
+    float spec=pow(max(0.,dot(reflected,L)),34.);
+    vec3 bounce=mix(vec3(.828,.825,.841),vec3(.925,1.,1.132),sky);
+    vec3 paint=a_color.rgb*(mix(ambient,bounce,.45+.33*clear)+.74*direct);
+    paint+=vec3(.794,.871,1.)*(.011+.029*horizon+.078*rim);
+    paint+=u_lightcolor*(.18+.19*clear)*spec;
+    vec3 dusk=(a_color.rgb+.012)*(ambient+direct);
+    v_color.rgb=mix(paint,dusk,u_night.x)*u_alpha;
+    v_finish.w=1.;
+  }
+  // The pale jointed wall and stainless vault seen over the west arm.
+  // IMG_1549 192.045 s. A side facing away from the low sun still
+  // reflects the cool sky. The curved underside mostly sees the street.
+  if(abs(material*255.-40.)<.45){
+    vec3 mirror=reflect(-E,n);
+    float horizon=smoothstep(-.52,.26,mirror.z);
+    vec3 indirect=mix(vec3(.67,.646,.62),vec3(.973,1.,1.046),horizon);
+    float glint=pow(max(0.,dot(mirror,L)),17.);
+    vec3 panels=a_color.rgb*(indirect*(.897+.068*sky)+direct*.19);
+    panels+=u_lightcolor*(.41*glint+.039*pow(max(0.,1.-abs(dot(n,E))),2.));
+    // Horizontal metal on the adjacent dropped kerb reflects the sky
+    // even while the sun is high. Retain the local light spill at night.
+    float lowSun=.125+.83*(1.-smoothstep(.18,.59,L.z));
+    float cool=(1.-u_night.x)*mix(lowSun,.96,smoothstep(.69,.99,n.z));
+    v_color.rgb=mix((a_color.rgb+.012)*(ambient+direct),panels,cool)*u_alpha;
+    v_finish.w=1.;
+  }
+  // The icon is actual geometry. RG gives the lens coordinates for a
+  // close-range LED array. Keep both the warm-up and main pass in sync.
+  if(abs(material*255.-${SIGNAL_LED}.)<.45 || abs(material*255.-${SIGNAL_LENS}.)<.45){
+    float index=floor(a_color.b*255.+.5);
+    float channel=index<3.?u_signal.x:(index<6.?u_signal.y:u_signal.z);
+    bool on=abs(channel-index)<.5;
+    float kind=index==7.?2.:mod(index,3.);
+    vec3 light=kind<.5?vec3(1.,.046,.077):
+      (kind<1.5?vec3(1.,.667,.027):vec3(.045,.984,.724));
+    float focus=.63+.37*smoothstep(.04,.87,dot(E,n));
+    vec3 iris=vec3(.145,.15,.143)*(.6+.31*sky)*(1.-u_night.x*.72);
+    v_color.rgb=(on?light*focus:iris)*u_alpha;
+    v_uv=vec4(a_color.rg*24.,on?1.:0.,index);
+  }
+#endif
 #ifdef SOUTH_STORE
   ${STORE_VERTEX}
 #endif
@@ -474,6 +529,35 @@ void main() {
 #endif
   vec3 col=v_color.rgb;
   float mat=v_finish.x;
+#if defined(CAMPUS) || defined(BASE_SURFACE)
+  if(abs(mat*255.-${SIGNAL_LENS}.)<.45){
+    // The hood and case occlude the diffusion at their real depths.
+    // Keep the profile legible when a limb is narrower than a pixel.
+    vec2 p=(v_uv.xy-12.)*.097;
+    float farLens=smoothstep(5.,24.,v_finish.y);
+    float core=exp2(-5.*p.x*p.x-1.74*p.y*p.y);
+    float haze=exp2(-1.53*dot(p,p));
+    float rim=1.-smoothstep(.81,1.04,max(abs(p.x),abs(p.y)));
+    float spread=core*(.109+.285*farLens)+haze*(.086+.055*u_night.x);
+    vec3 lens=mix(vec3(.035,.045,.052),vec3(.153,.175,.192),.5+.45*p.y);
+    lens*=v_color.a*(1.-u_night.x*.79)*(.68+.32*rim);
+    col=lens+v_color.rgb*(v_uv.z*spread*rim);
+  }
+#endif
+#if defined(CAMPUS) && defined(DERIVATIVES)
+  if(abs(mat*255.-${SIGNAL_LED}.)<.45) {
+    vec2 cell=fract(v_uv.xy)-.5;
+    vec2 span=fwidth(v_uv.xy);
+    float visible=1.-smoothstep(.24,.9,max(span.x,span.y));
+    float led=smoothstep(.28,.47,length(cell));
+    col*=1.-visible*(.16+.55*v_uv.z)*led;
+    if(v_uv.w<5.5){
+      float radius=length(v_uv.xy-12.)*.1025;
+      col*=1.-.214*smoothstep(.72,1.,radius);
+      col+=vec3(.078,.061,.054)*v_color.a*v_uv.z*(1.-smoothstep(.02,.77,radius));
+    }
+  }
+#endif
   float opacity=v_color.a;
 #ifdef COURT_GLASS
   vec4 pane=courtyardPane(v_uv,v_finish.z,1.-u_night.x,floor(mat*255.+.5));
@@ -1217,6 +1301,7 @@ void main() {
     float sparkle=smoothstep(.755,.987,w*.6+crest*.4);
     col+=light*vec3(.89,.97,1.)*(.111*sheen+.22*clear+.067*scale*sparkle)*(.48+.52*v_uv.w);
   }
+  ${PATIO_CONCRETE}
   if ((mat>.848 && mat<.98 || mat>.996) && v_uv.w>32.5 && v_uv.w<51.2 &&
       abs(v_uv.x-40.)<11. && abs(v_uv.y+12.)<9.) {
     col*=porticoLight(v_uv.xyw);

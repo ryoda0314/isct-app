@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f9f8f4">
+<title>寄り道日和。　大岡山 3Dマップ・キャンパス散歩編</title>
+<style>{{style}}</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="flower" viewBox="0 0 44 44"><path fill="#d98880" d="M6 38C4 16 19 6 30 4l-1 7 10-1C40 28 23 38 6 38Z"/><path fill="#e8a7a0" d="M6 38c3-4 13-16 23-23-5 13-12 20-23 23Z"/></symbol>
+ <symbol id="fold" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15m8-12v15" stroke-linejoin="round"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
+ <symbol id="list" viewBox="0 0 24 24"><path d="M3 5h2M3 12h2M3 19h2M9 5h12M9 12h12M9 19h12"/></symbol>
+ <symbol id="pin" viewBox="0 0 24 24"><path d="M19.6 10c0 6.5-7.6 11.5-7.6 11.5S4.4 16.5 4.4 10a7.6 7.6 0 0 1 15.2 0Z"/><circle cx="12" cy="10" r="2.45"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M3 15v6h6m6 0h6v-6M3 3l6 6m12-6-6 6m-6 6-6 6m18 0-6-6"/></symbol>
+</svg>
+<div id="page">
+ <header class="mast">
+  <div class="mastbrand"><h1>寄り道日和。<svg class="sakura" aria-hidden="true"><use href="#flower"/></svg></h1><div class="rubric">大岡山 3Dマップ<span class="divider">／</span>キャンパス散歩編</div></div>
+  <nav aria-label="上映メニュー">
+   <a class="action" href="#places"><svg><use href="#list"/></svg>場所から探す</a>
+   <button id="mapToggle" class="action" aria-pressed="true" aria-controls="side"><svg><use href="#fold"/></svg>地図</button>
+   <label id="choose" class="action"><span class="sr">画質</span><select id="quality" aria-label="画質"><option value="full">1440p</option><option value="lite">720p</option></select></label>
+  </nav>
+ </header>
+ <main>
+  <section id="screen" aria-label="本編を再生">
+   <div class="picture">
+    <video id="film" controls playsinline preload="auto" aria-label="寄り道日和。キャンパス散歩編"></video>
+    <div class="alert" id="notice" role="status" hidden></div>
+   </div>
+   <aside id="side" aria-label="現在地と立ち寄り先">
+    <div class="mapframe">
+     <canvas id="base" aria-hidden="true"></canvas><canvas id="now" role="img" aria-label="撮影経路"></canvas>
+     <div class="level"><svg><use href="#pin"/></svg><span id="level"></span></div>
+     <button id="zoom" title="地図を切り替える">周辺を表示</button>
+     <small>© OpenStreetMap contributors</small>
+    </div>
+    <div class="stopshead"><h3>この場所の見どころ</h3><span id="count"></span></div>
+    <div id="stops"></div>
+   </aside>
+  </section>
+  <section class="nowplaying" aria-label="再生中の場所">
+   <div class="serial" id="serial">00</div>
+   <div class="heading"><h2 id="name"></h2><div id="caption"></div><a id="longScene" hidden>この場所を全編で見る <span aria-hidden="true">→</span></a></div>
+   <div class="transport"><time id="elapsed">00:00</time><i></i><span id="total"></span>
+    <button id="back" title="前の場所" aria-label="前の場所"><svg><use href="#next"/></svg></button>
+    <button id="nextButton" title="次の場所" aria-label="次の場所"><svg><use href="#next"/></svg></button>
+   </div>
+  </section>
+  <section id="places" aria-label="目次">
+   <div class="indexhead"><div><span class="kicker" id="summary"></span><div class="indexname"><h2>場所から探す</h2><button id="openTour" type="button" aria-haspopup="dialog" aria-controls="tour" hidden><svg aria-hidden="true"><use href="#fold"/></svg><span>散歩地図</span></button></div></div><fieldset id="filters" aria-label="エリアを絞り込む"></fieldset></div>
+   <div id="cards"></div>
+  </section>
+ </main>
+ <footer><span>大岡山 3Dマップ　<span class="edition">キャンパス散歩編</span></span><span>地図 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>　標高 国土地理院</span></footer>
+</div>
+<dialog id="tour" aria-labelledby="tourTitle">
+ <div id="tourBar">
+  <h2 id="tourTitle">散歩地図</h2><span id="tourLabel"></span>
+  <button type="button" id="tourZoom" aria-pressed="false">拡大</button>
+  <button type="button" id="tourClose" autofocus>閉じる</button>
+ </div>
+ <div id="tourScroll"><div id="tourImage"><img alt="全編の撮影ルートと各場面の再生時刻" id="tourSheet"></div></div>
+</dialog>
+<script>
+'use strict'
+const reel={{data}}
+{{map}}
+{{app}}
+</script>
+</body></html>

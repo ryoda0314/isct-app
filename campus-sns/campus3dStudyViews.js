@@ -24,7 +24,27 @@ export const shopStops = [
   { id:"bankStreet",parent:"station",
     names:["正門前の交差点","Main Gate junction","正门前路口","정문 앞 교차로"],
     walk:[147,238,130.1,101,56],to:"rest_shisen" },
+  { id:"stationSignal",parent:"station",openAir:true,
+    names:["大岡山駅前の信号","Ookayama station crossing","大冈山站前信号灯","오오카야마역 앞 신호등"],
+    search:["交差点","駅前交差点","大岡山駅前交差点","正門前の交差点","信号","信号機","駅前の信号","大岡山駅前の信号機","歩車分離式","traffic light","traffic lights","intersection","crossing","信号灯","十字路口","교차로","신호등"],
+    air:[152.46,254.81,19.72,203.8,46],portrait:[152.88,254.92,19.49,197.5,42],
+    // Follow the eastern zebra from the plaza. Straight ahead passes
+    // between the rail ends and reaches the opposite dropped kerb.
+    walk:[162.60,268.32,171.74,98.7,56.5],to:"gate_main" },
+  { id:"signalWest",parent:"station",openAir:true,
+    names:["東急ストア前の横断歩道","Crossing by Tokyu Store","东急超市前人行横道","도큐스토어 앞 횡단보도"],
+    search:["横断歩道","東急ストア前","東急ストア前の信号","歩行者信号","歩行者用信号機","歩行者用信号","押しボタン","crosswalk","pedestrian signal","pedestrian crossing","zebra crossing","人行横道","횡단보도"],
+    air:[145.61,256.14,19.88,104,49],portrait:[144.966,256.97,19.6,111,46],
+    walk:[129.88,256.33,95.75,101.37,55.33],to:"rest_mcd" },
 ];
+
+// Explicit search terms only. Never turn a short prefix for an ordinary
+// destination (e.g. the station itself) into a 3D walk start.
+export function matchingWalkViews(query,normalize){
+  const key=normalize(query);
+  return key?shopStops.filter(stop=>stop.search &&
+    [...stop.names,...stop.search].some(name=>normalize(name)===key)):[];
+}
 export const kuramaeStops = [
   { id:"kuraDeck",parent:"kuramae",bridgeId:"kura-walk",
     names:["蔵前会館 2階デッキ","Kuramae · Upper walkway","藏前会馆 2层步道","구라마에 회관 2층 보행로"],
@@ -46,6 +66,9 @@ export const kuramaeStops = [
     walk:[103.259,279.45,142.5,87,68] },
 ];
 export const takiStops = [
+  { id:"takiCafe", parent:"taki", openAir:true,
+    names:["滝プラザ 西口のカフェ前","Taki Plaza · West café terrace","泷广场 西门咖啡座","타키 서문 카페 테라스"],
+    walk:[74.219,139.996,57.2,79,59] },
   { id:"takiEvent", parent:"taki", floor:"taki-int-b2",
     names:["滝プラザ B2 イベントスペース","Taki B2 · Event space","泷广场 B2 活动空间","타키 B2 이벤트 공간"],
     walk:[106.482,163.941,199.629,90,64] },

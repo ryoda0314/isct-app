@@ -1,0 +1,28 @@
+.indexname{display:flex;gap:20px;align-items:flex-end;flex-wrap:wrap}.indexname h2{white-space:nowrap}
+#openTour{display:inline-flex;align-items:center;gap:8px;letter-spacing:.045em;color:var(--green);font-weight:650;font-size:14px;padding:5px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#acc4b7;white-space:nowrap}
+#openTour:hover{text-decoration-color:var(--green)}
+body:has(#tour[open]){overflow:hidden}
+#tour{margin:auto;padding:0;width:min(97vw,1024px);background:var(--paper);border:0;max-width:98vw;color:var(--ink);max-height:96dvh;border-radius:7px;overflow:hidden}
+#tour::backdrop{background:#091b2acc}
+#tourBar{display:flex;gap:16px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--rule)}
+#tourBar h2{font-size:19px;white-space:nowrap}
+#tourBar button{font:550 14px var(--ui);white-space:nowrap;border-radius:24px;border:1px solid #c6d1ce;padding:7px 14px}
+#tourBar #tourClose{background:var(--ink);border-color:var(--ink);color:white}
+#tourLabel{font-size:14px;margin-right:auto;color:var(--green)}
+#tourScroll{position:relative;overflow:auto;max-height:calc(95dvh - 72px);overscroll-behavior:contain;scrollbar-color:#afc0bd #f5f3e9}
+#tourImage{position:relative;aspect-ratio:1728/2444;width:100%;margin:auto}
+#tourImage.enlarged{width:max(125%,1070px)}
+#tourSheet{display:block;width:100%;height:100%}
+.hotspot{display:block;position:absolute;cursor:pointer}
+.hotspot.dot{border-radius:50%}
+.hotspot.dot[aria-current=true]{box-shadow:0 0 0 2px #204356,0 0 0 5px #fffcf1}
+.hotspot.row[aria-current=true]{box-shadow:inset 0 -2px var(--green);background:#aec8bd38}
+.hotspot.row.highlight{background:#e6816326}
+.hotspot.dot.highlight,.hotspot.dot:focus-visible{box-shadow:0 0 0 3px var(--green),0 0 0 6px #fffef9;outline:0}
+@media(min-width:1171px) and (max-width:1360px){.indexhead{align-items:flex-start;flex-direction:column;gap:19px}}
+@media(max-width:680px){
+ .indexname{gap:14px}#openTour{font-size:12.5px;gap:6px;padding:3px 0}#openTour svg{width:16px;height:16px}
+ #tourBar{padding:10px 12px;gap:9px;flex-wrap:wrap}#tourBar h2{font-size:17px;margin-right:auto}
+ #tourLabel{width:100%;order:4;font-size:12px}#tourBar button{padding:5px 12px;font-size:13px}
+ #tourScroll{max-height:calc(96dvh - 102px)}
+}

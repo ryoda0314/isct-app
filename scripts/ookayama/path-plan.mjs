@@ -37,6 +37,11 @@ export const anchors = {
   wp_mn5yf4d9: [174.26,287.83],
   wp_mmao807r: [154.71,269.93],
   wp_mmao83qe: [140.05,264.46],
+  // The two shop entrances and the footway inside the signal shafts.
+  // S__47104023, 26, 28 and 35. Stop under the awning, before the steps.
+  wp_mn5y0d8y:[163.77,263.54], wp_mn5xzpwx:[165.32,250.54],
+  wp_mmao87yv:[162.12,246.87], rest_mcd:[167.397,248.664],
+  rest_shisen:[162.839,237.62],
   wp_mmaoedyt: [45.25,47.71],
   wp_mmaoebld: [40.4,16],
   ent_8: [40.2,14.1],
@@ -455,6 +460,17 @@ export const via = {
   "wp_mmao83qe/wp_mmao807r": [[144.31,263.96],[145.81,264.43],[153.15,267.2],[153.66,268.82]],
   "wp_mmao807r/wp_mmao8636": [[153.66,268.82],[153.15,267.2],[145.81,264.43],[144.31,263.96],[142.73,260.58],[142.67,257.98],[141.67,256.98],[143.25,250.16],[144.59,249.7]],
   "wp_mmao83qe/wp_mmao8636": [[140.61,258.48],[141.67,256.98],[143.25,250.16],[144.59,249.7]],
+  // Use the dropped kerbs on the east and south crossings. The route
+  // along the plaza runs behind both the poster cases and the rail.
+  "wp_mn5y0d8y/wp_mn5xzpwx":[[163.71,262.55],[165.13,251.42]],
+  "wp_mn5y0fqr/wp_mn5y0d8y":[[181.61,266.61],[175.92,265.92],[167.07,264.21]],
+  "wp_mn5xzpwx/wp_mmao87yv":[[162.71,249.26]],
+  // Behind the east double lantern, clear of the shop entrances.
+  "wp_mn5xzpwx/wp_mn5y0345":[[170.64,250.68]],
+  "wp_mmao8636/wp_mmao87yv":[[150.91,242.63],[160.28,245.32]],
+  // Round the front wheel in S__47104033, then follow the tiled step.
+  "wp_mmao87yv/rest_mcd":[[162.26,247.96],[163.04,248.35],[164.90,248.67]],
+  "wp_mn5xzbgb/wp_mmao87yv":[[162.64,240.27]],
   "wp_mmaopgzv/wp_mmaopim7": [[-40.59,64.81],[-40.75,72.5],[-42.07,86.02]],
   "wp_mmc2g6te/ent_59": [[89.56,-387.7],[89.28,-390.13]],
   // Up both runs, turn around the west pier and approach the side leaf.

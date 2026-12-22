@@ -20,6 +20,31 @@ export const ISHIKAWADAI = 12;
 export const COURT_GLASS = 13;
 export const LIBRARY_TILE=14, LIBRARY_PATH=15, LIBRARY_REST=16;
 export const libraryPass = family => family===6 || (family>=LIBRARY_TILE && family<=LIBRARY_REST);
+
+// Conservative lower bound on the horizontal distance of each material
+// family from an outdoor stop. A run may span several cells, and a single
+// cell may have several families. Chunk and run ends are both exclusive
+// offsets in the same (possibly indexed) stream. Only computed on upload.
+export function familiesNearStop(ch,runs,anchor,radius) {
+  if(!ch || !runs || !anchor || !(radius>0))return null;
+  const near=new Set([0]);
+  let j=0;
+  for(let i=0;i<ch.n;i++){
+    const o=6*i,b=ch.box;
+    const dx=Math.max(b[o]-anchor[0],0,anchor[0]-b[o+3]);
+    const dy=Math.max(b[o+1]-anchor[1],0,anchor[1]-b[o+4]);
+    if(dx*dx+dy*dy>radius*radius)continue;
+    const end=ch.ends[4*i+3];
+    if(end<=ch.start[i])continue;
+    while(j<runs.ends.length && runs.ends[j]<=ch.start[i])j++;
+    for(let k=j;k<runs.ends.length;k++){
+      near.add(runs.families[k]);
+      if(runs.ends[k]>=end)break;
+    }
+  }
+  return near;
+}
+
 const lookup=new Uint8Array(256);
 lookup.fill(1,41,58);
 lookup.fill(2,46,48);

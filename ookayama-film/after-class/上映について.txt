@@ -1,0 +1,45 @@
+つづきは、大岡山で。
+ScienceTokyo App ｜ 大岡山 3Dマップ
+
+四月、初めての通学路。
+卒業したばかりの姉から、十秒の録音が届いた。
+
+■ 上映
+ZIPを展開し、同じフォルダーの index.html をブラウザーで開くと、
+本編の10章、画質、字幕、ピアノ独奏を選べます。インターネット接続は不要です。
+MP4ファイルだけでも再生できます。イヤホンや左右のスピーカーでお楽しみください。
+
+本編　3分22秒
+　Ookayama-After-Class.mp4　　　　　フルHD　60fps
+　Ookayama-After-Class-720p.mp4　　 軽量版　60fps
+　日本語と英語の字幕ファイルは、どちらの画質にも対応しています。
+
+ピアノの前で。　45.5秒
+　Ookayama-Piano.mp4　　　　　　　　一人称のワンカット　フルHD　60fps
+　audio フォルダーには独奏のWAVとMIDIが入っています。
+　MIDIは再生機器や音源によって音色が変わります。
+
+■ 制作・素材
+大岡山駅から大学の正門、本館、図書館、Taki Plazaまでを
+ScienceTokyo App の3Dマップ上で撮影したアニメーションです。
+姉妹の物語はフィクションです。劇中の会話、案内表示、演奏用のピアノと手は
+映像に合わせて制作しました。アバターは ScienceTokyo-Roomwear90 を使いました。
+
+地図　© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+標高　国土地理院
+
+環境音・効果音　効果音ラボ、小森平、On-Jin ～音人～
+
+オリジナル曲は以下のピアノの単音録音を組み合わせて制作しました。
+各音のタイミング、音高、長さ、強弱、定位、音色と残響を調整しました。
+
+FreePats Upright Piano KW　Gonzalo & Roberto　CC0
+http://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Accurate-Salamander / Noct-Salamander Grand Piano
+Alexander Holm & Chisato Yamauchi　CC BY 3.0
+https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/
+https://creativecommons.org/licenses/by/3.0/
+

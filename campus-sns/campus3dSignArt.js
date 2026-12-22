@@ -3,6 +3,9 @@
 // photo, cut-out or video frame is loaded by this renderer.
 import { drawLibraryGuide } from "./campus3dLibraryGuide.js";
 import { GATE_ATLAS } from "./campus3dGatePlan.js";
+import { JUNCTION_INK, junctionLettering } from "./campus3dJunctionInk.js";
+import { NORTH_NOTICE, northNoticeInk } from "./campus3dJunctionNorth.js";
+import { POINT_A_PAPER, pointALettering } from "./campus3dPointAPaper.js";
 
 const ink="#2f3638", teal="#147b75", amber="#c8864b", burgundy="#9a3930";
 const gothic='Arial, "Yu Gothic", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif';
@@ -196,12 +199,15 @@ function entrancePlates(g,size) {
 
 export async function campusSignPixels(name,features,lite=false) {
   const guide=name==="libraryGuide", notice=name==="tsubameNotice";
-  const size=name===GATE_ATLAS ? lite?512:1024 : guide ? lite?1024:2048 : notice ? lite?1024:1536 : 512;
+  const size=name===GATE_ATLAS || name===JUNCTION_INK ? lite?512:1024 : guide ? lite?1024:2048 : notice ? lite?1024:1536 : 512;
   const c=document.createElement("canvas");
   c.width=c.height=size;
   const g=c.getContext("2d",{willReadFrequently:true});
   g.lineJoin="round";
   if(name===GATE_ATLAS)entrancePlates(g,size);
+  else if(name===JUNCTION_INK)junctionLettering(g,size);
+  else if(name===NORTH_NOTICE)northNoticeInk(g,size);
+  else if(name===POINT_A_PAPER)pointALettering(g,size);
   else if(guide) {
     g.scale(size/600,size/1600);
     drawLibraryGuide(g,features);

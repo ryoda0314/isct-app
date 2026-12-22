@@ -164,7 +164,7 @@
 //   crosswalk : 横断歩道。coords は渡る向きの2点（歩道から歩道へ）、width（横断歩道の幅＝縞の長さ）
 //   signal  : 信号機。coords は柱の足もとの 1 点。height（柱の高さ＝腕の高さ m）, arm（腕の長さ m。0 は腕なし）, bearing（腕の向き。北から右回りの度）,
 //             face（車の信号の向き＝信号の面が向く方位。null は車の信号なし。腕の先に吊る）, peds（歩行者の信号の向き：方位の並び。柱に付ける）。
-//             灯は歩行者だけが渡れるとき（車の信号は赤、歩行者の信号は青。campus3dMesh.js の addSignal）
+//             大岡山駅前は表示と歩行用に8柱に分け、時間で灯火を切り替える（junctionPlan）
 //   sign    : 看板（立て看板・柵に付けた銘板）。coords は板の下の端のまん中の真下の地面の 1 点。bearing（面が向く方位）, width・height（板の幅・高さ m）,
 //             thickness（板の厚さ m）, z（板の下の端の高さ。地面から m）, tilt（後ろへ倒す角度。度）, style（steel ステンレスの箱に暗い文字 /
 //             white 白い板に薄い灰色の文字 / notice 白い板の上に緑の帯（帯の中の行は白、ほかは暗い文字） / dark 黒い板に白い文字（店の看板） / red 赤い板に白い文字 /
@@ -207,6 +207,7 @@ import { mainGate } from "./campus3dGatePlan.js";
 import { promenadePlan } from "./campus3dPromenadePlan.js";
 import { avenueLanding, southWalk } from "./campus3dSouthWalk.js";
 import { plazaFloorPlan } from "./campus3dTakiPlan.js";
+import { patioAnchor, patioDate, patioPlan } from "./campus3dTakiPatioPlan.js";
 import { foyerPlan, honkanPortal, landingSection } from "./campus3dHonkanFoyerPlan.js";
 import { carriagePorch } from "./campus3dHonkanPorchPlan.js";
 import { auditoriumFloor, lobbyPlan } from "./campus3dAuditoriumPlan.js";
@@ -232,6 +233,8 @@ import { southLabPlanting } from "./campus3dSouthLab.js";
 import { stationLobby } from "./campus3dTicketHall.js";
 import { mountTrackName, platformPlan, stationDisplays } from "./campus3dPlatform.js";
 import { stationTerraces, aboveStationCut, overStationTracks } from "./campus3dStationVolume.js";
+import { junctionPlan } from "./campus3dJunctionPlan.js";
+import { junctionStreet } from "./campus3dJunctionStreet.js";
 import { STREET_SHOPS } from "./campus3dStreetCatalog.js";
 import { avenueFixtures } from "./campus3dAvenueFixtures.js";
 import { toXY, toLngLat } from "./campusCoordinates.js";
@@ -1629,6 +1632,7 @@ export function detailView(features, { detail = false, level = "all" } = {}) {
   features=westCourts(circleWest(features));
   features=mainGate(features,toXY,toLngLat);
   features=promenadePlan(features);
+  features=junctionStreet(junctionPlan(features),offsetLine);
   features=southWalk(features);
   features=i1Forecourt(features.map(i1Approach));
   features=serviceRoad(features);
@@ -1641,6 +1645,7 @@ export function detailView(features, { detail = false, level = "all" } = {}) {
   features=sevenApproach(features);
   features=southFivePlan(lectureApproach(features));
   features=avenueLanding(southStore(features));
+  features=patioPlan(features);
   const floors = features.filter((f) => f.type === "floor" && f.host);
   if (!floors.length) return features;
   const hosts = new Set(floors.flatMap(floorHosts));
@@ -1832,15 +1837,17 @@ export const aliveOn = (f, day) => !day || ((!f.from || f.from <= day) && (!f.un
 // Only the filmed date has the earlier table and queue arrangement.
 // Pass it on the floor so mesh, collision and seat builds use the same plan.
 const supperOn = (features, day) => day===supperSurvey && features.some(f=>f.id==="w5-2f-floor");
-export function featuresAt(features, day) {
-  const current = day && features.some(isDated) ? features.filter(f=>aliveOn(f,day)) : features;
+const storedOn = (features, day) => day===patioDate && features.some(f=>f.id===patioAnchor);
+export function featuresAt(features, day, stored=storedOn(features,day)) {
+  let current = day && features.some(isDated) ? features.filter(f=>aliveOn(f,day)) : features;
+  if(stored)current=current.map(f=>f.id===patioAnchor?{...f,patioStored:true}:f);
   return supperOn(current,day)
     ? current.map(f=>f.id==="w5-2f-floor"?{...f,supperSurvey:true}:f)
     : current;
 }
 // その日にある「日付のついた feature」の id（これが変わったときだけ描き直す）
-export const eraKey = (features, day) => features.filter((f) => isDated(f) && aliveOn(f, day)).map((f) => f.id).join("|")+
-  (supperOn(features,day)?"|w5-supper":"");
+export const eraKey = (features, day, stored=storedOn(features,day)) => features.filter((f) => isDated(f) && aliveOn(f, day)).map((f) => f.id).join("|")+
+  (supperOn(features,day)?"|w5-supper":"")+(stored?"|taki-stored":"");
 
 export function parseFeatures(json) {
   const list = Array.isArray(json) ? json : json && Array.isArray(json.features) ? json.features : [];

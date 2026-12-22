@@ -53,6 +53,28 @@ for(const [a,b] of frontRails()){
 // The walker can pass the join at v=5.7 even if a reversed wall
 // is drawn across it. Trace the actual triangles in both directions.
 const mesh=buildMesh(features.filter(f=>f.id.startsWith("kura-")),{groundAt,clip,pal:PALETTES.light});
+// The sliding leaves are animated separately. Even when the walking
+// mesh is clear, a static curtain-wall pane can still cover the doorway.
+const galleryDoor=mesh.doors.find(d=>Math.hypot(d.a[0]-97.116,d.a[1]-288.853)<.05);
+assert.equal(galleryDoor?.kind,"bi");
+const galleryRay=(fraction,height)=>{
+  const {a,b,n,z0}=galleryDoor;
+  const middle=a.map((x,i)=>x+(b[i]-x)*fraction);
+  const along=t=>worldOf(middle.map((x,i)=>x+n[i]*t));
+  const start=along(.25),end=along(-.25);
+  return {o:[...start,z0+height],d:[...end.map((x,i)=>x-start[i]),0]};
+};
+for(const s of [.08,.5,.92]){
+  for(const z of [.18,1.605,2.065]){
+    const hit=raycastMesh(mesh,galleryRay(s,z),["","cull","glass","veil"]);
+    assert.ok(!hit||hit.t>1,"A fixed surface crosses the gallery opening");
+  }
+}
+const curtain=buildMesh([get("a-main")],{groundAt,clip,pal:PALETTES.light});
+for(const [s,z] of [[-.22,1.605],[1.22,1.605],[.5,2.69]]){
+  const hit=raycastMesh(curtain,galleryRay(s,z),["glass"]);
+  assert.ok(hit && hit.t<1,"The glass around the entrance must remain");
+}
 for(const dx of [-.81,0,.81])for(const [v,s] of [[-15,1],[13.7,-1]]){
   const p=v=>worldOf(to(walkU(v)+dx,v));
   const a=p(v),d=p(v+s).map((q,i)=>q-a[i]);

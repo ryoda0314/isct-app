@@ -1,10 +1,17 @@
 // Limit only the extra furniture and room meshes requested by an outdoor
 // tour. Walls, door openings, collision, routing and seat picking still
 // use the complete set of floors. An empty Set is a valid exterior view.
-import { TOURS, ringDistance } from "./campus3dScenery.js";
+import { TOURS, WALK_VIEWS, overviewForStop, ringDistance } from "./campus3dScenery.js";
 
 const outdoor = new Map(TOURS.filter(t => ["campus","sakura","gate","pond","green","west"].includes(t.id))
   .map(t => [t.id,t]));
+// The station crossings are walking stops. A link opens the station's
+// overview first, but loading then follows the stop's own starting point.
+for(const stop of WALK_VIEWS){
+  if(!stop?.openAir || stop.floor)continue;
+  const parent=overviewForStop(stop);
+  if(parent?.air)outdoor.set(stop.id,{...parent,...stop});
+}
 const distance = (p,q) => Math.hypot(p[0]-q[0],p[1]-q[1]);
 
 export const isOpenAirTour = id => outdoor.has(id);

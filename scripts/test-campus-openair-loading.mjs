@@ -8,6 +8,7 @@ import { isOpenAirTour, openAirInteriors } from "../campus-sns/campus3dOpenAirRo
 import { avenueTrees } from "../campus-sns/campus3dTown.js";
 import { buildVeg, createVegLayer } from "../campus-sns/campus3dVeg.js";
 import { createDoorsLayer } from "../campus-sns/campus3dLayer.js";
+import { createStarField } from "../campus-sns/campus3dStars.js";
 import { pavingTiles } from "../campus-sns/campus3dPavingTiles.js";
 import {
   LIBRARY_TILE, LIBRARY_PATH, LIBRARY_REST, libraryPass,
@@ -160,7 +161,7 @@ test("streamed cells retain all vertex bytes, shoots, culling boxes and shadows"
 
 // Emulate a driver whose wood and leaf programs take several frames
 // to link. A synchronous status query while linking would freeze input.
-function driver(parallel=true,entry=null){
+function testGL(parallel,entry){
   const alive=new Set(), programs=[];
   const object=()=>{const handle={};alive.add(handle);return handle;};
   const drop=handle=>assert.ok(alive.delete(handle),"handle released twice");
@@ -189,6 +190,45 @@ function driver(parallel=true,entry=null){
     "vertexAttribDivisor","vertexAttribPointer","disable","enable","depthMask","drawArrays"])
     gl[name]=()=>{};
   gl.depthFunc=gl.blendFunc=()=>{};
+  return {gl,programs,alive};
+}
+
+test("night sky leaves the layer responsive during linking and releases pending or drawn stars",()=>{
+  for(const parallel of [true,false]){
+    for(const earlyExit of [true,false]){
+      const {gl,programs,alive}=testGL(parallel);
+      let drawn=0,vao,blend;
+      gl.ONE=1;gl.ONE_MINUS_SRC_ALPHA=771;
+      gl.getParameter=()=>assert.fail("synchronous readback in the sky pass");
+      gl.bufferSubData=gl.uniformMatrix3fv=gl.blendFuncSeparate=()=>{};
+      gl.bindVertexArray=h=>{vao=h;};
+      gl.blendFunc=(src,dst)=>{blend=[src,dst];};
+      gl.drawArraysInstanced=(mode,start,n,count)=>{
+        assert.ok(vao && n===4 && count>500);
+        drawn++;
+      };
+      const stars=createStarField(gl,"");
+      const draw=()=>stars.draw([],{},[],new Date("2026-11-06T19:38:28+09:00"),0,{clientWidth:960,clientHeight:540});
+      if(parallel){
+        assert.equal(draw(),false);
+        assert.equal(drawn,0);
+      }
+      if(!earlyExit){
+        programs[0].ready=true;
+        assert.equal(draw(),true);
+        assert.equal(draw(),true);
+        assert.equal(drawn,2);
+        assert.equal(vao,null);
+        assert.deepEqual(blend,[1,771]);
+      }
+      stars.remove();
+      assert.equal(alive.size,0);
+    }
+  }
+});
+
+function driver(parallel=true,entry=null){
+  const {gl,programs,alive}=testGL(parallel,entry);
   const rendering=[];
   gl.useProgram=p=>rendering.push(p);
   const layer=entry ? createDoorsLayer({

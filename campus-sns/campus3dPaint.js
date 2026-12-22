@@ -9,6 +9,8 @@
 import { cumulative, offsetLine, pointInRing, ringArea, toLngLat, toXY, treeBedRing } from "./campus3dFeatures.js";
 import { isDeckPlank } from "./campus3dPavingTiles.js";
 import { roadInsetFootprint } from "./campus3dRoadInsets.js";
+import { junctionBands, plazaBed, plazaSigns, plazaWell } from "./campus3dJunctionStreet.js";
+import { southCentre, riderBars } from "./campus3dJunctionSouth.js";
 
 // 路面の種類（塗る色は明るい地図・暗い地図それぞれ）
 export const SURFACE_KINDS = {
@@ -103,12 +105,14 @@ const PAVING_COLORS = {
   lightDeck: { light: "#b9b1a2", dark: "#504c45" },
 };
 const INSET_COLORS = {
+  junctionKerb: {light:"#a6a39d",dark:"#595652"},
   oxideAsphalt: { light: "#91675e", dark: "#443533" },
   graniteCourse: { light: "#b8b5ad", dark: "#565958" }, slotDrain: { light: "#6a6a64", dark: "#36393a" },
   grate: { light: "#45474a", dark: "#25282a" }, ironCover: { light: "#595853", dark: "#303032" },
   resurfacing: { light: "#505054", dark: "#292a2d" }, borderCourse: { light: "#686866", dark: "#343537" },
 };
-export const surfaceColor = f => f.nomiTint || f.storePaving || (f.westLawn && {light:"#adc976",dark:"#303527"}) ||
+export const surfaceColor = f => f.nomiTint || f.storePaving || f.junctionTint || (f.junctionCarriage && SURFACE_KINDS.road) ||
+  (f.westLawn && {light:"#adc976",dark:"#303527"}) ||
   (f.paving==="gateAshlar" && f.id==="ent-plaza" && {light:"#d9d7d2",dark:"#525252",ground:"paleStone"}) ||
   (f.wornLane && {light:"#b1afab",dark:"#414343"}) ||
   (f.laneStrip && {light:"#c8c1ad",dark:"#45423c"}) || INSET_COLORS[f.roadInset] ||
@@ -139,8 +143,9 @@ const poly = (pts, props) => ({ type: "Feature", properties: props, geometry: { 
 const multi = (mp, props) => ({ type: "Feature", properties: props, geometry: { type: "MultiPolygon", coordinates: mp.map((p) => p.map((r) => r.map(toLngLat))) } });
 const closed = (pts) => [[...pts, pts[0]]];
 
-// A warning strip has ten rows of studs across its 60 cm width.
-function warningStuds(path) {
+// Five rows per 30 cm tile. Some curb cuts have a single row of tiles.
+function warningStuds(path,width=.60) {
+  const rows=Math.max(1,Math.round(width/.06));
   const studs = [];
   for (let i = 1; i < path.length; i++) {
     const [x0, y0] = path[i - 1], [x1, y1] = path[i];
@@ -148,8 +153,8 @@ function warningStuds(path) {
     if (length < 0.06) continue;
     const ux = (x1 - x0) / length, uy = (y1 - y0) / length;
     for (let s = 0.03; s < length; s += 0.06) {
-      for (let j = 0; j < 10; j++) {
-        const t = (j - 4.5) * 0.06;
+      for (let j = 0; j < rows; j++) {
+        const t = (j - (rows-1)*.5) * 0.06;
         const x = x0 + s * ux - t * uy, y = y0 + s * uy + t * ux;
         studs.push(closed([[x - 0.012, y], [x, y + 0.012], [x + 0.012, y], [x, y - 0.012]]));
       }
@@ -165,15 +170,15 @@ const bar = (a, b, w) => {
 };
 
 // 横断歩道：a→b（渡る向き）に沿って縞を並べる。縞は渡る向きに直角で、長さ width
-export function crosswalkBars(a, b, width) {
+export function crosswalkBars(a, b, width, pitch=BAR+GAP) {
   const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
   if (len < BAR) return [];
   const ux = dx / len, uy = dy / len;
-  const n = Math.max(1, Math.floor((len + GAP) / (BAR + GAP)));
-  const start = (len - (n * BAR + (n - 1) * GAP)) / 2; // まん中にそろえる
+  const n = Math.max(1, Math.floor((len + pitch - BAR) / pitch));
+  const start = (len - ((n-1)*pitch+BAR)) / 2; // まん中にそろえる
   const out = [];
   for (let i = 0; i < n; i++) {
-    const s = start + i * (BAR + GAP) + BAR / 2;
+    const s = start + i * pitch + BAR / 2;
     const c = [a[0] + ux * s, a[1] + uy * s];
     // 縞の向きは渡る向きに直角（長さ width、幅 BAR）
     const p = [c[0] - uy * (width / 2), c[1] + ux * (width / 2)], q = [c[0] + uy * (width / 2), c[1] - ux * (width / 2)];
@@ -186,7 +191,9 @@ export function crosswalkBars(a, b, width) {
 // Group identical shades in one draw feature. The gaps reveal the actual surface underneath.
 function crossingFinish(bars, finish, id, tone) {
   const blocks = finish === "block";
-  const shades = blocks ? ["#c5c3be","#d0cec6","#dedbd1"] : ["#c3c2bc","#c8c7c1","#c6c5be"];
+  const junction = finish === "junction";
+  const shades = blocks ? ["#c5c3be","#d0cec6","#dedbd1"] :
+    junction ? ["#e6e4dc","#dbdcd8","#e0dfda"] : ["#c3c2bc","#c8c7c1","#c6c5be"];
   const groups = shades.map(() => []);
   bars.forEach(([a,b,,d], index) => {
     const span = Math.hypot(b[0]-a[0], b[1]-a[1]);
@@ -195,14 +202,14 @@ function crossingFinish(bars, finish, id, tone) {
     let seed = 617 + index;
     const random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     if (!blocks) {
-      const segments = Math.ceil(span/.085), top = [], bottom = [];
+      const segments = Math.ceil(span/(junction?.18:.085)), top = [], bottom = [];
       for (let k=0; k<=segments; k++) {
         top.push(at(span*k/segments,random()*.044));
         bottom.push(at(span*k/segments,1-random()*.044));
       }
       const stripe = closed([...top,...bottom.reverse()]);
       for (let j=0; j<6; j++) for (let k=0; k<segments; k++) {
-        if (random()>.48) continue;
+        if (random()>(junction?.047:.48)) continue;
         const x = (k+.40+.18*random())*span/segments, y = (j+.45+.12*random())/6;
         const rx = (.10+.24*random())*span/segments, ry = .018+.034*random();
         const chip = [at(x-rx,y),at(x-rx*.32,y+ry),at(x+rx,y+ry*.46),at(x+rx*.56,y-ry)];
@@ -224,7 +231,10 @@ function crossingFinish(bars, finish, id, tone) {
       }
     }
   });
-  return groups.flatMap((group,i) => group.length ? [multi(group,{id,color:tone({light:shades[i],dark:blocks ? "#777771" : "#848581"})})] : []);
+  return groups.flatMap((group,i) => group.length ? [multi(group,{
+    id,color:tone({light:shades[i],dark:blocks ? "#777771" : junction ? "#b4b5b1" : "#848581"}),
+    ...(junction ? {junctionStripe:"white"} : {})
+  })] : []);
 }
 
 // 折れ線を幅 w の帯（区間ごとの四角）に。dash = [引く, あける] なら破線
@@ -525,6 +535,7 @@ function cutBy(ri, rj, through = [false, false]) {
 // 道の線（外側線・車線境界線・中央線）：[{ pts, dash, color }]
 function roadLines(r) {
   const { f, xy, hw } = r;
+  if(f.junctionSouth && xy.length===4)return southCentre(xy);
   const out = [];
   const ei = hw >= 2 ? 0.5 : 0.25; // 外側線は車道のふちからこれだけ内側
   if (f.edge) out.push({ pts: offsetLine(xy, hw - ei), color: "white" }, { pts: offsetLine(xy, -(hw - ei)), color: "white" });
@@ -620,6 +631,10 @@ export function paintFeatures(features, dark = false, pc = null) {
   const GROUND_OF = { grove:"ground", courtApron:"ground",court:"ground",pond:"ground",lawn: "lawn", green: "lawn", shrubs: "lawn", turf: "ground", soil: "ground", gravel: "ground", stones: "ground", paint: "paint" };
   const tone = (k, kind) => (typeof dark?.ground === "function" && kind ? dark.ground(k, GROUND_OF[kind] || "road") : tone0(k));
   const layers = Object.fromEntries(SURFACE_ORDER.map((k) => [k, []]));
+  // S__47104021–23. Two worn rectangles along the same path through
+  // the square. Only the near one has a clearly legible heading.
+  const inSquare=features.some(f=>f.stationCrown===1);
+  const notices=inSquare && plazaSigns.map(toLngLat);
   const surveyedLawns = [];
   const paint = [];
   const fine = []; // 寄ったときだけ描く細かいもの（木の床の板の目地）
@@ -627,17 +642,35 @@ export function paintFeatures(features, dark = false, pc = null) {
   const crosswalks = features.filter((f) => f.type === "crosswalk" && f.coords.length >= 2).map((f) => [toXY(f.coords[0]), toXY(f.coords[1]), f.width || 4]);
   const rg = pc && roads.length ? roadGeometry(roads, crosswalks, pc) : null;
   if (rg) {
+    // Clip the automatically generated edge too, otherwise a second kerb
+    // cuts across the new bar ends and the blind guidance line.
+    const junction=features.filter(f=>f.junctionCarriage || f.junctionApron);
+    if(junction.length && rg.sidewalk.length){
+      // Follow the actual limits of each surveyed footway. A bounding
+      // rectangle used to remove part of the older paving at the corners.
+      const mask=junction.map(f=>closed(f.coords.map(toXY)));
+      // closed() returns a polygon. grid() takes a multipolygon for
+      // each operand, so keep the rings together as one clipping mask.
+      const outside=clip(pc,"difference",rg.sidewalk,mask);
+      if(outside.length)rg.sidewalk=outside;
+    }
     if (rg.carriage.length) layers.road.push(multi(rg.carriage, { color: tone(SURFACE_KINDS.road, "road"), paving: "asphalt" }));
     if (rg.sidewalk.length) layers.walk.push(multi(rg.sidewalk, { kind: "walk", color: tone(SURFACE_KINDS.walk, "walk"), edge: 1, curb: tone(CURB, "road") }));
     for (const { color, mp } of rg.lines) paint.push(multi(mp, { color: tone(PAINT[color], "paint") }));
   }
   for (const f of features) {
+    if (f.stationCrown===1 && f.type==="tree") {
+      // The unseated middle tree has a narrow brick lip. Drape its
+      // soil as well as the lip over the same sloping plaza as the feet.
+      for(const [j,[r,tint]] of plazaWell.entries())layers.soil.push(poly(plazaBed(toXY(f.coords[0]),r),
+        {id:f.id,color:tone(tint,"soil"),paving:j?"rootBed":undefined}));
+    }
     if (f.type === "wall" && f.style === "treeSeat") {
       const bed = treeBedRing(f.coords.slice(0, -1).map(toXY), f.thickness);
       layers.soil.push(poly(bed, { id: f.id, color: tone({ light: "#62583e", dark: "#29271d" }, "soil"), paving: "rootBed" }));
     }
     if (f.type !== "surface" || f.terrainOnly) continue;
-    if (f.roadInset === "paverHatch") continue; // The steel frame retains the pavement inside it.
+    if (f.roadInset === "paverHatch" || f.roadInset === "ringHatch") continue; // Steel frame around retained pavers.
     const pts = roadInsetFootprint(f.coords.map(toXY), f.roadInset);
     if (pts.length < 3) continue;
     const gardenPath=f.kind==="gravel" && f.id?.startsWith("oky-land-");
@@ -649,6 +682,9 @@ export function paintFeatures(features, dark = false, pc = null) {
         green:"groundcover", shrubs:"groundcover", soil:"rootBed", lawn:"grass",
         grove:"forestFloor",turf:"artificialGrass",court:"courtSand",courtApron:"courtSand" })[f.kind]);
     const material = paving ? { paving, pavingBearing: f.pavingBearing ?? (forecourt ? 97.6 : undefined) } : {};
+    if(notices && paving==="stationSetts" && (f.id==="stn-plaza" || f.id==="x-corner-ne"))
+      material.stationNotices=notices;
+    if(f.junctionCarriage && paving==="asphalt")material.junctionCarriage=true;
     const texturedBoards = f.boards && isDeckPlank(paving);
     if (texturedBoards) [material.pavingBoardWidth, material.pavingBearing] = f.boards;
     if (f.pavingHoles?.length) material.pavingHoles = f.pavingHoles;
@@ -687,11 +723,17 @@ export function paintFeatures(features, dark = false, pc = null) {
       for (const q of hatchBars(pts, f.angle ?? 45)) paint.push(poly(q, { id: f.id, color: white }));
     }
   }
+  const traces=[];
   for (const f of features) {
     if (f.type === "marking") {
       const k = MARKING_KINDS[f.kind] || MARKING_KINDS.solid;
       const finish = TACTILE_FINISH[f.finish];
-      const color = tone(finish?.base || (f.finish === "faded" && FADED_PAINT[k.color]) || PAINT[k.color]);
+      const color = tone(f.wornEdge ? {light:"#bdbdc1",dark:"#767878"} :
+        finish?.base || (f.finish === "faded" && FADED_PAINT[k.color]) || PAINT[k.color]);
+      if(f.junctionCycle){
+        for(const q of riderBars(f.coords.map(toXY)))paint.push(poly(q,{id:f.id,color}));
+        continue;
+      }
       if (k.text) {
         const path = f.coords.map(toXY), size = f.size || 1.8;
         const strokes = roadTextBars(path, f.text, size, f.width || k.width);
@@ -702,7 +744,12 @@ export function paintFeatures(features, dark = false, pc = null) {
       if (k.arrow) { for (const q of arrowBars(f.coords.map(toXY), f.width || k.width)) paint.push(poly(q, { id: f.id, color })); continue; }
       const path = f.coords.map(toXY);
       const strips = lineBars(path, f.width || k.width, k.dash);
-      if (f.finish === "block") paint.push(...crossingFinish(strips, f.finish, f.id, tone));
+      if (f.wornEdge) {
+        // Keep old paint below the present-day white bands, irrespective
+        // of the order of the original editor features.
+        for(const q of strips)traces.push(poly(q,{id:f.id,color,
+          junctionStripe:f.id==="x-side-w" ? "edge" : "trace"}));
+      } else if (f.finish === "block") paint.push(...crossingFinish(strips, f.finish, f.id, tone));
       else for (const q of strips) paint.push(poly(q, { id: f.id, color }));
       if (f.kind === "tactile") {
         const rib = tone(finish?.relief || { light: "#f4cf59", dark: "#ab933e" });
@@ -711,20 +758,21 @@ export function paintFeatures(features, dark = false, pc = null) {
         }
       }
       if (f.kind === "tactileWarning") {
-        const studs = warningStuds(path);
+        const studs = warningStuds(path, f.width || k.width);
         if (studs.length) paint.push(multi(studs, { id: f.id, color: tone(finish?.relief || { light: "#f5d46a", dark: "#b49843" }) }));
       }
     } else if (f.type === "crosswalk" && f.coords.length >= 2) {
       const [a, b] = f.coords.map(toXY);
       const color = tone(PAINT.white);
-      const bars = crosswalkBars(a, b, f.width || 4);
+      const full = crosswalkBars(a, b, f.width || 4,f.stripePitch);
+      const bars = f.junctionCrossing ? junctionBands(full,f.junctionCrossing) : full;
       if (f.finish) paint.push(...crossingFinish(bars, f.finish, f.id, tone));
       else for (const q of bars) paint.push(poly(q, { id: f.id, color }));
     }
   }
   return {
     surfaces: { type: "FeatureCollection", features: SURFACE_ORDER.flatMap(k => k === "road" ? layers.road.concat(surveyedLawns) : layers[k]) },
-    paint: { type: "FeatureCollection", features: paint },
+    paint: { type: "FeatureCollection", features: traces.length ? traces.concat(paint) : paint },
     fine: { type: "FeatureCollection", features: fine },
   };
 }

@@ -24,6 +24,13 @@ class Coach extends MarketModel {
     // Bits 4–5 encode travel of the left/right sliding leaf. Which side
     // of the train opens is set per instance, independently of travel.
     this.v[10*i+9]=(mat.type || 0)+(this.motion || 0);
+    if(mat.type===15){
+      // Preserve the existing vertex format. This panel takes its colour
+      // from the service atlas. U increases to a passenger's right on
+      // either side of the aisle, including the reverse-facing rear cab.
+      this.v[10*i+6]=.5+Math.sign(p[1])*(p[0]-mat.center)/.784;
+      this.v[10*i+7]=(3.24-p[2])/.091;
+    }
     return i;
   }
   side(y,x0,x1,z0,z1,mat) {
@@ -164,7 +171,7 @@ function carriage(m,end,cab) {
       const x=stops[j];
       doors(m,x,sg);
       m.side(sg*(W-.141),x-.412,x+.412,3.135,3.25,"#303640");
-      m.side(sg*(W-.145),x-.392,x+.392,3.149,3.24,finish(5,"#96bdcf"));
+      m.side(sg*(W-.145),x-.392,x+.392,3.149,3.24,{type:15,color:"#ffffff",center:x});
       const l=x+.65,r=j+1<stops.length ? stops[j+1]-.65:end;
       const driver=j===stops.length-1&&cab;
       sideBay(m,sg,l,r,driver);

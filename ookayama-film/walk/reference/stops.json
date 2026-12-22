@@ -1,0 +1,2268 @@
+[
+ {
+  "key": "station",
+  "name": "大岡山駅",
+  "en": "Ookayama Station",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   159.95,
+   275.64,
+   35.02523266149714,
+   51,
+   104,
+   62
+  ]
+ },
+ {
+  "key": "concourse",
+  "area": "station",
+  "name": "中央改札前",
+  "en": "Central gate",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   174.23,
+   286.39,
+   34.614999999999995,
+   73,
+   90,
+   63
+  ]
+ },
+ {
+  "key": "arcade",
+  "area": "station",
+  "name": "北口への通路",
+  "en": "North passage",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   171.98,
+   293.36,
+   34.614999999999995,
+   -17,
+   91,
+   64
+  ]
+ },
+ {
+  "key": "platform12",
+  "area": "station",
+  "name": "駅 B1・1・2番線",
+  "en": "B1 · Platforms 1–2",
+  "floor": "stnb1-p12",
+  "host": "stn-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   177.607,
+   276.764,
+   27.555,
+   249.71,
+   90,
+   58
+  ]
+ },
+ {
+  "key": "platform34",
+  "area": "station",
+  "name": "駅 B1・3・4番線",
+  "en": "B1 · Platforms 3–4",
+  "floor": "stnb1-p34",
+  "host": "stn-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   176.812,
+   294.476,
+   27.555,
+   253.71,
+   89,
+   55
+  ]
+ },
+ {
+  "key": "stationRow",
+  "area": "station",
+  "name": "大岡山駅前の店舗",
+  "en": "Station storefronts",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   180,
+   265.5,
+   33.953956179339436,
+   178.15,
+   107.5,
+   57
+  ]
+ },
+ {
+  "key": "bankStreet",
+  "area": "station",
+  "name": "正門前の交差点",
+  "en": "Main Gate junction",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   147,
+   238,
+   35.133477536106945,
+   130.1,
+   101,
+   56
+  ]
+ },
+ {
+  "key": "tokyu",
+  "name": "東急ストア 大岡山店",
+  "en": "Tokyu Store Ookayama",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   125.02874882805362,
+   256.93787371697357,
+   35.004999999999995,
+   258.4200000000001,
+   96,
+   65
+  ]
+ },
+ {
+  "key": "tokyuFruit",
+  "area": "tokyu",
+  "name": "東急ストア・青果",
+  "en": "Tokyu Store · Produce",
+  "floor": "ts-sales-1f",
+  "host": "ts-store-e",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   109.30040766622247,
+   253.3448195430085,
+   35.074999999999996,
+   264.25,
+   81.5,
+   69
+  ]
+ },
+ {
+  "key": "tokyuAisle",
+  "area": "tokyu",
+  "name": "東急ストア・調味料",
+  "en": "Tokyu Store · Seasonings",
+  "floor": "ts-sales-1f",
+  "host": "ts-store-e",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   77.44291863583443,
+   252.18016608437577,
+   35.074999999999996,
+   162.85000000000002,
+   82,
+   65
+  ]
+ },
+ {
+  "key": "tokyuFish",
+  "area": "tokyu",
+  "name": "東急ストア・鮮魚と惣菜",
+  "en": "Tokyu Store · Fish & deli",
+  "floor": "ts-sales-1f",
+  "host": "ts-store-e",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   66.29301934671138,
+   239.3092501945716,
+   35.074999999999996,
+   275.25,
+   84,
+   66
+  ]
+ },
+ {
+  "key": "tokyuCheckout",
+  "area": "tokyu",
+  "name": "東急ストア・レジ",
+  "en": "Tokyu Store · Checkout",
+  "floor": "ts-sales-1f",
+  "host": "ts-store-e",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   94.98921718295274,
+   260.60023682608534,
+   35.074999999999996,
+   77.75,
+   80.3,
+   64
+  ]
+ },
+ {
+  "key": "kuramae",
+  "name": "蔵前会館 駅前広場",
+  "en": "Kuramae · Station plaza",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   134.511,
+   286.25,
+   35.746962061694354,
+   276.4,
+   102,
+   63
+  ]
+ },
+ {
+  "key": "kuraDeck",
+  "area": "kuramae",
+  "name": "蔵前会館 2階デッキ",
+  "en": "Kuramae · Upper walkway",
+  "bridge": "kura-walk",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   77.939,
+   268.089,
+   40.65698974126904,
+   9.36,
+   94,
+   63
+  ]
+ },
+ {
+  "key": "kuraGallery",
+  "area": "kuramae",
+  "name": "蔵前会館 ギャラリー",
+  "en": "Kuramae · Gallery",
+  "floor": "kura-a-1f",
+  "host": "kura-a-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   96.422,
+   288.049,
+   36.508475427269,
+   244.5,
+   94,
+   65
+  ]
+ },
+ {
+  "key": "kuraHall",
+  "area": "kuramae",
+  "name": "くらまえホール",
+  "en": "Kuramae Hall",
+  "floor": "kura-a-1f",
+  "host": "kura-a-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   84.987,
+   305.087,
+   36.508475427269,
+   227.5,
+   98,
+   64
+  ]
+ },
+ {
+  "key": "royalBlue",
+  "area": "kuramae",
+  "name": "ロイアルブルーホール",
+  "en": "Royal Blue Hall",
+  "floor": "kura-a-1f",
+  "host": "kura-a-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   100.626,
+   300.777,
+   36.508475427269,
+   82.5,
+   91,
+   65
+  ]
+ },
+ {
+  "key": "blueTerminal",
+  "area": "kuramae",
+  "name": "ブルーターミナル",
+  "en": "Blue Terminal",
+  "floor": "kura-a-2f",
+  "host": "kura-a-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   102.421,
+   295.569,
+   40.608475427269,
+   71.5,
+   91,
+   62
+  ]
+ },
+ {
+  "key": "kuraMeeting",
+  "area": "kuramae",
+  "name": "蔵前会館 大会議室",
+  "en": "Kuramae · Conference room",
+  "floor": "kura-b-2f",
+  "host": "kura-b-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   103.259,
+   279.45,
+   40.60698974126903,
+   142.5,
+   87,
+   68
+  ]
+ },
+ {
+  "key": "gate",
+  "name": "正門と百年記念館",
+  "en": "Main gate",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   144.7,
+   247.38,
+   34.95563279190217,
+   190.5,
+   91,
+   64
+  ]
+ },
+ {
+  "key": "centennial",
+  "area": "gate",
+  "name": "百年記念館 正面",
+  "en": "Centennial Hall · Front",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   134.055,
+   196.182,
+   35.57746266029543,
+   -33,
+   113,
+   58
+  ]
+ },
+ {
+  "key": "taki",
+  "name": "Taki Plaza",
+  "en": "Taki Plaza",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   85.369,
+   189.269,
+   35.47440375101778,
+   160,
+   96,
+   61
+  ]
+ },
+ {
+  "key": "takiEvent",
+  "area": "taki",
+  "name": "滝プラザ B2 イベントスペース",
+  "en": "Taki B2 · Event space",
+  "floor": "taki-int-b2",
+  "host": "bmvj4e1wfjq0s",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   106.482,
+   163.941,
+   27.509834594369476,
+   199.629,
+   90,
+   64
+  ]
+ },
+ {
+  "key": "takiWorkshop",
+  "area": "taki",
+  "name": "滝プラザ B2 ワークショップ",
+  "en": "Taki B2 · Workshop",
+  "floor": "taki-int-b2",
+  "host": "bmvj4e1wfjq0s",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   109.657,
+   145.957,
+   27.509834594369476,
+   214.409,
+   84,
+   65
+  ]
+ },
+ {
+  "key": "takiPiano",
+  "area": "taki",
+  "name": "滝プラザ B2 ピアノ側",
+  "en": "Taki B2 · Piano side",
+  "floor": "taki-int-b2",
+  "host": "bmvj4e1wfjq0s",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   96.42,
+   147.885,
+   27.509834594369476,
+   121.629,
+   86,
+   64
+  ]
+ },
+ {
+  "key": "takiEntry",
+  "area": "taki",
+  "name": "滝プラザ B1 エントランス",
+  "en": "Taki B1 · Entrance",
+  "floor": "taki-int-b1",
+  "host": "bmvj4e1wfjq0s",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   106.072,
+   170.621,
+   31.009834594369476,
+   7.629,
+   88,
+   61
+  ]
+ },
+ {
+  "key": "takiGallery",
+  "area": "taki",
+  "name": "滝プラザ 1F ロビー",
+  "en": "Taki 1F · Lobby",
+  "floor": "taki-int-1f",
+  "host": "bmvj4e1wfjq0s",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   114.491,
+   155.285,
+   35.50983459436947,
+   236.629,
+   93,
+   62
+  ]
+ },
+ {
+  "key": "takiStudio",
+  "area": "taki",
+  "name": "滝プラザ 2F アトリエ前",
+  "en": "Taki 2F · Studio",
+  "floor": "taki-int-2f",
+  "host": "bmvj4e1wfjq0s",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   104.837,
+   144.64,
+   39.36983459436947,
+   224.629,
+   84,
+   64
+  ]
+ },
+ {
+  "key": "library",
+  "name": "大岡山図書館",
+  "en": "Ookayama Library",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   58.83,
+   145.34,
+   35.48462243977283,
+   327,
+   98,
+   60
+  ]
+ },
+ {
+  "key": "libHall",
+  "area": "library",
+  "name": "図書館 B1 閲覧ホール",
+  "en": "Library B1 · Reading room",
+  "floor": "lib-int-b1",
+  "host": "lib-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   66.873,
+   183.902,
+   31.005,
+   -76.9,
+   88,
+   61
+  ]
+ },
+ {
+  "key": "libNorth",
+  "area": "library",
+  "name": "図書館 B1 北側の書架",
+  "en": "Library B1 · North stacks",
+  "floor": "lib-int-b1",
+  "host": "lib-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   78.234,
+   210.342,
+   31.005,
+   253.08,
+   78,
+   62
+  ]
+ },
+ {
+  "key": "libAV",
+  "area": "library",
+  "name": "図書館 B1 視聴覚席",
+  "en": "Library B1 · Media area",
+  "floor": "lib-int-b1",
+  "host": "lib-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   84.848,
+   193.139,
+   31.005,
+   205,
+   80,
+   61
+  ]
+ },
+ {
+  "key": "libPC",
+  "area": "library",
+  "name": "図書館 B1 蔵書検索",
+  "en": "Library B1 · Catalogue",
+  "floor": "lib-int-b1",
+  "host": "lib-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   56.648,
+   185.361,
+   31.005,
+   129,
+   76,
+   62
+  ]
+ },
+ {
+  "key": "libLower",
+  "area": "library",
+  "name": "図書館 B2 地下書庫",
+  "en": "Library B2 · Lower stacks",
+  "floor": "lib-int-b2",
+  "host": "lib-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   52.963,
+   173.592,
+   27.505,
+   183.365,
+   84,
+   65
+  ]
+ },
+ {
+  "key": "libWell",
+  "area": "library",
+  "name": "図書館 B2 吹き抜け",
+  "en": "Library B2 · Atrium",
+  "floor": "lib-int-b2",
+  "host": "lib-under",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   74.155,
+   180.162,
+   27.505,
+   98.4,
+   93,
+   60
+  ]
+ },
+ {
+  "key": "libTwo",
+  "area": "library",
+  "name": "図書館 2F 学習棟",
+  "en": "Library 2F · Study wing",
+  "floor": "lib-int-2f",
+  "host": "lib-learn",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   46.577,
+   169.919,
+   40.30499999999999,
+   85.423,
+   85,
+   64
+  ]
+ },
+ {
+  "key": "libThree",
+  "area": "library",
+  "name": "図書館 3F 学習棟",
+  "en": "Library 3F · Study wing",
+  "floor": "lib-int-3f",
+  "host": "lib-learn",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   41.804,
+   188.43,
+   44.385,
+   162.492,
+   90,
+   68
+  ]
+ },
+ {
+  "key": "campus",
+  "name": "大岡山の全景",
+  "en": "Campus overview",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   52.18,
+   103.8,
+   35.904999999999994,
+   187.5,
+   99,
+   59
+  ]
+ },
+ {
+  "key": "sakura",
+  "name": "桜並木と芝生",
+  "en": "Cherry promenade",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   47.97,
+   68.79,
+   35.904999999999994,
+   7.5,
+   97,
+   60
+  ]
+ },
+ {
+  "key": "main",
+  "name": "本館と時計塔",
+  "en": "Main Building",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   44.68,
+   47.92,
+   35.904999999999994,
+   187.7,
+   107.3,
+   49
+  ]
+ },
+ {
+  "key": "porch",
+  "name": "本館 車寄せの5灯",
+  "en": "Main · Five lanterns",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   24.545,
+   18.997,
+   35.20549339803049,
+   105.38,
+   99.35,
+   44.7
+  ]
+ },
+ {
+  "key": "foyer",
+  "name": "本館 玄関ホール",
+  "en": "Main Building lobby",
+  "floor": "hon-int-1f-ent",
+  "host": "hon-block-24",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   39.24,
+   10.82,
+   35.925000000000004,
+   172,
+   101,
+   66
+  ]
+ },
+ {
+  "key": "westHall",
+  "area": "foyer",
+  "name": "本館1階 西廊下",
+  "en": "Main · 1F west corridor",
+  "floor": "hon-int-1f",
+  "host": "hon-block-24",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   19.5177,
+   1.9757,
+   36.205,
+   288.61,
+   86.36,
+   67
+  ]
+ },
+ {
+  "key": "eastHall",
+  "area": "foyer",
+  "name": "本館1階 東廊下",
+  "en": "Main · 1F east corridor",
+  "floor": "hon-int-1f",
+  "host": "hon-block-24",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   66.4959,
+   -4.819,
+   36.205,
+   281.91,
+   77,
+   67
+  ]
+ },
+ {
+  "key": "mb101",
+  "area": "lecture",
+  "name": "本館 M-B101",
+  "en": "Lecture room M-B101",
+  "floor": "hon-lect-int",
+  "host": "hon-lect-core",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   34.0516,
+   -31.2381,
+   31.355,
+   7.7,
+   83.86,
+   52.72
+  ]
+ },
+ {
+  "key": "mb104",
+  "area": "lecture",
+  "name": "本館 M-B104",
+  "en": "Lecture room M-B104",
+  "floor": "hon-lect-int",
+  "host": "hon-lect-core",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   33.4817,
+   -35.4528,
+   31.355,
+   187.7,
+   83.41,
+   48
+  ]
+ },
+ {
+  "key": "lecture",
+  "name": "本館 M-B107",
+  "en": "Lecture room M-B107",
+  "floor": "hon-lect-int",
+  "host": "hon-lect-core",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   31.5561,
+   -49.6782,
+   31.355,
+   187.7,
+   81,
+   64
+  ]
+ },
+ {
+  "key": "dining",
+  "name": "本館 第2食堂",
+  "en": "Dining hall 2",
+  "floor": "hon-int-b1",
+  "host": "hon-block-24",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -32.5293,
+   -20.1215,
+   32.205,
+   7.7,
+   85,
+   62
+  ]
+ },
+ {
+  "key": "auditorium",
+  "name": "70周年記念講堂",
+  "en": "70th Anniversary Hall",
+  "floor": "k70-int-hall-rear",
+  "host": "k70-body",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   16.32,
+   119.239,
+   35.955,
+   277.7,
+   84,
+   52
+  ]
+ },
+ {
+  "key": "lobby",
+  "name": "講堂 南窓のロビー",
+  "en": "Hall · South windows",
+  "floor": "k70-int-1f",
+  "host": "k70-body",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   21.82,
+   116.73,
+   35.95499999999999,
+   206.93,
+   90.71,
+   53
+  ]
+ },
+ {
+  "key": "stage",
+  "area": "auditorium",
+  "name": "講堂 舞台",
+  "en": "Auditorium stage",
+  "floor": "k70-int-hall",
+  "host": "k70-body",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -10.8,
+   123,
+   32.355,
+   97.7,
+   95,
+   52
+  ]
+ },
+ {
+  "key": "officeLane",
+  "name": "事務局4・5号館",
+  "en": "Administration 4–5",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   127.674,
+   114.081,
+   35.53186303670052,
+   122,
+   99,
+   68
+  ]
+ },
+ {
+  "key": "mailroom",
+  "area": "officeLane",
+  "name": "郵便仕分室",
+  "en": "Mail sorting room",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   109.308,
+   3.047,
+   35.30017610176422,
+   98,
+   92,
+   60
+  ]
+ },
+ {
+  "key": "eastOne",
+  "name": "東1号館 北玄関",
+  "en": "East 1 · North entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   91.482,
+   -98.361,
+   34.36835797470528,
+   223,
+   103,
+   66
+  ]
+ },
+ {
+  "key": "eastTwo",
+  "area": "eastOne",
+  "name": "東2号館 西玄関",
+  "en": "East 2 · West entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   33.897,
+   -98.966,
+   34.0668042842485,
+   98.2,
+   102.45,
+   57
+  ]
+ },
+ {
+  "key": "seven",
+  "name": "南4号館 セブン-イレブン",
+  "en": "South 4 · 7-Eleven",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   69.4765,
+   -158.6242,
+   33.602635794238985,
+   187.7,
+   85,
+   68
+  ]
+ },
+ {
+  "key": "s4",
+  "area": "seven",
+  "name": "南4号館 店舗向かいの玄関",
+  "en": "South 4 · Opposite the shop",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   61.7747,
+   -159.265,
+   33.62136588213657,
+   7.7,
+   90,
+   63
+  ]
+ },
+ {
+  "key": "circle1",
+  "area": "seven",
+  "name": "サークル棟1 生協前",
+  "en": "Clubhouse 1 · Co-op",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   86.191,
+   -136.9634,
+   33.82243403343595,
+   -90.1,
+   88,
+   66
+  ]
+ },
+ {
+  "key": "s2",
+  "area": "seven",
+  "name": "南2号館 工房への階段",
+  "en": "South 2 · Workshop steps",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   78.2462,
+   -180.8647,
+   33.39358135403096,
+   187.7,
+   68,
+   63
+  ]
+ },
+ {
+  "key": "s3",
+  "area": "seven",
+  "name": "南3号館 東玄関",
+  "en": "South 3 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   50.9355,
+   -187.2117,
+   33.355,
+   -82.3,
+   91,
+   62
+  ]
+ },
+ {
+  "key": "south",
+  "name": "南地区の並木道",
+  "en": "South avenue",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   88.12,
+   -154.58,
+   33.605,
+   190,
+   97,
+   58
+  ]
+ },
+ {
+  "key": "se2",
+  "area": "south",
+  "name": "南実験棟2 青い扉の前",
+  "en": "South Lab 2 · Blue doors",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   84.6384,
+   -176.2476,
+   33.4175,
+   86.28,
+   97,
+   63
+  ]
+ },
+ {
+  "key": "s1",
+  "area": "south",
+  "name": "南1号館 南玄関",
+  "en": "South 1 · South entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   21.0476,
+   -142.837,
+   33.5425,
+   -11.3,
+   90,
+   63
+  ]
+ },
+ {
+  "key": "s1n",
+  "area": "south",
+  "name": "南1号館 北玄関",
+  "en": "South 1 · North entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -15.1769,
+   -111.1689,
+   33.5425,
+   -154.3,
+   89,
+   62
+  ]
+ },
+ {
+  "key": "s1w",
+  "area": "south",
+  "name": "南1号館 西外階段",
+  "en": "South 1 · West stairs",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -48.4962,
+   -112.0556,
+   33.52465726706898,
+   -172.3,
+   103,
+   63
+  ]
+ },
+ {
+  "key": "se5",
+  "area": "south",
+  "name": "南実験棟5 外階段",
+  "en": "South Lab 5 · Stairs",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -12.999,
+   -109.247,
+   33.552800308932156,
+   -62.3,
+   100,
+   66
+  ]
+ },
+ {
+  "key": "se3",
+  "area": "south",
+  "name": "南実験棟3 外階段",
+  "en": "South Lab 3 · Stairs",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   21.8029,
+   -97.2239,
+   34.208894872960286,
+   -103.3,
+   99,
+   64
+  ]
+ },
+ {
+  "key": "se4",
+  "area": "south",
+  "name": "南実験棟4 東口",
+  "en": "South Lab 4 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   27.9605,
+   -159.4763,
+   33.426756807258684,
+   -83.3,
+   96,
+   62
+  ]
+ },
+ {
+  "key": "s7",
+  "area": "south",
+  "name": "南7号館 玄関",
+  "en": "South 7 · Entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -22.0963,
+   -167.3312,
+   33.5425,
+   -15.3,
+   88,
+   62
+  ]
+ },
+ {
+  "key": "s7w",
+  "area": "south",
+  "name": "南7号館 西外階段",
+  "en": "South 7 · West stairs",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -48.8015,
+   -153.2733,
+   33.34461735302375,
+   67.1,
+   109,
+   69
+  ]
+ },
+ {
+  "key": "s78",
+  "area": "south",
+  "name": "南7・8号館 5階渡り廊下",
+  "en": "South 7–8 · 5F bridge",
+  "floor": "s7-5f",
+  "host": "s7-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -20.549,
+   -163.3284,
+   49.67088463224499,
+   187.7,
+   89,
+   66
+  ]
+ },
+ {
+  "key": "s8",
+  "area": "south",
+  "name": "南8号館 玄関",
+  "en": "South 8 · Entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   0.6331,
+   -168.9401,
+   33.34560109007405,
+   175.7,
+   91,
+   63
+  ]
+ },
+ {
+  "key": "s8w",
+  "area": "south",
+  "name": "南8号館 西玄関",
+  "en": "South 8 · West entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -36.7314,
+   -182.386,
+   33.2108026778091,
+   91.7,
+   88,
+   58
+  ]
+ },
+ {
+  "key": "s9",
+  "area": "south",
+  "name": "南9号館 ガラス階段",
+  "en": "South 9 · Glass stairwell",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   12.721,
+   -223.4089,
+   32.85177046270326,
+   -9.3,
+   102,
+   72
+  ]
+ },
+ {
+  "key": "se1w",
+  "area": "south",
+  "name": "南実験棟1 西外階段",
+  "en": "South Lab 1 · West stairs",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -22.5412,
+   -194.878,
+   33.23,
+   184.7,
+   106,
+   67
+  ]
+ },
+ {
+  "key": "se1",
+  "area": "south",
+  "name": "南実験棟1 玄関",
+  "en": "South Lab 1 · Entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -9.2882,
+   -218.981,
+   32.97523865024093,
+   -13.3,
+   91,
+   62
+  ]
+ },
+ {
+  "key": "s6",
+  "area": "south",
+  "name": "南6号館 西側の並木",
+  "en": "South 6 · West avenue",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   81.548,
+   -214.3379,
+   33.105,
+   112.13,
+   94,
+   63
+  ]
+ },
+ {
+  "key": "s5",
+  "name": "南5号館 東玄関",
+  "en": "South 5 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   74.8363,
+   -239.2121,
+   33.17136507036747,
+   212.75,
+   98.88,
+   56
+  ]
+ },
+ {
+  "key": "s5w",
+  "area": "s5",
+  "name": "南5号館 西スロープ",
+  "en": "South 5 · West ramp",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -14.0061,
+   -239.3997,
+   32.71646828030334,
+   55.4,
+   90.7,
+   63
+  ]
+ },
+ {
+  "key": "s5n",
+  "area": "s5",
+  "name": "南5号館 北の階段",
+  "en": "South 5 · North steps",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   21.7703,
+   -225.422,
+   32.80875520025845,
+   187.3,
+   90.34,
+   59
+  ]
+ },
+ {
+  "key": "s5s",
+  "area": "s5",
+  "name": "南5号館 南スロープ",
+  "en": "South 5 · South ramp",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   19.4334,
+   -255.1437,
+   32.769078960513255,
+   332.31,
+   86.48,
+   61
+  ]
+ },
+ {
+  "key": "sl",
+  "name": "南講義棟 東玄関",
+  "en": "South Lecture · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   70.2221,
+   -261.1202,
+   32.644165803507356,
+   254.42,
+   93.62,
+   58
+  ]
+ },
+ {
+  "key": "ishikawadai",
+  "name": "石川台地区",
+  "en": "Ishikawadai",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   59,
+   -380.4,
+   31.555,
+   126,
+   107,
+   63
+  ]
+ },
+ {
+  "key": "i1",
+  "name": "石川台1号館 北玄関",
+  "en": "Ishikawadai 1 · North entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   90.26,
+   -380.4,
+   31.358226138421532,
+   186.6,
+   103,
+   58
+  ]
+ },
+ {
+  "key": "i2",
+  "name": "石川台2号館 東玄関",
+  "en": "Ishikawadai 2 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   100.348,
+   -352.543,
+   31.605,
+   276.9,
+   96,
+   64
+  ]
+ },
+ {
+  "key": "i3",
+  "name": "石川台3号館 西玄関",
+  "en": "Ishikawadai 3 · West entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   104.141,
+   -335.865,
+   31.70280232454242,
+   96.892,
+   100,
+   62
+  ]
+ },
+ {
+  "key": "i4",
+  "name": "石川台4号館 北西玄関",
+  "en": "Ishikawadai 4 · Northwest entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   126.414,
+   -392.954,
+   31.555,
+   96.46,
+   93,
+   62
+  ]
+ },
+ {
+  "key": "i5",
+  "name": "石川台5号館 東玄関",
+  "en": "Ishikawadai 5 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   122.098,
+   -468.144,
+   29.355,
+   276.5,
+   99,
+   63
+  ]
+ },
+ {
+  "key": "i6",
+  "name": "石川台6号館 北玄関",
+  "en": "Ishikawadai 6 · North entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   59.583,
+   -415.587,
+   29.305,
+   186.3,
+   104,
+   65
+  ]
+ },
+ {
+  "key": "i7",
+  "name": "石川台7号館 西玄関",
+  "en": "Ishikawadai 7 · West entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   71.246,
+   -301.825,
+   31.97395302375752,
+   186.723,
+   95,
+   58
+  ]
+ },
+ {
+  "key": "i7e",
+  "area": "i7",
+  "name": "石川台7号館 東玄関",
+  "en": "Ishikawadai 7 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   119.368,
+   -307.497,
+   32.0425,
+   186.723,
+   95,
+   58
+  ]
+ },
+ {
+  "key": "i7pass",
+  "area": "i7",
+  "name": "石川台7号館 ピロティ",
+  "en": "Ishikawadai 7 · Passage",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   103.35,
+   -302.739,
+   32.02371604903267,
+   186.723,
+   94,
+   58
+  ]
+ },
+ {
+  "key": "i8",
+  "name": "石川台8号館 北玄関",
+  "en": "Ishikawadai 8 · North entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   122.835,
+   -425.181,
+   29.309,
+   186.5,
+   91,
+   61
+  ]
+ },
+ {
+  "key": "i8lounge",
+  "area": "ishikawadai",
+  "name": "石川台8号館 ラウンジ",
+  "en": "Ishikawadai 8 · Lounge",
+  "floor": "i8-int-1f-e",
+  "host": "i8-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   131.15,
+   -431.7,
+   29.605,
+   272,
+   71.65,
+   54
+  ]
+ },
+ {
+  "key": "i9",
+  "name": "石川台9号館 西玄関",
+  "en": "Ishikawadai 9 · West entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   120.058,
+   -454.874,
+   29.355,
+   97.36,
+   100,
+   59
+  ]
+ },
+ {
+  "key": "kokusai",
+  "name": "国際交流会館 南玄関",
+  "en": "International House · South entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   73.319,
+   -518.52,
+   26.508123581398007,
+   6.66,
+   94,
+   63
+  ]
+ },
+ {
+  "key": "ihe",
+  "area": "kokusai",
+  "name": "国際交流会館 東階段",
+  "en": "International House · East steps",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   84.612,
+   -496.637,
+   28.70039002205507,
+   186.66,
+   97,
+   63
+  ]
+ },
+ {
+  "key": "tsubame",
+  "name": "つばめテラス",
+  "en": "Tsubame Terrace",
+  "floor": "w5-2f-floor",
+  "host": "w5-2f",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -42.843,
+   166.692,
+   35.80499999999999,
+   251.3,
+   79,
+   65
+  ]
+ },
+ {
+  "key": "tsubameSouth",
+  "area": "tsubame",
+  "name": "つばめテラス 南階段",
+  "en": "Tsubame Terrace · South stairs",
+  "floor": "w5-1f-floor",
+  "host": "w5-base",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -37.35692,
+   160.56253,
+   30.155,
+   252.5,
+   97,
+   63
+  ]
+ },
+ {
+  "key": "tsubamePlaza",
+  "area": "tsubame",
+  "name": "西5号館 南広場",
+  "en": "West 5 · South plaza",
+  "floor": "w5-1f-floor",
+  "host": "w5-base",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -34.09996,
+   156.56349,
+   29.566549446402586,
+   268.6,
+   78,
+   65
+  ]
+ },
+ {
+  "key": "tsubameMini",
+  "area": "tsubame",
+  "name": "西5号館 ミニショップ",
+  "en": "West 5 · Mini Shop",
+  "floor": "w5-1f-floor",
+  "host": "w5-base",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -32.36913,
+   162.35851,
+   30.155,
+   342.5,
+   89,
+   66
+  ]
+ },
+ {
+  "key": "tsubameEntry",
+  "area": "tsubame",
+  "name": "西5号館 食堂入口",
+  "en": "West 5 · Dining entrance",
+  "floor": "w5-2f-floor",
+  "host": "w5-2f",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -83.403,
+   146.618,
+   36.254999999999995,
+   342,
+   95,
+   66
+  ]
+ },
+ {
+  "key": "tsubameDeck",
+  "area": "tsubame",
+  "name": "つばめテラス 東デッキ",
+  "en": "Tsubame Terrace · East deck",
+  "floor": "w5-2f-floor",
+  "host": "w5-2f",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -30.5963,
+   175.4684,
+   36.254999999999995,
+   39,
+   85,
+   68
+  ]
+ },
+ {
+  "key": "west",
+  "name": "西6号館とグラウンド",
+  "en": "West 6 & field",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -129.43,
+   109.84,
+   25.205000000000002,
+   285,
+   104,
+   62
+  ]
+ },
+ {
+  "key": "westEight",
+  "area": "west",
+  "name": "西8号館E棟 大階段",
+  "en": "West 8E · Steps",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -38.62,
+   6.315,
+   31.255,
+   276.9,
+   99,
+   63
+  ]
+ },
+ {
+  "key": "westSteps",
+  "area": "west",
+  "name": "西1号館前 大階段",
+  "en": "West 1 · Long steps",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -38.8782,
+   26.8643,
+   31.205000000000002,
+   277.78,
+   69,
+   65
+  ]
+ },
+ {
+  "key": "westPassage",
+  "area": "west",
+  "name": "西8号館E棟 通り抜け",
+  "en": "West 8E · Passage",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -85.1062,
+   28.8404,
+   24.30106366727411,
+   187.78,
+   94,
+   63
+  ]
+ },
+ {
+  "key": "westEightHall",
+  "area": "west",
+  "name": "西8号館E棟 玄関2",
+  "en": "West 8E · Entrance 2",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -87.3363,
+   12.1486,
+   23.44,
+   96.798,
+   87,
+   61
+  ]
+ },
+ {
+  "key": "westEightW",
+  "area": "west",
+  "name": "西8号館W棟 通り抜け",
+  "en": "West 8W · Passage",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -108.9446,
+   3.1408,
+   23.0297779491651,
+   277.78,
+   91,
+   63
+  ]
+ },
+ {
+  "key": "westCourt",
+  "area": "west",
+  "name": "体育館前",
+  "en": "Sports Center",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -82.71,
+   37.3,
+   24.952810945136427,
+   328.11,
+   96,
+   61
+  ]
+ },
+ {
+  "key": "westOne",
+  "area": "west",
+  "name": "西1号館 正面",
+  "en": "West 1 · Arches",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -37.2,
+   60.3,
+   25.44013678005545,
+   275.78,
+   98,
+   61
+  ]
+ },
+ {
+  "key": "westNine",
+  "area": "west",
+  "name": "西9号館 北通路",
+  "en": "West 9 · North walk",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -70.82,
+   141.55,
+   26.25953949083435,
+   206.9,
+   103,
+   66
+  ]
+ },
+ {
+  "key": "westThree",
+  "area": "west",
+  "name": "西3号館 連絡橋",
+  "en": "West 3 · Bridge",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -41.65,
+   -27.56,
+   31.205000000000002,
+   277.8,
+   101,
+   61
+  ]
+ },
+ {
+  "key": "westLecture",
+  "area": "west",
+  "name": "西講義棟1・2",
+  "en": "West Lecture Halls",
+  "floor": "wl1-3f-lobby",
+  "host": "wl1-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -100.688,
+   -38.075,
+   31.640963460355216,
+   277.8,
+   91,
+   59
+  ]
+ },
+ {
+  "key": "westSeven",
+  "area": "west",
+  "name": "西7号館 連絡橋",
+  "en": "West 7 · Bridge",
+  "floor": "w7-3f",
+  "host": "w7-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -46.09,
+   -75.37,
+   31.863045684852597,
+   277.8,
+   92,
+   59
+  ]
+ },
+ {
+  "key": "westTwo",
+  "area": "west",
+  "name": "西2号館 講義室前",
+  "en": "West 2 · Lecture rooms",
+  "floor": "w3-4f",
+  "host": "w3-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -71.203,
+   -23.487,
+   35.2597779491651,
+   277.8,
+   90,
+   63
+  ]
+ },
+ {
+  "key": "westFour",
+  "area": "west",
+  "name": "西4号館 3階入口",
+  "en": "West 4 · Entrance",
+  "floor": "w4-3f",
+  "host": "w4-main",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -57.286,
+   -44.383,
+   31.65943128054733,
+   187.8,
+   92,
+   64
+  ]
+ },
+ {
+  "key": "westSix",
+  "area": "west",
+  "name": "西6号館 東玄関",
+  "en": "West 6 · East entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -140.735,
+   124.878,
+   24.855,
+   277.7,
+   92,
+   64
+  ]
+ },
+ {
+  "key": "westClubs",
+  "area": "west",
+  "name": "サークル棟3 ピロティ",
+  "en": "Club Building 3 · Arcade",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -172.063,
+   -9.454,
+   22.105,
+   174.89,
+   95,
+   65
+  ]
+ },
+ {
+  "key": "westClubTwo",
+  "area": "west",
+  "name": "サークル棟2 南側",
+  "en": "Club Building 2 · South",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   1.781,
+   156.104,
+   32.561608918839624,
+   8,
+   94,
+   63
+  ]
+ },
+ {
+  "key": "westRamp",
+  "area": "west",
+  "name": "つばめテラス 東スロープ",
+  "en": "Tsubame · East ramp",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -9.687,
+   175.969,
+   35.004999999999995,
+   250.9,
+   75,
+   62
+  ]
+ },
+ {
+  "key": "pond",
+  "name": "ひょうたん池",
+  "en": "Hyotan Pond",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -183.51,
+   229.46,
+   22.244399999981685,
+   9,
+   87,
+   61
+  ]
+ },
+ {
+  "key": "pondNorth",
+  "area": "pond",
+  "name": "ひょうたん池 北岸",
+  "en": "Hyotan Pond · North shore",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -191.575,
+   308.286,
+   21.916330499764992,
+   161,
+   82,
+   57
+  ]
+ },
+ {
+  "key": "wagener",
+  "area": "pond",
+  "name": "ワグネル記念碑",
+  "en": "Wagener Monument",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -166.777,
+   249.16,
+   25.470980046075077,
+   95,
+   91,
+   73
+  ]
+ },
+ {
+  "key": "northCourts",
+  "area": "pond",
+  "name": "北地区 テニスコート",
+  "en": "North tennis courts",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -105.881,
+   243.55,
+   32.705,
+   -64,
+   90,
+   67
+  ]
+ },
+ {
+  "key": "northMain",
+  "name": "北1号館と連絡通路",
+  "en": "North 1 and link",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -188.24,
+   191.74,
+   21.958135999978968,
+   312,
+   108,
+   61
+  ]
+ },
+ {
+  "key": "romance",
+  "area": "northMain",
+  "name": "ロマンス坂 桜並木",
+  "en": "Romance Hill · Cherry trees",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -111.46,
+   202.541,
+   30.355849697062265,
+   249,
+   87,
+   57
+  ]
+ },
+ {
+  "key": "romanceTop",
+  "area": "northMain",
+  "name": "ロマンス坂 坂上",
+  "en": "Romance Hill · Crest",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   7.27,
+   245.432,
+   38.151869599958836,
+   252,
+   88,
+   58
+  ]
+ },
+ {
+  "key": "northFork",
+  "area": "northMain",
+  "name": "北地区入口",
+  "en": "North district entrance",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -178.91,
+   188.303,
+   22.077999699963204,
+   347,
+   94,
+   59
+  ]
+ },
+ {
+  "key": "northWay",
+  "area": "northMain",
+  "name": "北2・3号館の間",
+  "en": "North 2–3 · Walkway",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -198.105,
+   186.65,
+   21.889457499976622,
+   269,
+   94,
+   60
+  ]
+ },
+ {
+  "key": "northLabs",
+  "area": "northMain",
+  "name": "北実験棟群",
+  "en": "North laboratories",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -259.23,
+   248.74,
+   22.185,
+   6,
+   94,
+   64
+  ]
+ },
+ {
+  "key": "hall80",
+  "area": "northMain",
+  "name": "80年記念館",
+  "en": "80th Anniversary Hall",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -5.983,
+   240.652,
+   37.47686999988991,
+   299,
+   100,
+   62
+  ]
+ },
+ {
+  "key": "green",
+  "name": "緑が丘と呑川",
+  "en": "Midorigaoka",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -320.1,
+   304,
+   22.264990963414395,
+   350,
+   93,
+   64
+  ]
+ },
+ {
+  "key": "nomiDeck",
+  "area": "green",
+  "name": "呑川 連絡橋の上",
+  "en": "Nomikawa · Footbridge",
+  "bridge": "oky-land-nomi-bridge",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -318.477,
+   339.13,
+   27.385,
+   259,
+   91,
+   67
+  ]
+ },
+ {
+  "key": "nomiWalk",
+  "area": "green",
+  "name": "呑川 緑道の植栽帯",
+  "en": "Nomikawa · Greenway",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -324.93,
+   349.2,
+   22.44053696666915,
+   178,
+   108,
+   67
+  ]
+ },
+ {
+  "key": "todoroki",
+  "area": "green",
+  "name": "轟橋 東詰",
+  "en": "Todoroki Bridge · East end",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -290.761,
+   188.23,
+   23.395,
+   275,
+   91,
+   58
+  ]
+ },
+ {
+  "key": "greenSchool",
+  "name": "緑が丘 附属高校の新校舎",
+  "en": "Midorigaoka · New high school",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -413.05,
+   387.68,
+   30.985,
+   5,
+   105,
+   67
+  ]
+ },
+ {
+  "key": "greenArena",
+  "area": "greenSchool",
+  "name": "緑が丘 アリーナ前",
+  "en": "Midorigaoka · Arena",
+  "exact": true,
+  "blocked": false,
+  "a": [
+   -367,
+   380.44,
+   29.115,
+   -38,
+   107,
+   63
+  ]
+ }
+]

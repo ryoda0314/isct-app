@@ -1,0 +1,7 @@
+work/
+preview/
+__pycache__/
+*.mp4
+audio/*.wav
+cartography/preview-*.png
+cartography/detail.png

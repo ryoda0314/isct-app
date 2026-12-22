@@ -43,8 +43,13 @@ export function mountPavement(map,features,look,clip) {
     map.removeFeatureState({source});
     layer.setData(data[name]);
   }
+  // The regular paint layer retains its geometry. Share just the
+  // fitted strip outlines with the paving worker, without copying any
+  // of that extra detail into the GeoJSON sent to the map.
+  const stripes=data.paint.features.filter(f=>f.properties.junctionStripe);
   return {
     surfaces:data.surfaces,
+    tiles:stripes.length ? {...data.surfaces,stripes} : data.surfaces,
     update(next){
       for(const g of groups){
         const color=shade(g.color,next);

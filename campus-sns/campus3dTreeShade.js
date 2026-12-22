@@ -1,6 +1,6 @@
 import { buildingRoof, toXY, offsetLine, prepareBridge } from "./campus3dFeatures.js";
 import { sunFrame } from "./campus3dSun.js";
-import { stationPlan } from "./campus3dStationVolume.js";
+import { entranceCanopy, stationPlan } from "./campus3dStationVolume.js";
 import { pavingCoverage } from "./campus3dPaverShade.js";
 import { shadeTiles } from "./campus3dShadeClient.js";
 import { SHADE_TILE } from "./campus3dShadeRaster.js";
@@ -45,8 +45,9 @@ export function groundCasters(features,ground) {
     if (area<.004 || (fine && base>.46)) continue;
     if(f.stationApron && f.groundRef) {
       const {at}=stationPlan(f.groundRef,toXY);
-      out.push({xy:[at(-3.53,6.4),at(-3.53,-13),at(-.03,-13),at(-.03,6.4)],
-        base:4.13,heights:[4.61,4.61,4.686,4.686],suspended:true});
+      const {depth,end}=entranceCanopy(f);
+      out.push({xy:[at(-depth,6.4),at(-depth,end),at(-.03,end),at(-.03,6.4)],
+        base:f.stationWestEntry?4.45:4.13,heights:[4.61,4.61,4.686,4.686],suspended:true});
     }
     const roof=buildingRoof(f);
     const heights=xy.map(p=>Math.max(base,roof.hAt(p)));

@@ -12,6 +12,7 @@ import { roomChunks } from "./campus3dRoomChunks.js";
 import { indexSurface } from "./campus3dIndex.js";
 import { surfaceRuns } from "./campus3dSurfaceRuns.js";
 import { toneOf } from "./campus3dSky.js";
+import { prepareFloorLights } from "./campus3dFloorMaterials.js";
 
 setMeshPacking(true);
 let view = null;
@@ -55,6 +56,7 @@ self.onmessage = async ({ data }) => {
       // 時刻の色（campus3dSky の lookFor の tone と同じ：look.f の割合で昼・夜の色を混ぜる）
       tone: data.toneF ? (d, n) => toneOf(data.toneF, d, n) : null,
     });
+    prepareFloorLights(res.lightPlans);
     const t1 = performance.now();
     // 本館・講堂の家具は室内だけでも大きい。頂点を共有する前に、順序を
     // 変えない小さな範囲の外接箱を作る。透明な面は従来どおりまとめて描く。

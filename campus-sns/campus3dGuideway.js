@@ -75,7 +75,7 @@ function tunnel(d,m,c,make) {
   for(let j=-4;j<=4;j++)e.band(L-1.26,L-.79,5.76,7.31,1.96*j-.099,1.96*j+.099,c.edge);
 }
 
-function passage(f,m,c,make) {
+function passage(f,m,c,make,apronEnd) {
   if(!f.sections||!f.grade||f.coords.length<6)return;
   const pts=f.coords.map(toXY),n=pts.length/2;
   const center=i=>mix(pts[i],pts[pts.length-1-i],.5);
@@ -98,6 +98,22 @@ function passage(f,m,c,make) {
   }
   make(e,1.16,L-3.22,roof,roof+.32,-width,width,"walk",true);
   if(!m)return;
+  if(apronEnd){
+    // A flush cross-drain at the change from cambered asphalt to the
+    // level lane. Its upper edge lies on the measured gradient.
+    const [at,z]=apronEnd;
+    const sections=8,span=width*2/sections;
+    e.band(at-.067,at+.185,z-.066,z+.012,-width,width,c.dark);
+    for(const t of [-.058,.153])e.band(at+t,at+t+.021,z+.012,z+.022,-width,width,c.steel);
+    for(let i=0;i<sections;i++){
+      const y=-width+i*span;
+      e.band(at-.044,at+.162,z+.012,z+.021,y,y+.027,c.web);
+      for(let j=1;j<12;j++){
+        const v=y+j*span/12;
+        e.band(at-.044,at+.159,z+.013,z+.022,v,v+.017,c.metal);
+      }
+    }
+  }
   for(const x of [1.15,L-3.42]) e.band(x-.21,x+.37,roof-.18,roof+.56,-width-.55,width+.55,c.edge);
   for(let j=0;j<6;j++) {
     const x=2.9+j*(L-8.4)/5;
@@ -213,7 +229,7 @@ export function guideway(f,groundAt,mesh,night=0,beam,collide) {
     if(mesh)e.band(x,y,lo,hi,a,b,c[color]);
     if(collide&&solid)collide(rect(e,x,y,a,b),lo+base,hi+base);
   };
-  if(f.id==="oky-rail-lane" && f.portalSection)return passage(f.portalSection,mesh,c,make);
+  if(f.id==="oky-rail-lane" && f.portalSection)return passage(f.portalSection,mesh,c,make,f.apronEnd);
   if(f.type!=="bridge")return;
   const d=prepareBridge(f,groundAt);
   if(!d)return;

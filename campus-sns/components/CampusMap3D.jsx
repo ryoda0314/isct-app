@@ -17,6 +17,7 @@ import { envAt, weatherCreate, weatherStep, previewWeather } from "../campus3dEn
 import { WeatherMenu } from "./CampusWeather.jsx";
 import { StarHeading, StarPicker } from "./CampusStarGuide.jsx";
 import { onWorldClock, worldClock, worldDay, worldIsSet, worldNow } from "../campus3dClock.js";
+import { signalPreview, previewStep } from "../campus3dSignalPreview.js";
 import { BURN_MAXZOOM, dem, demTileUrl, registerDemProtocol, updateTerrainSource } from "../campusDem.js";
 import { attachPaving } from "../campus3dPaving.js";
 import { walkPointer } from "../campus3dPointer.js";
@@ -53,7 +54,7 @@ import { MapPhone, fmtDist } from "./MapPhone.jsx";
 import { campusFixtures, lampBounds, lampLightCanvas, lampMesh, streetLamps } from "../campus3dLamps.js";
 import { STREET_VIEWS, streetViewEye, streetViewSpawn } from "../campus3dStreetViews.js";
 import { CAMPUS_VIEWS, MONUMENT_VIEWS, PHOTO_GROUPS, PHOTO_VIEWS } from "../campus3dPhotoViews.js";
-import { EYE, PITCH as WALK_PITCH, SPEED, SPRINT_FOV, TURN as TURN_DEG, VIEW_D, WALK_FOV, WALK_MAX_ZOOM, eyeCamera, overviewEye, walkCameraDistance, stepBody, stepFly, stepRoute, stepWalkView, walkWorld } from "../campus3dWalk.js";
+import { EYE, PITCH as WALK_PITCH, ROUTE_SPEED, SPEED, SPRINT_FOV, TURN as TURN_DEG, VIEW_D, WALK_FOV, WALK_MAX_ZOOM, eyeCamera, overviewEye, walkCameraDistance, stepBody, stepFly, stepRoute, stepWalkView, walkWorld } from "../campus3dWalk.js";
 import { TWIN_SCALES, TWIN_WALLS, TWIN_YAW_GAINS, twinCalCancel, twinCalStart, twinConnect, twinCreate, twinDisconnect, twinFake, twinHaptics, twinInput, twinLevel, twinLine, twinRelease, twinSend, twinSet, twinSupported, twinTilt } from "../campus3dTwin.js";
 import { MapDebugMarks } from "./MapDebugMarks.jsx";
 import { MapEnvDebug } from "./MapEnvDebug.jsx";
@@ -1266,6 +1267,10 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           previewRooms: propsRef.current.roomPreview?.id,
           outdoorStart: isOpenAirTour(propsRef.current.roomPreview?.id),
           occupiedPan: () => walkRef.current?.seat?.pan,
+          signalOffset: () => {
+            const w=walkRef.current;
+            return w?.signalRun && w.path===w.signalRun.path ? w.signalRun.offset : 0;
+          },
           light: lookRef.current.light,
           skyColors: () => skyRef.current?.colors ?? {
             horizon: rgbaOf(lookRef.current.sky.horizon).slice(0, 3),
@@ -1762,15 +1767,21 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
   const [worldDayNow, setWorldDayNow] = useState(() => worldDay());
   useEffect(() => {
     const upd = () => setWorldDayNow(worldDay());
-    const off = onWorldClock(upd);
+    const off = onWorldClock(() => {
+      const playback=walkRef.current?.signalRun;
+      if(playback)playback.offset=0;
+      upd();
+    });
     const id = setInterval(upd, 1000); // デバッグで時刻を速く進めているときも日付の境目をまたぐ
     return () => {
       off();
       clearInterval(id);
     };
   }, []);
-  const era = useMemo(() => eraKey(allFeatures, worldDayNow), [allFeatures, worldDayNow]);
-  const features = useMemo(() => featuresAt(allFeatures, worldDayNow), [allFeatures, era]); // eslint-disable-line react-hooks/exhaustive-deps
+  // 歩行中は着席と衝突に使っている配置を保つ。日付をまたいでも座っている椅子を消さない。
+  const patioStored = walkRef.current?.patioStored;
+  const era = useMemo(() => eraKey(allFeatures, worldDayNow, patioStored), [allFeatures, worldDayNow, patioStored]);
+  const features = useMemo(() => featuresAt(allFeatures, worldDayNow, patioStored), [allFeatures, era]); // eslint-disable-line react-hooks/exhaustive-deps
   featRef.current = features;
   const selectedFeatureId = props.selectedFeatureId || null;
   // 詳細モードの並び（描く・歩く・焼き込む）と、階を選ぶボタンの階。地図の建物の置きかえは、ふだんの並びのまま
@@ -1930,8 +1941,8 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
         const paint=mountPavement(map,view,look,pc);
         built.pavement=paint;
         precipRef.current?.setPaving(paint.surfaces);
-        if (built.updatePaving) built.updatePaving(paint.surfaces);
-        else built.updatePaving = attachPaving(map, window.maplibregl, paint.surfaces, regionOf(data));
+        if (built.updatePaving) built.updatePaving(paint.tiles);
+        else built.updatePaving = attachPaving(map, window.maplibregl, paint.tiles, regionOf(data));
         built.pavingView = view;
       } else built.pavement?.update(look);
       // The paving stamp is drawn once. Bring it into the same light as the base
@@ -2553,6 +2564,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       }
       // On exit return to the route overview, including the departure and entrance.
       fitRef.current.route = null;
+      walker.signalRun=signalPreview(path,viewRef.current);
       walker.auto = true;
       setWalkUi(u => ({ ...u, auto:true, hint:false }));
     }
@@ -2696,6 +2708,7 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       keys: new Set(), joy: { x: 0, y: 0 }, run: false, sprintLatch: false, lastW: 0, touch,
       // 椅子に座る（campus3dSeats）：seats は座れるものの並び、seat は座っている所（null は立っている）、eyeH は足もとから目まで（座ると下がる）
       seats: collectSeats(allFloorFeatures, (ll) => dem.groundAt(ll)),
+      patioStored: allFloorFeatures.some(f=>f.patioStored),
       interiorStop:shot?.interiorStop||null,scenicStop:shot?.stop,
       seat: null, seatAim: null, eyeH: eye, noJumpUntil: 0,
       auto: false, done: false, lookHold: 0, locked: false, unlockedAt: 0, restore, last: 0, raf: 0,
@@ -2881,7 +2894,17 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       if (s.landed) setFly(w, false);
     } else if (w.auto && w.path) {
       // 見回しているあいだ（マウス・ドラッグ・回すキー）は、進む向きへ顔を戻さない
-      s = stepRoute(s, w.path, dt, w.world, { run: sprint, steer: !turn && now > w.lookHold });
+      const playback=w.signalRun;
+      let routeDt=dt;
+      if(playback && playback.path===w.path){
+        const before=playback.waiting;
+        routeDt=previewStep(playback,w.along,w.z,worldClock(),dt,sprint?ROUTE_SPEED.run:ROUTE_SPEED.walk);
+        if(before!==playback.waiting){
+          const signalWait=playback.waiting;
+          setWalkUi(u=>({...u,signalWait}));
+        }
+      }
+      s = stepRoute(s, w.path, routeDt, w.world, { run: sprint, steer: !turn && now > w.lookHold });
       if (turn) s.yaw = (s.yaw + turn * 120 * dt + 360) % 360;
       // 建物に入るところ：この先で建物を出るなら、出たところまで進む（建物の中を通るルート）。出なければ、入口で着いた
       if (routeBlocked(w.world, w.path, s.along) && !routeBlocked(w.world, w.path, w.along)) {
@@ -4393,9 +4416,13 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
       w.z = w.path.floorAt(w.world, a)?.z ?? w.z;
       w.done = false;
     } else w.along = w.path.nearest(w.x, w.y);
+    if(w.signalRun?.path===w.path){
+      w.signalRun.next=0;
+      w.signalRun.waiting=false;
+    }
     w.auto = true;
     w.lookHold = 0;
-    setWalkUi((u) => ({ ...u, auto: true, done: false }));
+    setWalkUi((u) => ({ ...u, auto: true, done: false, signalWait:false }));
   };
 
   // ── 見え方と環境（デジタルツイン）を当てはめる：時刻は世界の時計（campus3dClock。ふだんは今、デバッグで決めた日時・速さ）、天気は
@@ -4896,7 +4923,9 @@ export const CampusMap3D = forwardRef(function CampusMap3D(props, ref) {
           {walkUi.stop && !walkUi.ride && !walkUi.moonScope && !walkUi.route && !props.game && !walkMenu && !starTarget &&
             !guideUi && !filmView && !phoneOpen && !kitOpen && !vehUi.menu && !walkUi.help &&
             <WalkViews walker={walkRef} stop={walkUi.stop} roomAt={roomAt} onVisit={visitOnFoot}/>}
-          {!props.game && walkUi.hint && !walkUi.help && !walkUi.ride && !walkUi.fly && !walkUi.done && !walkUi.locked && !debugTools ?
+          {walkUi.auto && walkUi.signalWait && !walkUi.help ?
+            <div className="cb3-walk-hint" role="status">{t("navi.strollSignal")}</div> :
+          !props.game && walkUi.hint && !walkUi.help && !walkUi.ride && !walkUi.fly && !walkUi.done && !walkUi.locked && !debugTools ?
             <WalkKeys touch={walkUi.touch}/> : !props.game && (walkUi.done ? !walkUi.announced : walkUi.hint) && (
             <div className={walkUi.help?"cb3-walk-hint cb3-help":"cb3-walk-hint"}>
               {walkUi.ride ? t((walkUi.touch ? { jet:"veh.hintTouchJet", car:"veh.hintTouchCar", bike:"veh.hintTouchRide", drone:"veh.hintTouchDrone" } : { jet:"veh.hintJet", car:"veh.hintCar", bike:"veh.hintBike", drone:"veh.hintDrone" })[walkUi.ride]) : walkUi.done ? t("navi.strollArrived") : walkUi.fly && !walkUi.touch ? t("navi.strollHintFly") : walkUi.touch ? t("navi.strollHintTouch") : walkUi.locked ? t("navi.strollHintLocked") : t("navi.strollHintKeys")}

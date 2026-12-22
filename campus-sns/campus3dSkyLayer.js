@@ -919,7 +919,7 @@ export function createSkyLayer() {
       gl.disableVertexAttribArray(ad);
       if (u.showStars && !(u.overcast && frame[2] < u.cloud[3] - Math.min(0.35, 0.18 * u.cloud[3]))) {
         starField ||= createStarField(gl, CLOUDS);
-        starField.draw(M, u, frame, env.date, now, map.getCanvas());
+        if(!starField.draw(M, u, frame, env.date, now, map.getCanvas()))map.triggerRepaint();
       }
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
       gl.depthMask(true);

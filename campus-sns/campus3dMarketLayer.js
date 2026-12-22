@@ -4,6 +4,7 @@ import { stationModel } from "./campus3dStationModels.js";
 import { streetModel } from "./campus3dStreetModels.js";
 import { tokyuModel, isStoreInterior } from "./campus3dTokyuModels.js";
 import { separateFilm, stockPitch, cabinetLight, marketSurface } from "./campus3dTokyuMaterials.js";
+import { packLimit, packMesh, packScale, storePack } from "./campus3dMarketDistance.js";
 
 export const STOCK_STRIDE = 14;
 const streetSilhouette = /^(?:street\/(?:shop|flank|entrance|pole|lamp)|tokyu\/(?:front|flank|return|streetWall|canopy|column|pylon|plant))(?:\/|$)/;
@@ -32,10 +33,15 @@ export function marketStockCollection(project) {
       chunk.min[2] = Math.min(chunk.min[2], z - 0.02);
       chunk.max[2] = Math.max(chunk.max[2], z + size[2] * 1.05);
       const key = model + (behind ? ":back" : "");
-      if (!chunk.groups.has(key)) chunk.groups.set(key, { model, behind, instances: [] });
-      chunk.groups
-        .get(key)
-        .instances.push(...p, z, angle, ...size, light, ...marketRGB(colors[0]), ...marketRGB(colors[1]));
+      let group = chunk.groups.get(key);
+      if (!group) {
+        group = { model, behind, instances: [] };
+        const pack = storePack(model, point);
+        if (pack) Object.assign(group, { pack, span: 0 });
+        chunk.groups.set(key, group);
+      }
+      if (group.pack) group.span = Math.max(group.span, size[0], size[1], size[2]*.6);
+      group.instances.push(...p, z, angle, ...size, light, ...marketRGB(colors[0]), ...marketRGB(colors[1]));
     },
     result() {
       return {
@@ -370,7 +376,7 @@ export function createMarketRenderer(gl, compile) {
       name.startsWith("street/") ? streetModel : name.startsWith("station/") ? stationModel : marketProductModel;
     const kind = makeModel === marketProductModel ? 2 : name.startsWith("tokyu/tilt/") ? 4 :
       makeModel === tokyuModel && isStoreInterior(name) ? 3 : 0;
-    const mesh = makeModel(name, detail);
+    const mesh = name.startsWith("aisle/") ? packMesh(name) : makeModel(name, detail);
     const m = kind ? separateFilm(mesh) : mesh;
     const gpu = {
       kind, film: m.film,
@@ -397,7 +403,10 @@ export function createMarketRenderer(gl, compile) {
       // いまの品物で使わない形（GPU）を返す（2026-11-28：スマホは建物の中を入れかえるので、通った店の品物の形がたまり、
       // 歩いて 5 分で 930 個・35 MB になっていた）。また要るようになったら modelFor が作り直す
       const used = new Set();
-      for (const c of chunks) for (const g of c.groups) used.add(g.model);
+      for (const c of chunks) for (const g of c.groups) {
+        used.add(g.model);
+        if (g.pack) used.add(g.pack);
+      }
       for (const [id, m] of models) {
         if (used.has(id.slice(0, -1))) continue; // id は名前 + 細かさ（0 / 1）
         gl.deleteBuffer(m.vertices);
@@ -476,12 +485,15 @@ export function createMarketRenderer(gl, compile) {
           }
       }
       const panes = [], films = [];
-      for (const [c, distance] of visible)
+      const pixels = packScale(M, meter, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      for (const [c, distance] of visible) {
+        const limit = distance > 16 ? packLimit(M, c, pixels) : 0;
         for (const group of c.groups) {
           if (distance >= 100 && !group.distant) continue;
           // The rear stock in a row is hidden by the facing from a distant, aisle-height eye.
           if (group.behind && distance > 9 && eye[2] < c.center[2] + c.extent[2] + 1) continue;
-          const model = modelFor(group.model, distance < (group.model.startsWith("street/") || (group.model.startsWith("tokyu/") && !group.model.startsWith("tokyu/tilt/")) ? 16 : 3.4));
+          const model = group.pack && group.span < limit ? modelFor(group.pack, false)
+            : modelFor(group.model, distance < (group.model.startsWith("street/") || (group.model.startsWith("tokyu/") && !group.model.startsWith("tokyu/tilt/")) ? 16 : 3.4));
           const data = group.instances;
           if (model.opaqueCount) drawGroup(group, model, model.opaqueCount, 0, 0, data.length / STOCK_STRIDE);
           if (model.film) films.push({ group, model });
@@ -491,6 +503,7 @@ export function createMarketRenderer(gl, compile) {
               panes.push({ group, model, start: i, depth });
             }
         }
+      }
       if (panes.length || films.length) {
         // Stock and window frames already occupy the depth buffer when glass is blended over them.
         panes.sort((a, b) => b.depth - a.depth);

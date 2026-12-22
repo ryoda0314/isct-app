@@ -639,6 +639,69 @@ function entranceZelkova(m,t) {
 
 // The two pruned street trees leaf out directly along the stem as
 // well as at the crown (IMG_0729 43.40–44.77).
+// Camphor by the crossing. 47054855 shows the low side branch,
+// 47104026 and IMG_1549 199.923–202.860 the gaps below the two
+// leaders. Their fine twigs, spread and heights are estimates.
+function gateCamphor(m,t){
+  const {p,base,tr,rnd}=t;
+  const at=(x,y,z)=>[p[0]+x,p[1]+y,base+z];
+  const bark=t.bark=[.199,.192,.183,1];
+  const root=at(0,0,.141),fork=at(.214,-.052,2.967),crotch=at(.39,-.03,5.376);
+  const upper=at(.331,-.142,8.219),leader=at(.692,-.406,11.748);
+  m.part(PLANT_PART.trunk);
+  bough(m,[at(0,0,-.18),root,at(.032,-.013,.886),at(.161,.028,1.946),fork,crotch,
+    at(.547,.018,6.375),upper,at(.483,-.432,9.907),leader],
+    [tr*1.594,tr*1.24,tr*1.035,tr,tr*.93,.243,.199,.165,.092,.036],bark,12);
+  for(let j=0;j<7;j++){
+    const a=j*.899+.14*rnd();
+    bough(m,[at(.021,0,.428),radial(root,a,.368,-.042),radial(root,a,.59+.29*rnd(),-.19)],
+      [.133,.102,.049],bark,6);
+  }
+  t.leafShade=.881;
+  function limb(o,a,r,h,thick,w){
+    const A=radial(o,a-.18,.34*r,h*.287);
+    const B=radial(o,a+.064,.694*r,h*.741);
+    const end=radial(o,a,r,h);
+    m.part(PLANT_PART.branch);
+    bough(m,[o,A,B,end],[thick,thick*.723,thick*.394,.019],bark,7);
+    for(const s of [-1,1]){
+      const from=mix(A,B,.397+.54*rnd());
+      const bud=radial(from,a+s*(.729+rnd()*.237),w*(.76+.28*rnd()),w*(.58+.49*rnd()));
+      twigFork(m,from,bud,thick*.373,a+s*.8,t);
+      foliage(m,bud,w*.895,w*.938,t,10,from);
+      const next=radial(B,a+s*.71,w*.97,w*(.13+.57*rnd()));
+      twigFork(m,B,next,thick*.211,a+s*.62,t);
+      foliage(m,next,w*.722,w*.8,t,9,B);
+    }
+    foliage(m,end,w,w*.931,t,15,B);
+  }
+  limb(fork,-.478,1.37,.114,.106,.481);
+  limb(fork,1.536,.934,.816,.078,.477);
+  limb(at(.274,-.044,3.91),-.549,2.812,1.09,.174,.991);
+  limb(at(.29,-.017,4.187),-.272,2.071,.428,.103,.833);
+  limb(crotch,-1.669,2.294,2.184,.143,.913);
+  limb(crotch,.379,2.487,1.003,.166,.827);
+  limb(crotch,-.559,3.297,1.721,.094,1.061);
+  limb(crotch,2.056,1.86,1.49,.095,.658);
+  const second=at(1.761,-.663,8.589);
+  m.part(PLANT_PART.branch);
+  bough(m,[crotch,at(1.027,-.25,6.118),second,at(1.867,-.978,10.311)],
+    [.171,.136,.101,.058],bark,8);
+  limb(second,-1.31,1.973,.391,.091,.925);
+  limb(second,-.413,1.71,.882,.106,.997);
+  limb(second,.207,1.169,-.431,.082,.87);
+  limb(second,.407,1.064,.967,.085,.841);
+  limb(second,-.094,.611,1.948,.096,.924);
+  limb(upper,1.58,2.153,1.406,.114,.867);
+  limb(upper,-.481,1.708,.121,.083,.981);
+  limb(upper,2.636,2.036,2.16,.123,.856);
+  limb(upper,-2.86,1.64,.116,.097,.723);
+  limb(upper,-1.838,1.918,2.326,.111,.837);
+  limb(mix(upper,leader,.541),2.061,1.283,1.468,.089,.962);
+  limb(mix(upper,leader,.426),.531,1.35,1.652,.071,.979);
+  foliage(m,leader,.974,.842,t,21,upper);
+}
+
 function gateSapling(m,t){
   const {p,base,h,bark,rnd,tr}=t;
   const root=[...p,base],joint=radial(root,1.51,.126,h*.553);
@@ -693,6 +756,199 @@ function gateMargin(m,ring,rnd){
   }
 }
 
+// S__47104021–23. The western bench has two distinct tiers separated
+// by a gap. At the unseated tree a low fork leans towards the crossing.
+// Keep all shoots in the regular wind, season, shadow and distance passes.
+function stationCrown(m,t,index){
+  const {p,base,h,tr,rnd}=t;
+  const at=(x,y,z)=>[p[0]+x,p[1]+y,base+z];
+  const bark=[.192,.177,.142,1];
+  // 21 and 22 put the nearly level pair at 2.7–2.8 m. Tree 2 divides
+  // below the leaves, around eye level in 22 and 23. Use the LAS groups
+  // at 2.5–3.5 m for the spread; the small forks are interpolations.
+  const fork=[2.735,1.676,2.412][index];
+  const neck=at([-.054,.016,-.094][index],.057,fork);
+  const top=at([.172,.105,-.22][index],[-.081,-.065,.29][index],h-[1.14,.913,.817][index]);
+  const mid=mix(neck,top,.53);
+  mid[0]-=index===0?.286:.171;
+  t.leafShade=[1.29,1.119,1.051][index];
+  m.part(PLANT_PART.trunk);
+  bough(m,[at(0,0,-.11),at(0,0,.14),at(-.026,.049,1.23),neck,mid,top],
+    [tr*1.52,tr*1.17,tr,tr*.91,tr*.58,.038],bark,11);
+  const shoot=(o,a,r,z,w,thick,level=false)=>{
+    const A=radial(o,a+.08,r*(level?.42:.342),level?.062:z*.63);
+    const B=radial(o,a-.095,r*.723,level?-.018:z*.79);
+    const end=radial(o,a,r,z);
+    m.part(PLANT_PART.branch);
+    bough(m,[o,A,B,end],[thick,thick*.81,thick*.48,.017],bark,6);
+    for(const side of [-1,1]){
+      const start=side<0?A:B;
+      const bud=radial(start,a+side*(.69+rnd()*.31),.73*w,(level?.32:.475)*w+rnd()*.33);
+      if(level) {
+        bud[0]+=.414*Math.cos(a);
+        bud[1]+=.414*Math.sin(a);
+      }
+      twigFork(m,start,bud,thick*.39,a,t);
+      foliage(m,bud,w*.87,w*.93,t,10,start);
+    }
+    foliage(m,end,w,w*.96,t,15,B);
+  };
+  if(index===0){
+    // The two layers do not form a continuous skirt. From the other
+    // bench a strip of sky remains between the flat and rising limbs.
+    for(const [a,r,z] of [[-.271,1.87,.457],[.854,1.956,.48],[1.743,1.85,.19],
+      [2.848,2.069,.234],[4.103,1.996,.276]])
+      shoot(neck,a,r,z,.793,.106,true);
+    const fork2=mix(neck,mid,.541);
+    for(const [a,r,z] of [[.16,1.341,1.264],[2.287,1.738,1.399],[3.173,1.597,1.073],
+      [4.897,1.269,1.596],[5.78,1.459,1.306]])
+      shoot(fork2,a,r,z,.867,.107);
+  }else{
+    if(index===1)shoot(neck,3.013,1.826,1.42,.961,.147);
+    for(let i=0;i<13;i++){
+      const t0=i/13;
+      const u=(index===1?.211:.053)+.648*t0;
+      const r=index===1?1.897*(.825+.223*Math.sin(t0*3.19)):
+        1.927*(.803+.262*Math.sin(t0*2.88));
+      const start=u>.53?mix(mid,top,(u-.53)/.47):mix(neck,mid,u/.53);
+      shoot(start,.483+2.39996*i,r,.412+.498*rnd(),index===1?.945:1.036,.111-.045*t0);
+    }
+  }
+  for(const a of [.32,2.292,4.471])shoot(mix(mid,top,.6),a,index===2?1.312:.746,.689,index===2?.964:.814,.058);
+  foliage(m,top,.746,.786,t,15,mid);
+}
+
+// Upright sprays above the west stone wall, S__47104037 and S__47104043.
+// The thin outside tips grow up past their neighbours. Keep the foliage
+// attached to the rising limbs when switching between near and far shoots.
+function westEvergreen(m,t) {
+  const {p,base,h,w,tr,rnd,bark}=t;
+  const foot=[...p,base],angle=rnd()*TAU;
+  const top=radial(foot,angle,.14,.932*h);
+  m.part(PLANT_PART.trunk);
+  bough(m,[[...p,base-.104],mix(foot,top,.196),mix(foot,top,.58),top],
+    [tr*1.33,tr*.93,tr*.617,.019],bark,8);
+  m.part(PLANT_PART.branch);
+  for(let i=0;i<30;i++){
+    const u=(i+rnd()*.616)/30;
+    const az=angle+i*2.39996+(rnd()-.5)*.39;
+    const start=mix(foot,top,.141+.719*u);
+    const reach=w*(.286+.103*rnd())*(1-.47*u*u);
+    const rise=h*(.236+.078*rnd())*(1-.51*u*u);
+    const a=radial(start,az+.18,.57*reach,.33*rise);
+    const b=radial(a,az-.16,.32*reach,.365*rise);
+    const end=radial(b,az,.11*reach,.305*rise);
+    const r=tr*(.396-.201*u);
+    bough(m,[start,a,b,end],[r,r*.743,r*.441,.009],bark,4);
+    const buds=[mix(start,a,.54),a,b,end];
+    for(const [j,v] of buds.entries()){
+      const len=w*(j===3?.139:.259)*(.786+.243*rnd())*(1-.27*u*u);
+      const fill=j===3?.42:1;
+      const shape=.543+.234*rnd()+.039*j;
+      if(m.shade)m.shade.crowns.push([...v,len*.646,len]);
+      for(let k=-2;k<=2;k+=2){
+        const dir=az+k*1.26;
+        const pitch=shape+.316*rnd()+.09*j;
+        const roll=(rnd()-.5)*1.12;
+        const length=len*(.802+.315*rnd());
+        const shade=.631+.187*u+.133*rnd(),seed=rnd();
+        // Spend the dense needle mesh on the outside of the fan. These
+        // three sprays have the same bearings as the far silhouette.
+        m.shoot("cedar",v,dir,pitch,roll,length,len*fill*1.24,len*fill*1.21,shade,seed);
+        m.shoot("cedar",v,dir,pitch,roll,length,len*fill*1.33,len*fill*1.37,shade,seed,"cover");
+      }
+    }
+  }
+}
+
+// Looking across the western crossing (S__47104041). The open tree
+// has light showing between the horizontal branches. The neighbouring
+// topiary has a nearly flat, clipped head and a continuous dark core.
+function storeTrees(m,t,clipped) {
+  const {p,base,h,w,tr,rnd}=t;
+  const root=[...p,base],tip=radial(root,.86,.027,h-.085);
+  const bark=[.208,.19,.164,1];
+  m.part(PLANT_PART.trunk);
+  bough(m,[[...p,base-.076],mix(root,tip,.35),mix(root,tip,.72),tip],
+    [tr*1.21,tr*.88,tr*.48,.018],bark,8);
+  if(!clipped){
+    m.part(PLANT_PART.branch);
+    const angle=rnd()*TAU;
+    for(let k=0;k<9;k++){
+      const u=k/8, z=.214+.75*u;
+      for(let j=0;j<5;j++){
+        const a=angle+1.43*k+j*TAU/5+rnd()*.317;
+        const reach=w*(.395+.089*rnd())*(1-.826*u*u);
+        const start=mix(root,tip,z+(rnd()-.5)*.043);
+        const bend=radial(start,a,.49*reach,-.064+.041*rnd());
+        const end=radial(bend,a-.08,.51*reach,.135+.064*rnd());
+        const r=.032-.018*u;
+        bough(m,[start,bend,end],[r,.65*r,.005],bark,4);
+        for(const side of [-1,0,1]){
+          const tail=side?mix(bend,end,.46):end;
+          const dir=a+side*.92;
+          const q=radial(tail,dir,side?reach*.196:0,side?.062:0);
+          if(side)bough(m,[tail,q],[r*.4,.004],bark,3);
+          const s=(.298+.171*rnd())*(1-.403*u*u);
+          if(m.shade)m.shade.crowns.push([...q,s*1.09,s*.52]);
+          const value=.81+.222*rnd(), seed=rnd();
+          // Keep a small tuft of needles visible between the open
+          // tiers at telephoto distances, where the shoots thin out.
+          m.part(PLANT_PART.thicket);
+          const center=radial(q,dir,.31*s,.045),high=[...center],low=[...center];
+          high[2]+=.214*s;low[2]-=.145*s;
+          const tuft=Array.from({length:7},(_,k)=>{
+            const az=dir+TAU*k/7;
+            const v=radial(center,az,s*(.503+.16*Math.cos(az-dir)+.12*Math.sin(k*5)),s*.073*Math.sin(3*k));
+            return [v,v[2],unit([Math.cos(az),Math.sin(az),.45]),[.156*value,.212*value,.077*value,1]];
+          });
+          const top=[high,high[2],[0,0,1],[.244*value,.305*value,.139*value,1]];
+          const bottom=[low,low[2],[0,0,-1],[.096,.136,.056,1]];
+          for(let k=0;k<7;k++){
+            const i=tuft[k],j=tuft[(k+1)%7];
+            for(const v of [top,i,j,bottom,j,i])m.vert(...v);
+          }
+          m.part(PLANT_PART.branch);
+          m.shoot("cedar",q,dir,.29,-.15,s,s*1.77,s*.796,value,seed);
+          m.shoot("cedar",q,dir,.29,-.15,s,s*1.87,s*.934,value,seed,"cover");
+        }
+      }
+    }
+    return;
+  }
+  m.part(PLANT_PART.thicket);
+  // (height fraction, radius fraction). Break up the edge without
+  // paying for closely spaced branches through the hidden core.
+  const profile=[[.045,.08],[.064,.71],[.102,.911],[.18,.969],[.32,1],[.58,.972],
+    [.74,.918],[.859,.821],[.938,.69],[.985,.532],[.993,.391],[.995,.007]];
+  const N=21,ring=(i,j)=>{
+    const [z,r]=profile[i],previous=profile[Math.max(0,i-1)],next=profile[Math.min(i+1,profile.length-1)];
+    const a=j*TAU/N+.012*Math.sin(2*i+j),dr=w*.5*(next[1]-previous[1]);
+    const dh=h*(next[0]-previous[0]);
+    const q=radial(root,a,r*w*(.476+.014*rnd()),z*h+.028*rnd());
+    const shade=.93+.09*rnd()+.102*z;
+    const normal=unit([Math.cos(a)*dh,Math.sin(a)*dh,-dr]);
+    return [q,q[2],normal,[.123*shade,.226*shade,.089*shade,1]];
+  };
+  const rings=profile.map((_,i)=>Array.from({length:N},(_,j)=>ring(i,j)));
+  for(let i=1;i<rings.length;i++){
+    const a=rings[i-1],b=rings[i];
+    for(let j=0;j<N;j++){
+      const n=(j+1)%N;
+      for(const q of [a[j],a[n],b[n],a[j],b[n],b[j]])m.vert(...q);
+    }
+    const [z,r]=profile[i];
+    if(m.shade)m.shade.crowns.push([...p,base+h*z,r*w*.5,Math.min(.84,r*w*.42)]);
+  }
+  for(let k=0;k<422;k++){
+    const f=.079+.907*(k+rnd())/422;
+    const i=profile.findIndex(([v])=>v>f), [z0,r0]=profile[i-1], [z1,r1]=profile[i];
+    const a=k*2.39996+.137*rnd(), r=r0+(r1-r0)*(f-z0)/(z1-z0);
+    const q=radial(root,a,r*w*.473,f*h),len=.086+.064*rnd();
+    m.shoot("evergreen",q,a,.372+.318*rnd(),rnd(),len,len*1.37,len*1.41,.673+.198*rnd(),rnd());
+  }
+}
+
 export function treeModel(m, f, p, g, sp, clear, tr, rnd) {
   const t = {
     p,
@@ -719,7 +975,15 @@ export function treeModel(m, f, p, g, sp, clear, tr, rnd) {
     t.bark=[.392,.336,.281,1];
     t.leafShade=1.08;
   }
-  if(f.gateTree) {
+  if(f.stationCrown!=null) {
+    stationCrown(m,t,f.stationCrown);
+  } else if(f.storeCrown) {
+    storeTrees(m,t,f.storeCrown==="clipped");
+  } else if(f.westCrown && sp==="cedar") {
+    westEvergreen(m,t);
+  } else if(f.gateCamphor) {
+    gateCamphor(m,t);
+  } else if(f.gateTree) {
     gateSapling(m,t);
   } else if(f.laneTree) {
     laneTree(m,t,f.laneTree,{bough,foliage,twigFork,part:PLANT_PART});

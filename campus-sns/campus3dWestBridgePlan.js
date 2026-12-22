@@ -4,13 +4,21 @@
 import { entranceFrame, directory } from "./campus3dWestEntryPlan.js";
 
 export const axis=entranceFrame([-63,-18.5],7.8);
+const clayNorth=-23.19;
+// The tree below the west end grows up beside the north rail. Leave
+// its 183 mm cap and the edge of the slab clear, even in the wind.
+export function clayCrownPlane(){
+  const a=Math.cos(axis.angle),b=Math.sin(axis.angle);
+  const [x,y]=axis.xy(clayNorth+.185,0);
+  return [a,b,a*x+b*y,29.25];
+}
 const white=[.902,.873,.806,238/255];
 const paint=[.895,.891,.87,1];
 const sand=[.815,.734,.633,239/255];
 
 export function bridgeRails(pb,f){
   if(!f?.westCrossing)return [];
-  const [left,right]=f.westCrossing==="clay"?[-26.916,-23.19]:
+  const [left,right]=f.westCrossing==="clay"?[-26.916,clayNorth]:
     f.westCrossing==="seven"?[-55.802,-52.338]:[-9.55,-3.465];
   const out=[];
   const {xy,elev}=pb;

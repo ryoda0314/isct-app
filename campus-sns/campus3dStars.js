@@ -1,4 +1,5 @@
-import { compile, PER_M } from "./campus3dLayer.js";
+import { PER_M } from "./campus3dLayer.js";
+import { linkProgram } from "./campus3dPrograms.js";
 import { BRIGHT_STARS } from "./campus3dStarCatalog.js";
 import { visiblePlanets } from "./campus3dPlanets.js";
 
@@ -117,7 +118,32 @@ void main() {
 }`;
 
 export function createStarField(gl, clouds) {
-  const program = compile(gl, vertex(clouds), FS);
+  // Start linking on the first clear night. The road, lights, sky and
+  // Moon can keep drawing while the driver builds the star program.
+  let pending=linkProgram(gl,vertex(clouds),FS),field=null;
+  return {
+    draw(matrix,sky,cloudFrame,date,now,canvas){
+      if(pending){
+        if(!pending.ready())return false;
+        const job=pending;
+        pending=null;
+        let program;
+        try{program=job.finish();}
+        catch(error){console.warn("[3D map] stars",error.message);return true;}
+        field=starBuffers(gl,program);
+      }
+      field?.draw(matrix,sky,cloudFrame,date,now,canvas);
+      return true;
+    },
+    remove(){
+      pending?.cancel();
+      field?.remove();
+      pending=field=null;
+    },
+  };
+}
+
+function starBuffers(gl,program) {
   const vao = gl.createVertexArray(),
     corners = gl.createBuffer(),
     sources = gl.createBuffer();
@@ -127,7 +153,6 @@ export function createStarField(gl, clouds) {
   BRIGHT_STARS.forEach(([hr, ra, dec, mag, bv], i) => {
     catalog.set([...equatorialDirection(ra, dec), mag, bv ?? 0.55, (hr * 0.61803398875) % 1], i * stride);
   });
-  const previous = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, corners);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -146,7 +171,7 @@ export function createStarField(gl, clouds) {
     gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 4 * stride, offset);
     gl.vertexAttribDivisor(loc, 1);
   }
-  gl.bindVertexArray(previous);
+  gl.bindVertexArray(null);
   const u = Object.fromEntries(
     ["matrix", "local", "perM", "screen", "moon", "moonSize", "sun", "air", "noise", "cloud", "cloudFrame", "cloudPixel"].map((key) => [
       key,
@@ -168,11 +193,10 @@ export function createStarField(gl, clouds) {
       }
       const width = Math.max(1, canvas.clientWidth),
         height = Math.max(1, canvas.clientHeight);
-      const oldVao = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
-      const srcRGB = gl.getParameter(gl.BLEND_SRC_RGB),
-        dstRGB = gl.getParameter(gl.BLEND_DST_RGB);
-      const srcAlpha = gl.getParameter(gl.BLEND_SRC_ALPHA),
-        dstAlpha = gl.getParameter(gl.BLEND_DST_ALPHA);
+      // This is the last pass in the sky custom layer. MapLibre enters
+      // with its VAO unbound and premultiplied alpha, and invalidates
+      // its state cache on return. Querying the driver here stalls the
+      // entire night walk behind the previous frame's GPU work.
       gl.useProgram(program.p);
       gl.bindVertexArray(vao);
       gl.uniformMatrix4fv(u.matrix, false, matrix);
@@ -190,9 +214,9 @@ export function createStarField(gl, clouds) {
       gl.enable(gl.BLEND);
       gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, BRIGHT_STARS.length + planets);
-      gl.blendFuncSeparate(srcRGB, dstRGB, srcAlpha, dstAlpha);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.disable(gl.BLEND);
-      gl.bindVertexArray(oldVao);
+      gl.bindVertexArray(null);
     },
     remove() {
       gl.deleteVertexArray(vao);

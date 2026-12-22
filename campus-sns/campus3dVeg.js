@@ -380,7 +380,8 @@ export function buildVeg(features, groundAt, { selectedId = null, groves = null,
     const season = { species:sp, off, fallDelay:f.fallDelay, laneTree:f.laneTree, workshopRow:!!(f.avenueGrate || f.oppositeGinkgo),
       avenuePit:f.avenuePit,plazaCrown:f.plazaCrown,coopGinkgo:f.coopGinkgo,
       promenade:!!(f.promenade || f.sapling), sapling:f.sapling, noticeTree:!!f.vergeCrown };
-    instances.begin({ ...season, phase, selected: !!sel, base: g, treeLOD, courtCherry:!!f.courtCherry || f.approachBranch==="porch" });
+    instances.begin({ ...season, phase, selected: !!sel, base: g, treeLOD,
+      stationCrown:f.stationCrown,courtCherry:!!f.courtCherry || f.approachBranch==="porch" });
     V.shade = f.height >= 3 ? { x:p[0], y:p[1], base:g, h:f.height, spread:f.crown || f.height*.7, radius:trunkRadius(f), ...season, limbs:[], crowns:[] } : null;
     treeModel(V, f, p, g, sp, TREE_CLEAR[kind], trunkRadius(f), rnd);
     if (V.shade) shadows.push(V.shade);
@@ -917,6 +918,14 @@ function appearance(group, day, wind) {
   let b = mixRGB(mixRGB(fresh, c.alt, state.autumn), c.brown, aging),
     cover = state.leaf;
   const canopy = effect === "crown" || effect === "cover";
+  if(group.stationCrown!=null && canopy){
+    // 47104021/22: the tree towards Kuramae is much paler than the other
+    // two. Keep the normal seasonal cycle and vary the two leaf colours.
+    const outer=group.stationCrown===0;
+    const mature=1-.79*state.young;
+    a=mixRGB(a,outer?[.264,.319,.126]:[.189,.232,.123],.79*mature);
+    b=mixRGB(b,outer?[.635,.718,.265]:[.446,.51,.216],.82*mature);
+  }
   if(group.avenuePit && canopy) {
     const early=ramp(277,310,day)*(1-ramp(315,331,day));
     a=mixRGB(a,[.489,.568,.179],.74*early);

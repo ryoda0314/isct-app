@@ -6,6 +6,7 @@ import { LECTURE_STREET } from "./campus3dSouthLectureMaterials.js";
 import { GATE_PAVING } from "./campus3dIshikawadaiSevenPaving.js";
 import { RESIDENCE_STREET } from "./campus3dIshikawadaiResidenceMaterials.js";
 import { toXY } from "./campusCoordinates.js";
+import { PATIO_LIGHT } from "./campus3dTakiPatioFinish.js";
 
 const SIDE=16, HALF=32, EDGE=2;
 
@@ -119,8 +120,9 @@ export function renderPaving(coverage, lite, draw, ready) {
   return ()=>clearTimeout(id);
 }
 
-export const PAVER_GLSL=`
+const field=`
 uniform vec2 u_worldMetres;
+uniform float u_patioWet;
 uniform vec3 u_paverSun;
 uniform float u_courtAutumn;
 uniform vec4 u_pages;
@@ -150,6 +152,22 @@ float elsiWear(vec2 p){
   return mix(mix(elsiGrain(a),elsiGrain(a+vec2(1,0)),u.x),
              mix(elsiGrain(a+vec2(0,1)),elsiGrain(a+vec2(1)),u.x),u.y);
 }
+`;
+
+// Linking the full set of room materials can take tens of seconds on
+// a fresh driver cache. Use the same shadow atlas and light sources for
+// the west forecourt while that program is still being compiled.
+export const PATIO_PREVIEW=`${field}
+vec3 patioPreview(vec3 color,vec3 point,float painted,float group) {
+  vec2 p=point.xy*u_worldMetres;
+  float shadow=coverage(p);
+  color=mix(color,color*.29+vec3(.067,.096,.144),shadow);
+  color*=mix(vec3(1.),vec3(.28,.33,.44),painted*u_night.x);
+  ${PATIO_LIGHT}
+  return color;
+}`;
+
+export const PAVER_GLSL=`${field}
 ${GATE_PAVING}
 ${LECTURE_STREET}
 ${RESIDENCE_STREET}
@@ -363,6 +381,14 @@ vec3 shadePavers(vec3 color,vec3 point,float painted,float group) {
     }
   }
   if(abs(group-248./255.)<.004)color=residenceRoad(color,p,point.z,shadow);
+  // The hexagonal benches sit just above the paving. The central pits
+  // are darkest at the roots. Soften the shadow outside the seat.
+  if(abs(group-242./255.)<.003){
+    vec2 a=abs(p-vec2(166.518,274.546)), b=abs(p-vec2(172.483,269.009));
+    vec2 d=dot(a,a)<dot(b,b)?a:b;
+    float edge=max(d.x,dot(d,vec2(.5,.8660254)));
+    color*=.53+.47*smoothstep(.85,1.62,edge);
+  }
   if (u_night.x>.001) {
     // Base colour already follows the map palette. Only the physical
     // pigment of the premultiplied stamp needs a day/night response.
@@ -387,6 +413,7 @@ vec3 shadePavers(vec3 color,vec3 point,float painted,float group) {
       color+=power*(vec3(.509,.472,.377)+color*1.264);
     }
   }
+  ${PATIO_LIGHT}
   return color;
 }`;
 

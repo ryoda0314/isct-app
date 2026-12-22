@@ -3,6 +3,10 @@
 // 元の看板、寸法、建物の当たりを保ったまま庇や開口に奥行きを与える。
 import {ringDirection,wallFrame,tintBy} from "./campus3dEnvelope.js";
 import {toXY,toLngLat} from "./campusCoordinates.js";
+import {shopStairDetail} from "./campus3dShopStair.js";
+import {bankBays} from "./campus3dJunctionBank.js";
+import {junctionPrint} from "./campus3dJunctionInk.js";
+import {GLAZING} from "./campus3dSunMaterials.js";
 
 const measured={
   "ok-akane":4027153130,"ok-yuri":4033969144,"ok-yuri-bay":2166691303,
@@ -21,6 +25,27 @@ const plates={
   "ok-yuri-kayoi":[104089131,.298,.245]
 };
 export function shopSigns(features,key){
+  const restaurant=features.find(f=>f.id==="sc-shop");
+  if(restaurant && key(restaurant.coords)===measured["sc-shop"]){
+    const ring=restaurant.coords.map(toXY);
+    const e=wallFrame(null,ring[3],ring[0],ringDirection(ring),0);
+    // The same two sides in profile (S__47104035) and broadside
+    // (S__47104028/32). The small line above the name is unreadable.
+    const blades=features.filter(f=>f.id==="sc-sign-blade-n" || f.id==="sc-sign-blade-s");
+    if(blades.length===2 && blades.every(f=>f.type==="sign" && f.z===2.72 && f.width===.62 &&
+        f.height===1.25 && f.thickness===.06 && f.style==="red" && !f.texts && !f.face &&
+        f.lines?.map(l=>l.text).join("")==="四川屋台" &&
+        key(f.coords)===(f.bearing===4.2?529838086:f.bearing===184.2?4136455120:0))){
+      const panels=[];
+      for(let i=0;i<15;i++){
+        const pad=Math.max(0,Math.abs(i-7)-3)*.042;
+        panels.push([.089+pad,.194+i*.044,.652-2*pad,.044,"#f4f0dc"]);
+      }
+      features=features.map(f=>f===restaurant?{...f,shopBlade:true}:blades.includes(f)?{...f,coords:[toLngLat(e.at(4.198+(f.bearing===4.2?.074:-.074),1.068))],
+        width:.83,height:1.027,thickness:.074,z:2.648,assemblyRef:restaurant.groundRef,face:"#ad2422",
+        lines:[],panels,texts:[{t:"四川屋台",x:.415,y:.46,h:.121,b:750,a:"c",c:"#9c2324"}]}:f);
+    }
+  }
   const signs=features.filter(f=>f.type==="sign"&&plates[f.id]);
   if(!signs.length)return features;
   const hosts=new Map(features.filter(f=>f.id==="ok-akane"||f.id==="ok-yuri-bay").map(f=>[f.id,f]));
@@ -37,6 +62,12 @@ export function shopSigns(features,key){
 
 export function streetFront(f,key){
   if(f.stationShop || !measured[f.id] || key(f.coords)!==measured[f.id])return f;
+  if(f.id==="sc-shop" && f.height===9.85 && f.material==="stone" &&
+      f.carves?.length===2 && key(f.carves.flatMap(c=>[...c.coords,[c.top,c.bottom]]))===1712742091 &&
+      f.windows?.length===5 && key(f.windows.flatMap(w=>[...w.coords,[w.top,w.bottom,w.panes??1]]))===2642003930 &&
+      f.panels?.length===1 && key([...f.panels[0].coords,f.panels[0].zs])===3933898010){
+    return {...f,stationShop:f.id,shopEntry:true};
+  }
   // The high pair was a placeholder. The three individually framed
   // lights in slate() follow the diagonal visible in S__47587331.
   // Keep any edited windows and never modify the saved source array.
@@ -92,7 +123,9 @@ function apartments(frame,isSide,night,glass){
   function stack(side,l,r,bays,recess,wrap=false){
     const e=frame(side),L=e.length,a=L*l,b=L*r,pitch=(b-a)/bays;
     const {face,band,pt,n}=e;
-    const gl=[.642,.723,.745,.53];
+    // The glass pass supplies transparency. The fourth vertex component
+    // selects a finish: .53 would pack to 135 (southern court brick).
+    const gl=[.642,.723,.745,1];
     for(let i=0;i<count;i++){
       const z=base+rise*i,H=z+rise;
       const tint=i%5===0?[.333,.393,.394,1]:[.23,.274,.29,1];
@@ -271,6 +304,123 @@ function credit(e,night,tube){
   band(4.991,7.514,.024,.201,.061,.173,concrete);
 }
 
+function surveyedBank(frame,roof,night,tube,m,finishes){
+  const e=frame(0),side=frame(3);
+  const {length:L,band,face,pt}=e;
+  if(roof){
+    // The two bare poles stand in front of the raised white storey.
+    for(const x of [6.17,8.524]){
+      tube(pt(x,.128,10.55),pt(x,.128,14.719),.042,steel,8);
+      tube(pt(x,.128,14.707),pt(x,.128,14.814),.081,steel,8);
+      band(x-.068,x+.068,11.161,11.234,.027,.152,seal);
+    }
+    for(const x of [9.92,11.12,12.446]){
+      band(x-.193,x+.193,10.304,10.67,.034,.24,concrete);
+      face(x-.143,x+.142,10.333,10.494,.246,seal);
+    }
+    band(-.057,L+.058,12.126,12.231,-.048,.112,al);
+    return;
+  }
+  // Smooth white panels with only two visible horizontal joints in 37.
+  for(const z of [4.046,6.882]){
+    face(.09,L-.093,z-.008,z+.008,.011,al);
+    side.face(.06,side.length-.01,z-.008,z+.008,.012,concrete);
+  }
+  band(-.034,L+.043,8.53,8.62,-.17,.127,al);
+  for(let i=0;i<=94;i++){
+    const x=.682+i*(L-1.41)/94;
+    band(x-.014,x+.014,8.59,9.048,-.31,-.28,steel,false);
+  }
+  band(.64,L-.684,9.013,9.064,-.328,-.265,steel);
+  // Nine intervals, including the partly hidden last pane. The widths
+  // of the three larger panes remain independent from those of the six
+  // narrower ones. The sills and divider fins cast their own shadows.
+  band(9.308,22.67,4.997,5.065,.005,.108,al);
+  band(9.313,22.674,6.789,6.893,.016,.174,seal);
+  for(const [i,x] of bankBays.entries()){
+    band(x-.029,x+.029,5.044,6.797,.008,.117,i%3?steel:seal);
+    if(!i)continue;
+    const a=bankBays[i-1]+.025,b=x-.024;
+    face(a,b,5.061,6.789,.069,scl([.703,.806,.843,GLAZING],.94+(i%4)*.019),[.887,.932,.976,GLAZING]);
+    const k=Math.round((b-a)/.083);
+    for(let j=0;j<k;j++)face(a+j*(b-a)/k,a+j*(b-a)/k+.011,5.066,6.767,.073,steel);
+  }
+  for(const x of [12.89,22.253])band(x-.115,x+.115,7.19,7.528,.022,.212,steel);
+  for(const z of [4.81,7.943])band(22.168,22.283,z,z+.154,.006,.461,steel);
+  for(const [a,b,n] of [[.297,2.665,2],[2.665,6.253,3],[12.87,18.26,3]]){
+    sash(e,a,b,.06,2.547,.062,n,seal);
+    face(a+.011,b-.014,.131,2.482,.069,[.51,.59,.556,GLAZING],[.717,.783,.733,GLAZING]);
+    band(a-.061,b+.069,2.62,2.701,-.009,.199,seal);
+  }
+  // Clear triangle in the frosted film at the south end, S__47587337.
+  m.quad([pt(14.122,.078,.145),pt(16.871,.078,.145),pt(15.593,.078,2.463),pt(15.467,.078,2.463)],
+    e.n,[.256,.327,.336,1]);
+  band(14.95,16.127,.512,1.483,.079,.104,blue);
+  for(const z of [.762,.88,1.037,1.245])face(15.112,15.968,z,z+.029,.107,al);
+  // The vestibule contains a pair of sliding leaves, a deeper central
+  // joint, and a shallow projection above the blue entrance band.
+  const entry=night>.62?[.421,.328,.207,GLAZING]:[.186,.236,.263,GLAZING];
+  face(6.604,11.94,.031,2.458,.078,entry,scl(entry,1.934));
+  sash(e,6.604,11.94,.031,2.458,.098,4,seal);
+  for(const x of [6.604,9.642]){
+    band(x,x+2.248,.936,1.019,.097,.146,rail);
+    band(x,x+2.248,1.763,1.791,.097,.146,steel);
+  }
+  band(8.873,9.641,.024,2.391,.095,.151,concrete);
+  band(6.381,12.238,.018,.086,.009,.282,steel);
+  band(6.23,12.39,2.794,2.92,.924,.999,steel);
+  band(6.438,12.253,3.234,3.324,.03,.106,steel);
+  for(const x of [6.468,8.36,10.265,12.225]){
+    tube(pt(x,.06,3.287),pt(x,.948,2.942),.019,steel);
+    band(x+.025,x+.378,2.778,2.798,.58,.7,led(night));
+  }
+  for(const x of [7.145,10.655]){
+    band(x-.184,x+.184,1.037,1.317,.134,.166,blue);
+    face(x-.13,x+.128,1.199,1.235,.168,chalk);
+  }
+  for(const x of [3.132,5.474]){
+    band(x-.622,x+.619,.73,1.714,.086,.133,steel);
+    face(x-.57,x+.569,.791,1.652,.135,[.051,.221,.365,1],[.286,.518,.686,1]);
+    for(const z of [1.41,1.49])face(x-.006,x+.484,z,z+.034,.137,chalk);
+    band(x-.021,x+.02,.07,.763,.106,.139,steel);
+  }
+  // Two shuttered service windows beneath a common canopy. In the
+  // photograph one is deeper and the sill on its right projects farther.
+  for(const [a,b,lo] of [[19.26,20.22,.72],[20.79,21.84,.62]]){
+    face(a,b,lo,1.838,.059,seal,[.142,.198,.218,1]);
+    sash(e,a,b,lo,1.84,.066,1,steel);
+    band(a-.051,b+.06,lo-.045,lo+.032,.054,.236,al);
+    for(let i=0;i<6;i++)face(a+.08,b-.083,1.51+i*.042,1.524+i*.042,.069,steel);
+  }
+  band(18.974,22.19,2.303,2.774,.021,.106,chalk);
+  band(19.067,22.361,2.035,2.161,.023,.741,al);
+  const label={pt:([x,y,z])=>pt(x,-y,z),world:()=>e.n};
+  if(finishes)for(const [x,key] of [[19.87,"numbers"],[21.28,"lotto"]])
+    junctionPrint(finishes,label,key,x,-.109,2.528,.957,.28,night);
+  // Three long external pipes behind the service fence with two return
+  // elbows above the lower parapet. The cable loop hangs under the box.
+  const S=side.length;
+  for(const [d,h] of [[1.23,2.804],[2.9,2.877],[3.147,2.83]]){
+    const x=S-d;
+    tube(side.pt(x,.156,h),side.pt(x,.156,8.812),.058,steel,8);
+    tube(side.pt(x,.156,8.812),side.pt(x,-.298,8.812),.055,steel,8);
+    for(const z of [2.928,5.019,7.936])side.band(x-.095,x+.089,z,z+.051,.015,.218,steel);
+  }
+  side.band(S-5.808,S-.13,4.796,4.894,.035,.142,concrete);
+  side.band(S-.471,S-.198,4.517,4.82,.043,.293,seal);
+  const loop=[[.292,4.58],[.14,4.38],[.21,4.216],[.41,4.196],[.632,4.561],[1.048,4.772]];
+  for(let i=1;i<loop.length;i++){
+    const point=([x,z])=>side.pt(S-x,.138,z);
+    tube(point(loop[i-1]),point(loop[i]),.022,black);
+  }
+  for(let i=0;i<5;i++){
+    const x=S-4.051-i*3.737;
+    side.band(x-.135,x+.135,.143,8.57,.028,.274,concrete);
+    if(i>0)panel(side,x-.905,x-.282,5.029,6.803,.024,1,night);
+  }
+  side.band(.01,S,8.53,8.631,-.072,.147,al);
+}
+
 function bank(frame,roof,night,tube){
   const e=frame(0),side=frame(3);
   const {length:L,band,face,pt}=e;
@@ -384,6 +534,133 @@ function narrowStair(e,tube){
   band(.124,4.533,8.761,8.821,-.329,.077,black);
 }
 
+// S__47104032/34/35. The four contrasting edges at centre belong to
+// the restaurant, not to the independent, paler stair on its right.
+// Tread lengths and the concealed landing are estimated. Geometry
+// and foot contact share the exact same upper edges and frame.
+function restaurantSteps(put){
+  for(const [left,right,front,pitch,rise,back,pale] of [
+    [1.57,3.24,.21,.248,.152,-.983,false],
+    [.14,1.244,.069,.269,.146,-1.476,true]
+  ]){
+    for(let i=0;i<4;i++){
+      const lip=front-pitch*i;
+      put(left,right,i===3?back:lip-pitch,lip,(i+1)*rise,pale);
+    }
+  }
+}
+export function restaurantContact(ring,add){
+  const {at}=wallFrame(null,ring[3],ring[0],ringDirection(ring),0);
+  const solid=(l,r,a,b,z,tread=false)=>add([at(l,a),at(r,a),at(r,b),at(l,b)],z,tread);
+  restaurantSteps((l,r,a,b,z)=>solid(l,r,a,b,z,true));
+  // A prolonged press into the angled door slides the capsule towards
+  // the counter. Neither the menu case nor the low cheek is a step.
+  solid(3.24,4.3,-.932,.061,1.448);
+  solid(1.383,1.571,-.936,.212,.863);
+  solid(1.568,4.251,-1.02,-.96,2.659);
+  solid(.12,1.26,-1.553,-1.476,2.666);
+}
+
+function insetRestaurant({band,face,brace},night,blade){
+  const iron=[.202,.184,.175,1],tile=[.62,.373,.30,1],plaster=[.891,.686,.576,1];
+  const wall=[.427,.317,.254,1],trim=[.32,.219,.199,1];
+  const glass=[.256,.274,.287,.5],blind=[.677,.672,.611,.5];
+  restaurantSteps((l,r,a,b,h,pale)=>{
+    band(l,r,-.084,h,a,b,pale?chalk:iron);
+    band(l,r,h-.035,h+.004,b-.036,b+.014,pale?steel:al);
+    const width=(r-l)/(pale?5:7);
+    for(let i=1;i*width<r-l-.001;i++)
+      face(l+i*width-.003,l+i*width+.003,h-.146,h-.037,b+.003,pale?steel:black);
+  });
+  // Dark glazed sliding doors above a tiled cheek wall and a separate
+  // freestanding menu case. The top of the counter clears the steps.
+  band(1.384,1.571,-.135,.855,-.943,.212,tile);
+  band(1.37,1.584,.846,.867,-.95,.223,trim);
+  band(3.24,4.30,-.092,.994,-.932,.061,wall);
+  band(3.21,4.324,.968,1.011,-.939,.085,trim);
+  band(3.288,4.265,1.012,1.448,-.264,-.096,iron);
+  face(3.341,4.203,1.067,1.385,-.089,[.81,.709,.537,.5]);
+  face(3.364,4.184,1.256,1.299,-.085,red);
+  for(let i=0;i<4;i++)face(3.406+.175*i,3.508+.175*i,1.133,1.181,-.08,wall);
+  for(const d of [[1.568,4.251,-.96],[.14,1.24,-1.451]]){
+    const [l,r,t]=d;
+    face(l,r,.584,2.659,t,[.131,.121,.112,.5],glass);
+    // Reflected fascia, two-part sliding screen and kick plate.
+    face(l,r,.74,1.302,t+.002,[.24,.232,.224,.5],[.113,.114,.123,.5]);
+    face(l,r,1.47,2.204,t+.002,glass,[.161,.17,.174,.5]);
+    band(l,r,.596,.733,t+.004,t+.021,iron);
+    band(l,r,1.292,1.319,t+.006,t+.024,trim);
+    for(const x of [l,(l+r)/2,r])band(x-.025,x+.025,.59,2.688,t+.005,t+.047,iron);
+    band(l,r,2.263,2.337,t+.013,t+.048,iron);
+    band(l+.101,l+.14,.892,1.626,t+.024,t+.104,steel);
+  }
+  // S__47104035. Paper notices taped to the recessed glass, and
+  // striped fabric at the adjacent jamb. Small print is unresolved.
+  for(const [s,z,w,h] of [[2.202,1.54,.227,.307],[2.455,1.552,.24,.29],[2.543,2.087,.337,.107]]){
+    face(s,s+w,z,z+h,-.948,[.711,.687,.629,.5],[.891,.871,.805,.5]);
+    for(let j=0;j<6;j++){
+      const y=z+h*(.128+j*.14);
+      face(s+w*.101,s+w*(j%3===1?.78:.910),y,y+h*(j===5?.069:.022),-.945,j===5?red:wall);
+    }
+    for(const t of [.025,.975])face(s+w*t-.012,s+w*t+.012,z+h-.021,z+h+.014,-.942,cream);
+  }
+  for(const s of [2.787,2.969]){
+    band(s-.015,s+.015,1.159,1.701,-.868,-.823,al);
+    for(const z of [1.182,1.68])band(s-.015,s+.015,z-.016,z+.014,-.946,-.845,steel);
+  }
+  for(let i=0;i<6;i++){
+    const z=.798+i*.231;
+    band(1.636,1.968,z,z+.234,-.731,-.67,i%2===0?red:blue);
+    brace(1.651,z+.026,1.954,z+.105,-.666,.014,.008,iron);
+  }
+  // Separate freestanding board and folded rail to the right of the stairs.
+  band(.107,.201,.014,2.554,.02,.128,tile);
+  band(.076,.168,1.192,1.783,.122,.294,steel);
+  band(-.18,.342,1.042,1.72,.279,.334,al);
+  face(-.148,.309,1.08,1.693,.341,cream);
+  for(let j=0;j<5;j++){
+    const z=1.151+j*.108;
+    face(-.105,.271,z,z+.03,.349,j<4?seal:blue);
+  }
+  for(let i=0;i<7;i++){
+    const x=1.442+i*.413;
+    band(x,x+.017,2.346,2.514,1.195,1.227,scl(cream,.78));
+  }
+  for(const s of [1.495,3.174,4.127]){
+    band(s-.023,s+.023,2.309,2.344,.089,1.212,steel);
+    band(s-.054,s+.054,2.266,2.638,.061,.172,iron);
+  }
+  band(1.46,4.312,2.581,2.624,-.749,-.611,led(night));
+  for(const x of [1.459,3.281,4.246])band(x-.044,x+.044,.847,2.803,-.089,-.019,trim);
+  // Two rows, each divided into three groups. In 47104034/35
+  // the middle group splits into two panes below the transom.
+  if(blade)for(const z of [2.802,3.569])band(4.16,4.237,z,z+.048,.047,.811,al);
+  band(0,4.451,9.157,9.85,-.042,.122,plaster);
+  for(const x of [0,4.322])band(x,x+.128,4.604,9.784,.001,.124,tile);
+  for(const s of [.145,.511,1.076,1.866,2.394,3.225,3.875,4.297])
+    face(s,s+.009,9.183,9.837,.124,trim);
+  band(.098,4.332,6.233,7.062,.028,.107,[.37,.275,.22,1]);
+  for(const z of [4.712,6.239,7.081,8.536,9.166])band(.048,4.398,z-.045,z+.05,.054,.163,trim);
+  for(let i=0;i<4;i++){
+    const x=.088+1.073*i;
+    face(x,x+1.072,7.119,9.135,.087,blind,[.564,.558,.506,.5]);
+    face(x,x+1.072,4.759,6.171,.085,[.343,.322,.30,.5],[.20,.187,.185,.5]);
+    if(i===1 || i===2){
+      face(x+.055,x+1.041,4.759,6.156,.089,[.219,.234,.248,.5],[.428,.437,.433,.5]);
+      const u=x+(i===1?.557:.483);
+      band(u-.014,u+.014,4.733,6.212,.093,.112,steel);
+    }
+    for(let j=0;j<22;j++)face(x,x+1.072,7.14+j*.089,7.149+j*.089,.089,[.425,.426,.394,.5]);
+    if(i===2){
+      band(x-.02,x+.022,4.703,6.225,.093,.139,trim);
+      band(x-.018,x+.023,7.034,9.241,.093,.139,trim);
+    }else band(x-.047,x+.057,4.703,9.241,.101,.168,trim);
+    band(x+.011,x+.024,9.222,9.84,.122,.127,wall,false);
+  }
+  band(4.346,4.417,4.676,9.216,.097,.169,trim);
+  for(let i=0;i<6;i++)face(.493+.017*i,.687-.017*i,8.975-.019*i,8.996-.019*i,.099,red);
+  for(const x of [1.383,2.836,4.286])band(x-.012,x+.012,2.363,2.438,.151,1.37,steel);
+}
 function restaurant(e,night){
   const {band,face}=e;
   // Furniture display just behind the two existing openings.
@@ -436,11 +713,45 @@ export function stationShops(m,f,ring,g0,look,addTube){
     case "ok-yuri-bay":slate(frame(0),f.stationShop.endsWith("-bay"),night,f.editedUpper);break;
     case "ok-akane":pharmacy(frame(0),night,tube);break;
     case "ok-kyoritsu":credit(frame(0),night,tube);break;
-    case "ok-c21-beam-y":narrowStair(frame(0),tube);break;
+    case "ok-c21-beam-y":
+      if(f.shopFlight)shopStairDetail(frame(0),tube,f.shopCanopy);
+      else narrowStair(frame(0),tube);
+      break;
     case "ok-mizuho":
-    case "ok-mizuho-upper":bank(frame,f.stationShop.endsWith("upper"),night,tube);break;
+    case "ok-mizuho-upper":
+      if(f.bankSurvey)surveyedBank(frame,f.stationShop.endsWith("upper"),night,tube,m,look.finishes);
+      else bank(frame,f.stationShop.endsWith("upper"),night,tube);
+      break;
     case "mc-point-a":corner(frame,night);break;
-    case "mc-bay-n":officeMullions(frame(3),1,night);break;
-    case "sc-shop":restaurant(frame(3),night);break;
+    case "mc-bay-n":{
+      officeMullions(frame(3),1,night);
+      if(!f.pointATile)break;
+      const e=frame(0);
+      // 47587331, 47104028. Narrow red-framed directory to the
+      // right of the recessed entrance, with a partly glazed header.
+      e.band(1.022,2.819,.006,.064,-.186,.094,seal);
+      e.band(1.057,2.784,2.196,2.676,-.137,-.061,black);
+      e.face(1.088,2.751,.064,2.196,-.042,[.197,.208,.209,1],[.33,.291,.25,1]);
+      for(const x of [1.715,1.949])e.band(x-.017,x+.017,.833,1.434,-.029,.037,al);
+      e.face(1.086,2.774,2.247,2.601,-.059,[.354,.322,.294,1],[.498,.363,.23,1]);
+      for(const x of [1.076,1.835,2.752])e.band(x-.024,x+.024,.078,2.684,-.151,.014,seal);
+      e.band(.145,.967,.481,2.672,.014,.149,red);
+      e.face(.207,.903,.566,2.58,.152,chalk);
+      e.face(.581,.886,.626,2.492,.156,[.178,.34,.414,1]);
+      for(let j=0;j<9;j++){
+        e.face(.66,.736,2.146-j*.142,2.233-j*.142,.16,cream);
+        e.face(.258,.476,.715+.173*j,.776+.173*j,.16,j===7?red:al);
+      }
+      for(const [a,b,z] of [[1.202,2.006,7.39],[1.792,2.297,10.572]]){
+        e.band(a-.025,b+.028,z-.021,z+.022,-.131,.062,steel);
+        e.face(a+.024,b-.024,z+.038,z+(z>10?.644:1.535),-.087,[.195,.213,.23,.5],
+          z>10?[.323,.359,.415,.5]:[.457,.363,.272,.5]);
+      }
+      break;
+    }
+    case "sc-shop":
+      if(f.shopEntry)insetRestaurant(frame(3),night,f.shopBlade);
+      else restaurant(frame(3),night);
+      break;
   }
 }

@@ -1,4 +1,4 @@
-import { PAPER_TILES, HALL_ATLAS, HALL_TILES } from "./campus3dTakiPrints.js";
+import { PAPER_TILES, HALL_ATLAS, HALL_TILES, HALL_DISPLAY, DISPLAY_WIDTH, DISPLAY_HEIGHT } from "./campus3dTakiPrints.js";
 import { hallPrint } from "./campus3dTakiHallArt.js";
 
 // Only Canvas paths and type. Room names follow the floor plans. The small
@@ -669,6 +669,23 @@ function drinkBoard(d,name){
 
 // Everything on a sheet, down to the key caps, is drawn at its own scale.
 export async function plazaPaperPixels(lite=false,atlas) {
+  if(atlas===HALL_DISPLAY){
+    // Official stacked mark, complete with its margins. The uploaded layout is
+    // the "展開形" at https://design-system.isct.ac.jp/ja/brand/elements/logo/overview
+    const img=new Image();
+    img.src="/map-3d/taki-display.webp";
+    await img.decode();
+    const size=lite?512:1024,canvas=document.createElement("canvas");
+    canvas.width=canvas.height=size;
+    const ctx=canvas.getContext("2d",{willReadFrequently:true});
+    ctx.fillStyle="#f7f9ff";
+    ctx.fillRect(0,0,size,size);
+    // Compensate for square texture storage in the physical LCD's UV space.
+    const aspect=img.naturalWidth/img.naturalHeight*DISPLAY_HEIGHT/DISPLAY_WIDTH;
+    const w=size*Math.min(1,aspect),h=size*Math.min(1,1/aspect);
+    ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+    return {size,data:ctx.getImageData(0,0,size,size).data};
+  }
   const hall=atlas===HALL_ATLAS,base=hall?1024:2048;
   const size=lite?base/2:base;
   const canvas=document.createElement("canvas");

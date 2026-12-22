@@ -591,10 +591,14 @@ test("ELSI service gate has five outer and four inner sockets on the paving",()=
 });
 
 test("ELSI service gate, both side passages, public alley and upper lane stay distinct",()=>{
-  for(const x of [[-5.194,23.092,29.701],[-3.497,38.763,30.46],[7.212,32.338,30.46]]){
+  // The surveyed curb moved the eastern sign. Its old footprint is now on the walkway.
+  const fitted=get("elsi-gate-utilities").edgeFit;
+  const east=fitted?[6.688,33.208,30.46]:[7.212,32.338,30.46];
+  for(const x of [[-5.194,23.092,29.701],[-3.497,38.763,30.46],[-3.158,32.573,30.46],east]){
     const [u,v,z]=x;
     assert.ok(scene.blocked(...sevenXY(u,v),z));
   }
+  if(fitted)assert.ok(!scene.blocked(...sevenXY(7.212,32.338),30.46));
   for(const id of ["ig-sign","ig-map","ig-directory"])assert.ok(get(id).gateBoard);
   assert.equal(get("elsi-gate-tracks").roadInset,"gateTracks");
   const walk=reviewedLeg("wp_mmap3cw1","wp_mmap3fcd");

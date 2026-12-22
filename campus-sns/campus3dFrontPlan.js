@@ -208,6 +208,18 @@ export function frontPlan(features,outlineKey){
       }
       if(id==="a-2f")o=upstairs(f);
     }
+    // The gallery sliders are part of the floor, while the curtain wall
+    // belongs to the shell. Share the surveyed jambs so no second sheet
+    // of glass remains in the path after the sliders retract.
+    if(id==="a-main" && active.has("a-1f") && !f.windows?.length){
+      const entry=active.get("a-1f").walls[12];
+      const [a,b]=entry.coords.map(toXY),L=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const line=t=>toLngLat(a.map((x,i)=>x+(b[i]-x)*t/L));
+      // This datum is 9 cm below the first floor. Keep the glass above
+      // the door head and on both sides of the existing pair of leaves.
+      o={...o,windows:[{kind:"glassdoor",leafFloor:"kura-a-1f",frontPortal:true,
+        bottom:.09,top:2.29,coords:entry.doors[0].map(line)}]};
+    }
     if(id==="a-1f")o=halls(f);
     if(id==="a-3f" || id==="b-2f" || id==="b-3f")o=meetings(f,id);
     if(["canopy-1","canopy-2","louver-s","louver-e"].includes(id)){

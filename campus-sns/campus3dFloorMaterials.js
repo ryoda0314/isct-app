@@ -367,10 +367,37 @@ export function insideLightPlan(plan, eye) {
     && pointInRing(x,y,r.rings[0]) && !r.rings.slice(1).some(hole=>pointInRing(x,y,hole)));
 }
 
+const lightSize=plan=>plan.market || plan.platform || plan.stacks || plan.store ? 1024 : 512;
+
+// Only the loaded sales floor, concourse and platform need these fields.
+// The first filtered readback on the render thread can hold up a walk for
+// over a second. Transfer the pixels with the mesh that defines the lamps.
+export function prepareFloorLights(plans) {
+  if(typeof OffscreenCanvas==="undefined" || !plans)return;
+  for(const plan of plans){
+    if(!(plan.market || plan.hall) || plan.rgba)continue;
+    const n=lightSize(plan);
+    try {
+      const ctx=new OffscreenCanvas(n,n).getContext("2d",{willReadFrequently:true});
+      if(!ctx || !("filter" in ctx))continue;
+      plan.rgba=paintLightField(ctx,plan,n).data;
+    } catch {
+      // Browsers with a restricted worker canvas paint on demand instead.
+    }
+  }
+}
+
 export function ceilingLightPixels(plan) {
-  const size = plan.platform || plan.stacks || plan.store || plan.market ? 1024 : 512, canvas = document.createElement("canvas");
+  const size=lightSize(plan);
+  if(plan.rgba?.length===size*size*4)return {width:size,height:size,data:plan.rgba};
+  const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d"), scale = size/plan.span;
+  const ctx=canvas.getContext("2d",plan.market || plan.hall ? {willReadFrequently:true} : undefined);
+  return paintLightField(ctx,plan,size);
+}
+
+function paintLightField(ctx,plan,size){
+  const scale=size/plan.span;
   ctx.fillStyle = "#000";
   ctx.fillRect(0,0,size,size);
   if(plan.hall)return concourseLightPixels(ctx,plan,size);

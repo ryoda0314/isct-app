@@ -1,0 +1,5 @@
+[
+ {"w":2560,"render":1,"expose":[1750,1842],"prefix":"ij","settle":6500},
+ {"w":2560,"render":1,"expose":[1842,1938],"prefix":"ij","settle":3250},
+ {"w":2560,"render":1,"expose":[1086,1296],"prefix":"ij","shutter":true,"settle":9300}
+]

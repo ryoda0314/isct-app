@@ -103,6 +103,45 @@ function surveyedApron(f,local,xy) {
   });
 }
 
+// Approach to the signal from the concourse. In 47104004/05 the fascia
+// overlaps just the first part of the ivy, and in 11/16/22 the soffit
+// finishes close to the hospital sign. Keep the editor's original shell,
+// sign positions and canopy if the group no longer matches the survey.
+function westEntrance(features,n,green,local,xy) {
+  if(!surveyedApron(n,local,xy))return false;
+  const near=(p,u,v)=>{
+    if(!p)return false;
+    const [a,b]=local(xy(p));
+    return Math.hypot(a-u,b-v)<.025;
+  };
+  if(!near(green.coords[1],-.2,-17.17)||!near(green.coords[2],2.35,-21.03))return false;
+  const signed=(id,u,v,z,width,height)=>{
+    const f=features.find(q=>q.id===id);
+    return f?.type==="sign" && f.bearing===250.7 && f.z===z && f.width===width &&
+      f.height===height && near(f.coords[0],u,v);
+  };
+  return signed("stn-sign",-3.26,.8,4.6,3.7,.95) &&
+    signed("stn-hospital-sign",-.3,-9.8,2.55,2.2,1.35);
+}
+
+// Shared by the folded metal roof and its ground shadow. The tile border
+// is on the ground beyond the soffit. Both use the same northern return.
+export const entranceCanopy = f => f.stationWestEntry ?
+  {end:-10.068,depth:1.918,fold:1.058,bays:9} :
+  {end:-13,depth:3.53,fold:2.063,bays:10};
+
+// Both the relief letters and the printed artwork are specified in metres.
+// Keep the lettering inside its panel when fitting the two sign boxes.
+function entranceSign(f,point,width,height,z) {
+  const x=width/f.width,y=height/f.height;
+  const fit={...f,coords:[point],width,height,z};
+  if(f.lines)fit.lines=f.lines.map(l=>({...l,x:l.x*x,y:l.y*y,size:l.size*y,kx:(l.kx||1)*x/y}));
+  if(f.rules)fit.rules=f.rules.map(([a,b,c,d])=>[a*x,b*y,c*x,d*y]);
+  if(f.logo)fit.logo=[f.logo[0]*x,f.logo[1]*y,f.logo[2]*y,f.logo[3]];
+  if(f.texts)fit.texts=f.texts.map(l=>({...l,x:l.x*x,y:l.y*y,h:l.h*y}));
+  return fit;
+}
+
 // North passage, IMG_0719 10–19 s. The hinged return of the bakery
 // is glazed through to the second bay. Extend the recess, not the public
 // walking area. Check both the opening and the walls before doing so.
@@ -191,7 +230,7 @@ export function overStationTracks(features,level,xy,inside) {
       if(!f.grade && !f.roadInset && !f.pavingHost && !f.stoneLip && !f.plazaCourses &&
           f.kind!=="shrubs" && !f.stoneSize)return false;
     } else if(!streetObjects.has(f.type))return false;
-    return f.coords.some(covers);
+    return (f.sectionAnchor && covers(f.sectionAnchor)) || f.coords.some(covers);
   };
 }
 
@@ -227,13 +266,23 @@ export function stationTerraces(features,xy,ll) {
   }))return features;
   const bakery=bakeryFit(features,n,local,xy,ll,at);
   const threshold=stationThreshold(features,local,xy,ll,at);
+  const west=westEntrance(features,n,shells[2],local,xy);
   const result=[];
   for(const f of features){
     if(shells.includes(f)) {
       const stationApron=surveyedApron(f,local,xy);
+      // Mobile laser returns on the front of the vegetation are 1.1–1.35 m
+      // out from the wall. The leafy layer itself projects another ~25 cm.
+      const screen=west && f===shells[2];
       result.push({...f,...(n===f?bakery:null),height:plinth,material:"concrete",roof:undefined,cuts:undefined,glass:undefined,
+        ...(screen?{coords:[ll(at(-.872,-7.5)),ll(at(-1.066,-17.17)),...f.coords.slice(2)]}:null),
+        ...(west && (stationApron || screen)?{stationWestEntry:true}:null),
         glassSides:undefined,trellis:undefined,stationBase:true,stationApron,
         panels:stationApron?f.panels.slice(4):f.panels});
+    } else if(west && f.id==="stn-sign"){
+      result.push(entranceSign(f,ll(at(-1.867,-.861)),3.371,.69,4.634));
+    } else if(west && f.id==="stn-hospital-sign"){
+      result.push(entranceSign(f,ll(at(-1.464,-9.012)),1.247,.773,2.537));
     } else if (threshold && f.id==="stn-plaza") {
       result.push(...threshold);
     } else if (bakery && f.id==="stn1fu-free") {

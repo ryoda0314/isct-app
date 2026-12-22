@@ -2,6 +2,7 @@
 // 11–20 and 40–50 s. Heights of the doors and machines follow the original
 // measured groups. Flowers, shutters and the contents of the cases vary.
 import { wallFrame, tintBy, ringDirection } from "./campus3dEnvelope.js";
+import { objectFrame } from "./campus3dJoinery.js";
 import { GLAZING, IVY } from "./campus3dSunMaterials.js";
 
 const color = (night) => (r,g,b,k=1) => tintBy([r/255,g/255,b/255,k],1-.696*night);
@@ -34,7 +35,7 @@ export function streetDirectory(m,at,n,afterDark) {
 // Four separate timbers on narrow steel rails. The ring is made from
 // straight tapered pieces so both the back and the fascia meet at each
 // mitre, even on the slight slope down towards the hospital entrance.
-export function treeBench(m,xy,gs,wood,offset,beam) {
+export function treeBench(m,xy,gs,wood,offset,beam,notice=false) {
   const ring=xy.slice(0,-1);
   const loop=d=>{
     const p=offset(ring,ring.map(()=>d));
@@ -45,23 +46,50 @@ export function treeBench(m,xy,gs,wood,offset,beam) {
     m.prism(loop(outside),loop(inside),gs.map(t=>t+z),gs.map(t=>t+z+h),
       {top,side,bottom:tintBy(side,.68)},{bottom:true,caps:false});
   };
-  for(let k=0;k<4;k++)board(-.226+.114*k,-.123+.114*k,.381,.045,1.13-.063*(k%3));
-  board(-.211,-.169,.527,.112,.97);
-  board(-.241,-.199,.66,.115,1.09);
+  // S__47104023, facing end. Three boards on the seat, two courses
+  // on the back. Repeat the visible fastening pattern on the far sides.
+  for(let k=0;k<3;k++)board(-.226+.154*k,-.085+.154*k,.381,.045,.77-.044*k);
+  board(-.211,-.169,.527,.112,.64);
+  board(-.241,-.199,.66,.115,.712);
   board(-.387,-.345,-.031,.06,.63);
-  const steel=tintBy(wood,.428);
+  const steel=tintBy(wood,.261),bolt=tintBy(wood,1.62);
   for(let i=0;i<ring.length;i++) {
     const p=ring[i],q=xy[i+1];
     const x=q[0]-p[0],y=q[1]-p[1],L=Math.hypot(x,y);
     if(L<.36)continue;
     const pt=(u,v,z)=>[[p[0]+u*x+y*v/L,p[1]+u*y-x*v/L],gs[i]*(1-u)+gs[i+1]*u+z];
+    const outer=[y/L,-x/L,0];
     for(const d of [-.15,.144])beam(m,pt(.007,d,.348),pt(.993,d,.348),.054,steel);
     for(const s of [.134,.866]) {
       beam(m,pt(s,-.255,.785),pt(s,-.16,.349),.035,steel);
       beam(m,pt(s,-.161,.346),pt(s,.151,.346),.066,steel);
       beam(m,pt(s,-.096,.358),pt(s,.021,-.01),.058,steel);
       beam(m,pt(s,-.168,.028),pt(s,.159,.028),.057,steel);
+      for(const [v,z] of [[-.166,.583],[-.196,.718]])for(const h of [z-.029,z+.029])
+        m.quad([pt(s-.006,v,h),pt(s,v,h-.008),pt(s+.006,v,h),pt(s,v,h+.008)],outer,bolt);
+      for(let k=0;k<3;k++){
+        const v=-.156+.154*k;
+        m.quad([pt(s-.006,v,.429),pt(s,v-.008,.429),pt(s+.006,v,.429),pt(s,v+.008,.429)],[0,0,1],bolt);
+      }
     }
+  }
+  const centre=[0,1].map(j=>ring.reduce((v,p)=>v+p[j],0)/ring.length);
+  const ground=ring.reduce((v,_,i)=>v+gs[i],0)/ring.length;
+  // Tree supports are partly occluded. S__47104021–22 show the pale
+  // notice behind the first bench, but its wording cannot be resolved.
+  const g=objectFrame(m,ground,centre,Math.atan2(ring[1][1]-ring[0][1],ring[1][0]-ring[0][0]));
+  for(const a of [.38,2.47,4.57]){
+    const p=g.at(0,0,0,a);
+    p.tube([0,-.619,-.02],[0,-.268,.98],.048,steel,tintBy(wood,.66));
+    p.tube([0,-.302,.874],[0,-.204,.874],.041,steel);
+  }
+  if(notice){
+    const panel=g.at(.5,0,0);
+    panel.box(-.39,-.043,-.738,-.708,.72,1.015,steel);
+    panel.plane(-.375,-.058,-.741,.735,1.00,tintBy(wood,1.85));
+    const print=tintBy([wood[0]*.61,wood[1]*1.16,wood[2]*1.65,wood[3]],.94);
+    for(const z of [.821,.857,.894,.953])
+      panel.plane(-.344,z===.953?-.144:-.092,-.744,z,z+.012,print);
   }
 }
 

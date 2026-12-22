@@ -7,6 +7,8 @@ import { WIDTH_M, walkSegments } from "./campusBasemap.js";
 import { pointInRing, toLngLat, toXY } from "./campus3dFeatures.js";
 import { GlowMesh, Mesh, worldOf } from "./campus3dMesh.js";
 import { pendantCentre } from "./campus3dHonkanPorchPlan.js";
+import { lanternHeads } from "./campus3dJunctionFurniture.js";
+import { northLampHeads } from "./campus3dJunctionNorth.js";
 
 // 道の種類ごと：間隔 gap、灯具の高さ h、腕の長さ arm（道の上へ張り出す）、光の輪の半径 r、左右に互い違い both、
 // 光の輪の濃さ alpha と色 rgb、灯具のにじみの半径 glow（m）
@@ -240,11 +242,19 @@ const FIXTURES = [
   [/^(?:s8-lane-(?:lamp|service-light)|s7-lane-west-light)$/, -.119, 5.35, .97, .46, WHITE],
   [/^stn(?:1f)?-koban-lamp/, -.21, 1.7, .95, .13, [255, 58, 32]],
   [/^stn-plaza-light-/, -.34, 7.16, 1.46, .47, WHITE],
+  [/^x-gate-mast$/, -.201, 10.45, 1.52, .52, WHITE],
 ];
 
 export function campusFixtures(features) {
   const lamps = [];
   for (const f of features) {
+    if(f.junctionPart==="lantern"){
+      const [x,y]=toXY(f.coords[0]),a=Math.PI-f.heading*Math.PI/180;
+      for(const [s,h] of lanternHeads(f)){
+        lamps.push({fixed:true,ref:f.coords[0],x,y,hx:x+s*Math.cos(a),hy:y+s*Math.sin(a),
+          dir:[1,0],h,r:4.95,glow:.794,alpha:.269,rgb:WARM,fade:1});
+      }
+    }
     if(f.nomiLights||f.hillLamps)for(const {foot,heads,h=4.064} of f.nomiLights||f.hillLamps){
       const [x,y]=toXY(foot);
       for(const p of heads){
@@ -260,6 +270,13 @@ export function campusFixtures(features) {
     const pts = f.coords.map(toXY);
     const x = pts.reduce((n,p) => n+p[0],0) / pts.length;
     const y = pts.reduce((n,p) => n+p[1],0) / pts.length;
+    if(f.junctionPlate){
+      for(const {dx,dy,h} of northLampHeads){
+        lamps.push({fixed:true,ref:f.coords[0],x,y,hx:x+dx,hy:y+dy,dir:[1,0],
+          h,r:dx>0?6.03:7.16,glow:1.014,alpha:.358,rgb,fade:1});
+      }
+      continue;
+    }
     const [hx,hy]=f.laneHead?toXY(f.laneHead):[x,y];
     lamps.push({ fixed: true, ref: f.groundRef, x, y, hx, hy, dir: [1, 0],
       h: f.honkanPendant ? pendantCentre : f.height + (f.libraryDisc ? -.067 : f.streetFixture==="deckSaucer" ? -.08 : offset),

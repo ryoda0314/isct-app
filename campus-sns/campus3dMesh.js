@@ -88,17 +88,22 @@ import { isConcourse, concourseLightPlan } from "./campus3dConcourse.js";
 import { displayEnclosure } from "./campus3dPlatform.js";
 import { hospitalTexture } from "./campus3dHospital.js";
 import { gateHouse } from "./campus3dGateHouse.js";
+import { junctionSignal } from "./campus3dJunctionSignals.js";
+import { streetFitting } from "./campus3dJunctionFurniture.js";
+import { northPlate, northPot } from "./campus3dJunctionNorth.js";
+import { forecourtInlays } from "./campus3dJunctionStreet.js";
 import { GATE_ATLAS } from "./campus3dGatePlan.js";
 import { forecourtDetail, treeBench, streetDirectory } from "./campus3dForecourt.js";
-import { finish as withFinish, GLAZING, SILL_LIGHT, HEAD_LIGHT, CURTAIN, FRIT, WHITE_METAL, SOLAR, BRICK, BLOCK, CLADDING, CERAMIC, IVORY, ASHLAR } from "./campus3dSunMaterials.js";
+import { finish as withFinish, GLAZING, SILL_LIGHT, HEAD_LIGHT, CURTAIN, FRIT, WHITE_METAL, SOLAR, BRICK, BLOCK, CLADDING, CERAMIC, IVORY, ASHLAR, CENTENNIAL_METAL } from "./campus3dSunMaterials.js";
 import polygonClipping from "polygon-clipping";
 import { CAMPUS_CENTER } from "./hooks/useLocationSharing.js";
 import { archTop, BOARD_BASE_DROP, BOARD_T, DECK_FASCIA, DECK_POST, WALL_CAP, WALL_IN, WALL_T, courtFillBase, basementRegions, buildingOpenings, clearGlassFace, floorHosts, cumulative, inBasement, curbWidth, overLids, railGround, signFrame, buildingRoof, buildingSoffit, roofSlab, clipHalf, offsetRingBy, densify, edgeOpen, isOpenStairs, lerpAlong, offsetLine, pointInRing, prepareBridge, preparePaving, prepareSurveyGround, pavingSubgrade, ringArea, roofPieces, roofRisers, shellGeom, stairSteps, stairsOpening, stripDistance, terraceLid, toLngLat, toXY, treeBedRing, vertexElevations, lngOfX, latOfY } from "./campus3dFeatures.js";
 import { SURFACE_KINDS, SURFACE_ORDER, lineBars, paintFeatures, steppingStoneRings, surfaceColor } from "./campus3dPaint.js";
+import { westSixShoulder } from "./campus3dPortal.js";
 import { deckUV, isDeckPlank, pavingUV } from "./campus3dPavingTiles.js";
 import { metalJunction } from "./campus3dPromenadeJunction.js";
 import { lawnBench } from "./campus3dLawnBench.js";
-import { drawRoadHardware } from "./campus3dRoadInsets.js";
+import { drawRoadHardware, junctionKerb } from "./campus3dRoadInsets.js";
 import { laneGuard } from "./campus3dWestLaneMetal.js";
 import { checkRiser, westStairSide } from "./campus3dWestStair.js";
 import { fanStep, wingDetails } from "./campus3dWestFan.js";
@@ -108,8 +113,12 @@ import { addHisho } from "./campus3dHisho.js";
 import { drawArcadeBlade, drawPlazaCourses, drawPlazaDirectory } from "./campus3dKuramaeCafe.js";
 import { frontDeck, frontFacade } from "./campus3dFrontExterior.js";
 import {stationShops} from "./campus3dStationShops.js";
+import {pointACorner,deliveryPlate} from "./campus3dPointACorner.js";
+import {storeHeader} from "./campus3dJunctionStore.js";
 import { addDigBand, addFloor, addRoofCeiling, addRoofSlabTop, addTrack, cutFloorRegions, floorG0, roofCeilAt, roofCeiling, roofWallAt } from "./campus3dInterior.js";
 import { TAKI_SHELL, shadeRoom } from "./campus3dTakiSpace.js";
+import { patioFurniture } from "./campus3dTakiPatioFurniture.js";
+import { patioDetails } from "./campus3dTakiPatio.js";
 import { outdoorRail } from "./campus3dTakiGrandStair.js";
 import { librarySpiral } from "./campus3dLibrarySpiral.js";
 import { ceramicFan, wallTile, jambTile, serviceDoor } from "./campus3dLibraryCeramic.js";
@@ -1333,7 +1342,7 @@ function addBench(m, f, groundAt, c, finishes) {
   if (xy.length < 2) return;
   const gs = xy.map((p) => groundAt(toLngLat(p)));
   if (!gs.every(Number.isFinite)) return;
-  if (f.stationSeat) return treeBench(m,xy,gs,c,offsetRingBy,addBeam);
+  if (f.stationSeat) return treeBench(m,xy,gs,c,offsetRingBy,addBeam,f.id==="stn-bench-1");
   if (f.lawnSeat) return lawnBench(m,xy,groundAt(f.groundRef),f.height,c,finishes);
   if (f.style === "treeSeat") return addTreeSeat(m, f, xy.slice(0, -1), gs, c, finishes);
   if (f.style === "cantilever" && xy.length === 2) return addCantileverBench(m, f, xy, gs, c);
@@ -1422,7 +1431,7 @@ function addRail(m, f, groundAt, c) {
 }
 
 // 信号機（signal）：柱・腕・車の信号（腕の先。横に 3 灯：見る人から左が青、まん中が黄、右が赤）・歩行者の信号（柱に。上が赤、下が青）。
-// 点いている灯は、歩行者だけが渡れるとき（車の信号はどれも赤、歩行者の信号はどれも青。切りかえはしない）
+// 編集用の汎用形。大岡山駅前の測量済みの支柱・灯器には junctionSignal を使う。
 function addSignal(m, f, groundAt, cols, tint) {
   const p = toXY(f.coords[0]);
   const g = groundAt(f.coords[0]);
@@ -1441,7 +1450,7 @@ function addSignal(m, f, groundAt, cols, tint) {
   // 箱（中心 c・高さ z、面の向き b、横幅 w・高さ hh・奥行き d）と、面の上の丸い灯
   const head = (c, z, b, w, hh, d, lamps) => {
     const n = dir(b);
-    const s = [n[1], -n[0]]; // 面を見る人の右（面の向き n を見る人は -n を向く。その人の右は (n[1], -n[0])）
+    const s = [-n[1], n[0]]; // 面を見る人は -n を向き、その人の右は (-n[1], n[0])
     const P = (x, dd) => [c[0] + s[0] * x + n[0] * dd, c[1] + s[1] * x + n[1] * dd];
     m.prism([P(-w / 2, d / 2), P(w / 2, d / 2)], [P(-w / 2, -d / 2), P(w / 2, -d / 2)], [z - hh / 2, z - hh / 2], [z + hh / 2, z + hh / 2], { top: box, side: box, bottom: box }, { bottom: true });
     for (const { x, y, r, on, sq } of lamps) {
@@ -1686,9 +1695,10 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   // 地下の看板（lit。駅のホーム）も光を受けない色
   const glowSign = f.lit || f.style === "seven" || f.style === "sevenstand";
   const cols = glowSign ? COLORS.light : cols0;
-  const tint = f.southDirectory ? c=>[...tint0(c).slice(0,3),126/255] :
+  const tint = f.junctionShade && !afterDark ? c=>tint0([c[0]*.483,c[1]*.439,c[2]*.408,.5]) :
+    f.southDirectory ? c=>[...tint0(c).slice(0,3),126/255] :
     glowSign ? (c) => { const t = tint0(c); return [t[0], t[1], t[2], 0.5]; } : tint0; // 選んだときの色の混ぜ（tint0）はそのまま
-  const g = f.elev != null ? f.elev : groundAt(f.romancePost || f.coords[0]); // 案内矢印は支柱の足元を共通の基準にする
+  const g = f.elev != null ? f.elev : groundAt(f.romancePost || f.assemblyRef || f.coords[0]); // 案内矢印は支柱の足元を共通の基準にする
   if (!Number.isFinite(g)) return;
   if(f.storeSign)return storeSign(m,f,g,finishes);
   if(f.coopStand)return coopLetter(m,g);
@@ -1740,6 +1750,11 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   const U = [fr.ex[0], fr.ex[1], 0];
   const V = [fr.n[0] * fr.ey[0], fr.n[1] * fr.ey[0], fr.ey[1]];
   const N = [fr.n[0] * fr.en[0], fr.n[1] * fr.en[0], fr.en[1]];
+  if(f.relief==="pointLetters"){
+    addSignInk(m,f,at,()=>N,W,H,T,tint,false);
+    return;
+  }
+  if(f.relief==="pointArch")return addLogo(m,{P:at,N,U,V,channel:true},f.logo,cols,tint);
   if (f.relief === "facadeWordmark") {
     // Individual channel letters on a rail above the canopy, with daylight between them.
     return addMarketArt(m, f.relief, [at(0, 0, 0), at(W, 0, 0), at(W, H, 0), at(0, H, 0)], N, tint, nightFascia);
@@ -1845,6 +1860,16 @@ function addSign(m, f, groundAt, cols0, tint0, finishes, highlight, afterDark) {
   }
   if(!f.plazaPlate)for (const r of f.rules || []) planeBar(m, plane, r[0], r[1], r[2], r[3], 0.008, d0, d1, ink, inkSide);
   // 校章：形ごとに面の上の平らな多角形（面から少し浮かせる）。明るい帯はステンレスの看板では白く、白い板では板より少し暗く
+  // Circular white line around the small printed symbol on the red
+  // west-facing panel (S__47104030). Not part of the raised fascia.
+  if(f.pointDelivery){
+    const dot=tint(rgba("#fff5e4"));
+    for(let j=0;j<32;j++){
+      const s=j*Math.PI/16,t=(j+1)*Math.PI/16;
+      planeBar(m,plane,.475+.255*Math.cos(s),.592+.255*Math.sin(s),
+        .475+.255*Math.cos(t),.592+.255*Math.sin(t),.012,.003,.005,dot,dot);
+    }
+  }
   if (f.logo && f.logo[3]) addLogo(m, plane, f.logo, cols, tint);
   // （印も、光る看板では cols・tint が昼の色・光を受けない色）
   else if (f.logo) {
@@ -1906,6 +1931,14 @@ function addSignInk(m, f, at, nAt, W, H, T, tint, curved) {
       const n0 = nAt((X(x0) + X(x1)) / 2);
       const nn = S.back ? [-n0[0], -n0[1], -n0[2]] : n0;
       m.quad([at(X(x0), y0, d), at(X(x1), y0, d), at(X(x1), y1, d), at(X(x0), y1, d)], nn, c);
+      if(f.relief==="pointLetters"){
+        // Channel letters sit directly on the tiled or dark return.
+        const depth=-.042,edge=[.35,.313,.28,1],dir=[-nn[1],nn[0],0];
+        for(const [x,s] of [[x0,-1],[x1,1]])
+          m.quad([at(x,y0,d),at(x,y1,d),at(x,y1,depth),at(x,y0,depth)],dir.map(t=>t*s),edge);
+        for(const [y,s] of [[y0,-1],[y1,1]])
+          m.quad([at(x0,y,d),at(x1,y,d),at(x1,y,depth),at(x0,y,depth)],[0,0,s],edge);
+      }
     };
     for (const [x, y, w, h, c] of f.panels || []) rect(x, y, x + w, y + h, 0.003, col(c));
     for (const t of f.texts || []) {
@@ -1937,16 +1970,17 @@ export function addLogo(m, plane, logo, cols = COLORS.light, tint = c => c) {
     }
   };
   const circle = (cx, cy, r, n = 28) => Array.from({ length: n }, (_, k) => [cx + r * Math.cos((2 * Math.PI * k) / n), cy + r * Math.sin((2 * Math.PI * k) / n)]);
-  const bar = (pts, w, col, d0, d1) => {
-    for (let k = 0; k + 1 < pts.length; k++) planeBar(m, plane, lx + pts[k][0] * lh, ly + pts[k][1] * lh, lx + pts[k + 1][0] * lh, ly + pts[k + 1][1] * lh, w * lh, d0, d1, col, col);
+  const bar = (pts, w, col, d0, d1, side=col) => {
+    for (let k = 0; k + 1 < pts.length; k++) planeBar(m, plane, lx + pts[k][0] * lh, ly + pts[k][1] * lh, lx + pts[k + 1][0] * lh, ly + pts[k + 1][1] * lh, w * lh, d0, d1, col, side);
   };
   const white = tint(rgba(cols.plateFace));
   if (kind === "mcd") {
     const yellow = tint(rgba(cols.mcdYellow));
     const arch = Array.from({ length: 17 }, (_, k) => [0.31 - 0.24 * Math.cos((Math.PI * k) / 16), 0.45 + 0.48 * Math.sin((Math.PI * k) / 16)]);
     const left = [[0.07, 0], ...arch, [0.59, 0]];
-    bar(left, 0.15, yellow, 0.004, 0.03);
-    bar(left.map(([x, y]) => [1.18 - x, y]), 0.15, yellow, 0.004, 0.03);
+    const side=plane.channel?tint(rgba("#bd7314")):yellow;
+    for(const curve of [left,left.map(([x,y])=>[1.18-x,y])])
+      bar(curve, .15, yellow, plane.channel?-.084:.004, .03, side);
   } else if (kind === "tokyu") {
     fill(circle(0.5, 0.5, 0.5), tint(rgba(cols.tokyuRed)), 0.004);
     fill([[0.27, 0.68], [0.52, 0.22], [0.78, 0.68]], white, 0.007);
@@ -2725,7 +2759,9 @@ function addTerraceWalls(m, tr, { groundAt, surveyGround, terraces, paths, build
       lintel[i] = mo.L;
       return null;
     }
-    if (gaps.some(({ sl, hv }) => stripDistance(sl.xy, sl.cum, hv, p, sl.cv).D <= 0)) return null;
+    // Use the same 1 cm tolerance as the walking strip and edgeOpen. At
+    // the backstop the surveyed bottom step and rim differ by 0–8 mm.
+    if (gaps.some(({ sl, hv }) => stripDistance(sl.xy, sl.cum, hv, p, sl.cv).D <= (sl.f.type === "stairs" ? .01 : 0))) return null;
     if (opens.length) {
       // 角の点は、どちらかの辺が階段のふちに沿っていれば残す（壁が角まで届く）
       const dirs = [dirOf(i > 0 ? pts[i - 1] : pts[last - 1], p), dirOf(p, i < last ? pts[i + 1] : pts[1])];
@@ -3486,6 +3522,8 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   const gs = ring.map((p) => groundAt(toLngLat(p))).filter(Number.isFinite);
   if (!Number.isFinite(g0) || !gs.length) return;
   if(look && f.gatePiece)return gateHouse(m,f.gatePiece,g0,look,ring);
+  if(look && f.pointACorner)return pointACorner(m,ring,g0,look);
+  if(look && f.junctionStore)storeHeader(m,ring,g0,look.veil,f.junctionStore);
   if(look && f.frontSite)frontFacade(m,f,g0,addTube);
   if(look && f.stationShop)stationShops(m,f,ring,g0,look,addTube);
   if(f.court8)return courtEight(m,f,g0);
@@ -4078,7 +4116,8 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
   // 建物の窓の自動ドア（kind autodoor）がある辺：辺の番号 → [{ s0, s1（辺の始まりからの m）, top（口の上の端。地面から m） }]。
   // ガラスの帯（wallSeg）はその口をあける
   const doorCuts = new Map();
-  const cutsCurtain = w => w.kind === "autodoor" || w.libraryPortal;
+  const floorPortal = w => w.libraryPortal || (w.frontPortal && w.kind === "opening");
+  const cutsCurtain = w => w.kind === "autodoor" || floorPortal(w);
   if (look && (f.windows || []).some(cutsCurtain)) {
     const hostsD = wallHosts(ring, carves);
     for (const w of f.windows) {
@@ -4096,7 +4135,7 @@ function addBuilding(m, f, groundAt, c, clip = null, look = null) {
         const sb = (h.b[0] - a[0]) * ue[0] + (h.b[1] - a[1]) * ue[1];
         if (Math.max(sa, sb) < 0 || Math.min(sa, sb) > Le) return;
         if (!doorCuts.has(i)) doorCuts.set(i, []);
-        doorCuts.get(i).push({ s0: Math.min(sa, sb), s1: Math.max(sa, sb), top: w.top, bottom: w.libraryPortal ? w.bottom : null });
+        doorCuts.get(i).push({ s0: Math.min(sa, sb), s1: Math.max(sa, sb), top: w.top, bottom: floorPortal(w) ? w.bottom : null });
       });
     }
   }
@@ -5004,6 +5043,7 @@ function addPanel(m0, p, g0, look, c) {
   const zmin = Math.min(...Z);
   const zmax = Math.max(...Z);
   const colAt = (z) => {
+    if(p.patioGlass)return [...look.frost[0].slice(0,3),1];
     if(p.libraryWeb)return webPaint;
     if(p.porchStone)return [.77,.76,.75,79/255];
     if (p.kind === "timber") return look.soffitWood;
@@ -6418,8 +6458,13 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     if(f.libraryDisc)return libraryDisc(m,f,groundAt(f.groundRef),Math.min(1,nightDeck/.6),tint);
     if(f.libraryBank)return libraryBank(m,f.libraryBank,seeded(hashStr(f.id)),groundXY,f.coords);
     if(f.readingLight)return roofLight(m);
+    if(f.patioItem)return patioFurniture(m,f,groundAt,Math.min(1,nightDeck/.6));
+    if(f.patioPit)patioDetails(m,f,groundAt,Math.min(1,nightDeck/.6));
+    if(f.patioRail || f.patioHardware || f.patioStones || f.patioPosts || f.patioWedge || f.patioCabinet || f.patioCone)
+      return patioDetails(m,f,groundAt,Math.min(1,nightDeck/.6));
     if(f.readingCourt)readingSquare(m);
     if(f.libraryWest)libraryWest(m);
+    if(f.junctionRail || f.junctionPart)return streetFitting(m,f,wallAt,finishes,Math.min(1,nightDeck/.6));
     if (f.w5Gabion || f.w5Guard || f.w5Post!=null || f.w5Beacon || f.w5Cover)plazaFixture(m,f);
     else if (f.type === "wall" && f.kind === "hedge") {
       if(f.wellBorder)rimGarden(m,seeded(hashStr(f.id)),tint);
@@ -6455,6 +6500,7 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       addWireFence(m, f, wallAt, f.wellMesh?mix(frame,rgba("#918f89"),.51):finish(frame), finish(wire), haze);
     }
     else if (f.type === "wall" && f.kind === "bench") addBench(m, f, wallAt, tint(rgba(cols.benchWood)), finishes);
+    else if (f.junctionMast) junctionSignal(m, f, groundAt, finishes, Math.min(1,nightDeck/.6));
     else if (f.type === "signal") addSignal(m, f, groundAt, cols, tint);
     else if ((f.id?.startsWith("ts-") || f.id?.startsWith("tsf-")) && addTokyuExterior(marketStock, f, groundAt, nightDeck > .3)) return;
     else if (f.type === "sign") addSign(m, f, groundAt, cols, tint, finishes, f.id === selectedId ? [acc[0], acc[1], acc[2], 0.45] : [0, 0, 0, 0], nightDeck > 0.3);
@@ -6478,6 +6524,8 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     // 建物を通る通り抜けも、くり抜き（地面から通り抜けの高さまで）として穴をあける
     else if (f.type === "road" && f.shoppingStreet) addShoppingStreet(marketStock, f, groundAt, features);
     else if (f.type === "building") {
+      if(f.junctionPlate)return northPlate(m,f,groundAt,finishes,Math.min(1,nightDeck/.6));
+      if(f.junctionPot)return northPot(m,f,groundAt,Math.min(1,nightDeck/.6));
       // 明かりのある店の中の物（indoor と glow）：昼の色のまま、光を受けない色（アルファ 0.5）で
       if ((f.id==="w6-mesh-s" || f.id==="w6-mesh-n") && f.groundRef && f.coords.length===4) {
         westSixScreen(m,screen,f,groundAt(f.groundRef),Math.min(1,nightDeck/.6));
@@ -6494,6 +6542,7 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
         const width = Math.hypot(b[0] - a[0], b[1] - a[1]), depth = Math.hypot(d[0] - a[0], d[1] - a[1]);
         const enamel = ["#727e80", "#384854", "#718e95", "#a7aaa0", "#64504a"];
         const color = f.cycleColor || enamel[Math.abs(Math.round(center[0] * 7 + center[1] * 11)) % enamel.length];
+        if(f.pointBasket && Number.isFinite(ground))deliveryPlate(m,ground,center,angle,width,f.height);
         if (Number.isFinite(ground)) marketStock.add("street/avenue/" + f.streetFixture, center, ground + (f.base || 0),
           angle, [width, depth, f.height - (f.base || 0)], [color, "#c0c4bd"]);
         return;
@@ -6506,7 +6555,11 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       const plainWall=rgba(streetWall || (f.material ? colsB[MATERIAL_COLOR[f.material]] : bldColor ? bldColor(f) : pal?.bld || "#ffffff"));
       const isHall = f.id?.startsWith("hon-");
       const isPortico = f.id==="hon-porch";
+      const silver = f.id==="hyaku-main" && !f.material && f.joints && f.vaults?.some(v=>v.width===10.64 && v.top===19.03);
       const c = isHall && f.material==="tile" ? finishB(mix(rgba("#f8eacf"),rgba("#544d40"),nightDeck/.6),IVORY)
+        : silver ? finishB(plainWall,CENTENNIAL_METAL)
+        : f.pointATile ? finishB(mix(rgba("#fffefa"),rgba("#65616a"),nightDeck/.6),IVORY)
+        : f.bankSurvey ? tintB(mix(rgba("#f6f9fc"),rgba("#4e525f"),nightDeck/.6))
         : isPortico ? tintB(mix(rgba("#756d67"),rgba("#2d2724"),nightDeck/.6))
         : isHall && f.id.startsWith("hon-v-plamp-") ? [1,.732,.342,.5]
         : f.eastPair ? finishB(mix(rgba(f.eastPair==="one"?"#dcdedb":"#eaeae6"),rgba("#495157"),nightDeck/.6),f.eastPair==="one"?IVORY:CLADDING)
@@ -6537,7 +6590,12 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
         screen, veil, // 穴あき板と濃色の透明ガラス
         glassy, clear: tintB(rgba(colsB.clearGlass)), // 透明なガラスの板（panels の clear）：ガラスの手すりと同じく半透明で重ねる
       };
-      if (f.glassFrit || f.boardStyle==="openFrame") {
+      if(silver && look){
+        look.steelLo=finishB(mix(rgba("#a8a5a0"),rgba("#202632"),nightDeck/.6),CENTENNIAL_METAL);
+        look.steelHi=finishB(mix(rgba("#eceff2"),rgba("#59616b"),nightDeck/.6),CENTENNIAL_METAL);
+      }
+      if(f.bankSurvey || f.pointACorner)look.finishes=finishes;
+      if (f.glassFrit || f.boardStyle==="openFrame" || f.junctionGlass) {
         look.curtain = look.glass.map(col=>f.id===selectedId?col:withFinish(col,f.glassFrit?FRIT:CURTAIN));
         if (f.glassFrit) {
           look.member = finishB(rgba(colsB.member),WHITE_METAL);
@@ -6661,6 +6719,11 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     if(p.f.storeContact)highlight=[...highlight.slice(0,3),p.f.storeContact/10];
     // 248 sits above the South 4 groups and below the ordinary opaque base tint.
     if(p.f.houseFrontage)highlight=[...highlight.slice(0,3),248/255];
+    if(p.treeSeats)highlight=[...highlight.slice(0,3),242/255];
+    if(p.f.id==="taki-patio-road" || p.f.id==="taki-patio-return")
+      highlight=[...highlight.slice(0,3),231/255];
+    if(finish==="paving/takiSetts" || finish==="paving/takiHerring")
+      highlight=[...highlight.slice(0,3),(p.f.patioSeats?233:235)/255];
     const rainPitch=p.f?.lawnFlag ? -1 :
       p.f?.id?.startsWith("deck-") && isDeckPlank(finish) ? p.f.boards?.[0] : null;
     finishes.get(finish).push({ area, uv: p.uv, z, highlight, rainPitch });
@@ -6748,7 +6811,9 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       }
       return (Number.isFinite(top) ? top : wallAt(toLngLat(p)))+(f.channelLift||0);
     };
-    if (ring.every(p => Number.isFinite(height(p)))) drawRoadHardware(m, ring, f.roadInset, height, paintTone);
+    if (!ring.every(p => Number.isFinite(height(p)))) continue;
+    if (f.kerbRise) junctionKerb(m,ring,f.kerbRise,height,paintTone,f.paleStones,f.gateGrates && CENTENNIAL_METAL);
+    else drawRoadHardware(m, ring, f.roadInset, height, paintTone);
   }
   if (!onlyInside) for (const g of graded) {
     const { f, ring } = g, color = paintTone(surfaceColor(f));
@@ -6757,6 +6822,15 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
     const stone=f.w5Stone && [.38+.09*f.w5Stone,.52,.494,147/255];
     const uv = f.paving && pavingUV(f.paving, f.boards?.[1] ?? f.pavingBearing ?? 90, f.boards?.[0]);
     const paint = { f, color, finish: isDeckPlank(f.paving) ? f.paving : "paving/" + f.paving, uv: uv && (p => uv(toLngLat(p))) };
+    if(f.id==="stn-plaza" && f.paving==="stationSetts"){
+      const stem=features.find(t=>t.stationCrown===1 && t.type==="tree");
+      if(stem){
+        paint.finish="paving/stationCourt";
+        // Only fitted, unmoved seats produce the two contact shadows.
+        paint.treeSeats=features.filter(t=>t.stationSeat).length===2;
+        forecourtInlays(g,clip,layPaving,paintTone,stem);
+      }
+    }
     for (const piece of g.pieces) {
       if (stone) m.polygon([piece.ring],piece.at,[0,0,1],stone);
       else if(f.circleRamp)m.polygon([piece.ring],piece.at,[0,0,1],[.848,.829,.819,123/255]);
@@ -6764,6 +6838,9 @@ export function buildMesh(features, { groundAt, slopes = [], terraces = [], ceil
       else if (f.porchFloor) m.polygon([piece.ring],piece.at,[0,0,1],[.702,.693,.683,79/255]);
       else if (uv) layPaving(paint, [[piece.ring]], f.w5Wear ? p=>piece.at(p)+f.w5Wear : piece.at);
       else m.polygon([piece.ring], piece.at, [0, 0, 1], color);
+    }
+    if (uv) for (const band of westSixShoulder(g,groundAt,toLngLat)) {
+      for (const piece of preparePaving(band).pieces) layPaving(paint, [[piece.ring]], piece.at);
     }
     if(f.porchFloor)porchGuides(m,graded,Math.min(1,nightDeck/.6));
     if (f.pavingHost) continue;

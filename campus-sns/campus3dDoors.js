@@ -160,6 +160,12 @@ export function stepDoors(doors, open, who, dt) {
     }
     const target = near ? 1 : 0;
     const v = open[i] || 0;
+    // IC 改札は入出場の両方で、かざした人から遠ざかる方向へ開く。
+    // 中央を通り過ぎても羽が反転しないよう、閉じた状態から開き始める時だけ決める。
+    if (d.gate?.card === "ic" && target && !v && who) {
+      const side = (who.x - cx) * d.n[0] + (who.y - cy) * d.n[1];
+      d.foldSign = side > 0 ? -1 : 1;
+    }
     if (Math.abs(target - v) < 1e-4) {
       open[i] = target;
       return;
@@ -329,7 +335,7 @@ export function doorLeaves(doors, open) {
     if(d.gate?.card==="student")return libraryLane(solid,glass,d,at,L,u,f);
     if (d.gate?.card === "ic") {
       // Padded wings fold alongside their own cabinet when the reader releases the lane.
-      const cos = Math.cos(f*Math.PI/2), sin = Math.sin(f*Math.PI/2);
+      const cos = Math.cos(f*Math.PI/2), sin = (d.foldSign ?? 1) * Math.sin(f*Math.PI/2);
       const face = [.29,.22,.28,.5], rim = [.16,.14,.17,.5];
       for (const side of [-1,1]) {
         const hinge = side === 1 ? 0 : L;
@@ -367,7 +373,8 @@ export function doorLeaves(doors, open) {
       const diagonal = d.hardware === "bronzeDiagonal";
       const studyRoom = d.hardware === "studyRoom";
       const club=d.hardware==="clubWest" || d.hardware==="clubSouth";
-      const frame = club ? [.19,.17,.161,1] : d.motif==="storeStripe" ? [.485,.462,.428,.5] :
+      const shaded=d.motif==="marketCanopy";
+      const frame = shaded ? [.091,.073,.066,1] : club ? [.19,.17,.161,1] : d.motif==="storeStripe" ? [.485,.462,.428,.5] :
         studyRoom ? [.892,.887,.872,.5] : d.motif === "i3Entry" ? [.572,.537,.477,.5] : diagonal ? PATINATED_BRONZE : d.kind === "swing" || d.pull === "vertical" ? SWING_FRAME : DOOR_FRAME;
       const beam = (sa, sb, za, zb, depth = 0, thick = LEAF_T, color = frame) => {
         const p = [point(sa, depth - thick / 2), point(sb, depth - thick / 2), point(sb, depth + thick / 2), point(sa, depth + thick / 2)];
@@ -952,6 +959,20 @@ export function doorLeaves(doors, open) {
         beam(x-w,x+w,lo,lo+.275,-.009,.01,left?[.808,.813,.81,.5]:[.785,.733,.646,.5]);
         beam(x-w*.63,x+w*.63,lo+.206,lo+.224,-.016,.005,[.475,.441,.405,.5]);
         }
+      } else if (shaded) {
+        // S__47104038. Tinted leaves underneath the projecting black
+        // canopy. The notices travel with the glass when the door opens.
+        const low=[.094,.085,.078,.5],high=[.038,.027,.02,.5];
+        for(const k of [-1,1]){
+          const a=point(s0+STILE,k*.006),b=point(s1-STILE,k*.006);
+          glass.quadColors([[a,z0+STILE],[b,z0+STILE],[b,z1-STILE],[a,z1-STILE]],
+            [normal[0]*k,normal[1]*k,0],[low,low,high,high]);
+        }
+        beam(s0+STILE,s1-STILE,z0+.79,z0+.811,0,.034,frame);
+        const center=(s0+s1)*.5,left=s0+s1<L,x=center+(left?.226:-.167);
+        beam(x-.136,x+.136,z0+1.329,z0+1.543,0,.023,left?[.579,.555,.429,1]:[.694,.733,.788,1]);
+        beam(x-.123,x+.123,z0+1.467,z0+1.504,0,.026,[.301,.32,.379,1]);
+        beam(center-.084,center+.084,z0+1.841,z0+1.91,0,.023,[.551,.396,.233,1]);
       } else if (diagonal) {
         // 青銅の枠に収まるガラス。両面の反射は下の暗い色から上の空の色へ。
         const low = [.061,.068,.10,1], high = [.188,.224,.285,1];

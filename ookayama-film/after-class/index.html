@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>つづきは、大岡山で。｜ScienceTokyo App　大岡山 3Dマップ</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--paper:#f5f3eb;--soft:#bcc8cd;--sky:#9ecfe7;--petal:#f4bcb7;--night:#0a1017;--line:#ffffff21;--serif:"Noto Serif JP","Yu Mincho",serif;--sans:"Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;--face:Bahnschrift,"Segoe UI",sans-serif;font-family:var(--sans);background:var(--night);color:var(--paper);font-weight:460;color-scheme:dark}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;background:radial-gradient(ellipse at 79% -22%,#18334680,transparent 66%),linear-gradient(120deg,#0e1721,transparent 51%);background-attachment:fixed}
+button,select{font:inherit;color:inherit;appearance:none;background:none;border:none;padding:0;cursor:pointer;border-radius:0}
+button:hover,a:hover,select:hover{color:white}
+:focus-visible{outline:2px solid var(--sky);outline-offset:4px}
+[hidden]{display:none!important}
+h1,h2,p,ol{margin:0}
+svg{vertical-align:middle;flex:none}
+a{color:var(--soft);text-decoration:underline;text-decoration-color:#536170;text-underline-offset:5px}
+.site{margin:auto;max-width:min(1840px,calc(156vh + 245px));padding:0 clamp(26px,4vw,80px) 28px}
+header,.brand,.versions,.tools,.bottom,.watch,.links,.chapterHead,.picker,footer{display:flex;align-items:center}
+header,.tools,.chapterHead,footer{justify-content:space-between}
+header{min-height:clamp(76px,11vh,106px);gap:20px}
+.brand{gap:14px}
+.brand svg{width:36px;color:var(--petal)}
+.brand .app{font:520 16px var(--face);letter-spacing:.025em}
+.brand .map{font-size:13px;letter-spacing:.1em;font-weight:500;color:#c5d5dc}
+.brand .sep{width:1px;height:14px;background:#fff3}
+.versions{gap:24px}
+.versions button{display:flex;gap:12px;align-items:center;line-height:42px;font-size:14px;font-weight:530;letter-spacing:.06em;color:var(--soft);border-bottom:2px solid transparent;transition:.18s}
+.versions button[aria-pressed=true]{color:var(--paper);border-color:var(--petal)}
+.versions button:hover{color:white}
+.versions time,.timestamp,.time,.count{font-family:var(--face);font-size:13px;font-weight:440;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+.versions time{opacity:.67}
+main{display:grid;gap:clamp(22px,2.7vw,54px);grid-template-columns:minmax(0,1fr) clamp(235px,21vw,322px);align-items:start}
+.screen{position:relative;overflow:hidden;isolation:isolate;border-radius:4px;background:#04070a;box-shadow:0 15px 38px #0102045c}
+video,.screen{width:100%;aspect-ratio:16/9}
+video{display:block;object-fit:contain;background:#05090b}
+video::cue{color:#fffefa;background:#08121ad9;font-family:var(--sans);font-size:87%;line-height:1.55}
+.watch{position:absolute;inset:0;justify-content:center;color:white;z-index:1;outline-offset:-5px}
+.watch span{display:grid;place-items:center;border:1px solid #ffffffbd;border-radius:50%;width:clamp(53px,6vw,88px);aspect-ratio:1;background:#0b1d3099;box-shadow:0 3px 28px #0d172955;backdrop-filter:blur(6px);transition:transform .2s,background .24s}
+.watch svg{margin-left:6%;width:31%}
+.watch:hover span{transform:scale(1.07);background:#0b1d30bd}
+.tools{min-height:53px;border-bottom:1px solid var(--line);gap:14px}
+.controls,.picker{display:flex;align-items:center}
+.controls{gap:24px}
+.picker{gap:7px;position:relative;color:var(--soft);font-size:13px}
+.picker svg{margin-bottom:-1px}
+.picker select{padding:10px 19px 10px 3px;font-size:13px;font-family:var(--sans)}
+.picker select{field-sizing:content}.picker option{color:var(--paper);background:#142232}
+.picker::after{position:absolute;right:3px;top:43%;height:5px;width:5px;transform:rotate(45deg);border:solid #a4bacb;border-width:0 1px 1px 0;pointer-events:none;content:""}
+.format{white-space:nowrap;font-size:12px;color:var(--soft);letter-spacing:.04em}
+.format strong{font:500 12px var(--face);letter-spacing:.14em;margin-right:12px}
+.error{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:2;background:#0a1017f2;font-size:14px;z-index:2}
+.about{padding:21px 0 0}
+.about h1{font-family:var(--serif);font-weight:550;line-height:1.42;letter-spacing:.092em;font-size:clamp(24px,2.13vw,38px)}
+.about p{font-size:clamp(13px,.975vw,17px);line-height:2;color:#c5d0d7;letter-spacing:.035em;margin-top:.6em}
+.chapterHead{height:40px;padding-bottom:13px;border-bottom:1px solid #b6c6ce47;margin-bottom:2px}
+h2{font-size:14px;font-weight:550;letter-spacing:.15em}
+.count{color:var(--soft)}
+ol{list-style:none;padding:0}
+li button{width:100%;min-height:clamp(37px,calc((51.75vw - 160px)/10),78px);display:grid;grid-template-columns:9px 49px 1fr;align-items:center;column-gap:9px;line-height:1.45;text-align:left;border-bottom:1px solid var(--line);color:#c9d4db;font-size:clamp(13px,1vw,16px);font-weight:450;letter-spacing:.035em}
+li .dot{width:6px;height:6px;transform:rotate(45deg);opacity:0}
+li .time{font-size:clamp(12px,.9vw,15px);color:#94a6b6}
+li button[aria-current=true]{color:var(--petal);font-weight:600}
+li button[aria-current=true] .time{color:var(--petal)}
+li button[aria-current=true] .dot{opacity:1;background:var(--petal)}
+li button:hover .dot{opacity:1;border:1px solid var(--petal)}
+footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line);gap:16px;line-height:1.8;flex-wrap:wrap}
+.links{flex-wrap:wrap;gap:5px 24px;font-size:12px}
+.links a{white-space:nowrap}
+.extra{font-size:12px;color:#a9b7c1}
+.extra svg{margin-right:6px}
+#asideNote{padding-top:18px;color:var(--soft);font-size:13px;line-height:2;letter-spacing:.05em}
+details{margin-top:21px;font-size:12px;line-height:1.95;color:#acbac4}
+details summary{display:inline-flex;cursor:pointer;align-items:center;gap:.7em;letter-spacing:.05em}
+details summary::before{content:'＋';color:var(--petal)}
+details[open] summary::before{content:'−'}
+details p{margin:.7em 0;max-width:80em}
+@media(min-width:1600px){.about{padding-top:30px}.tools{min-height:65px}}
+@media(max-width:1120px){.site{padding-inline:25px}main{grid-template-columns:minmax(0,1fr) 234px}li button{grid-template-columns:7px 42px 1fr;gap:5px}.format strong{margin-right:5px}.about p{margin-top:6px}}
+@media(max-width:940px){
+ .site{max-width:860px;padding:0 22px 28px}header{min-height:77px}
+ main{display:flex;flex-direction:column;gap:25px}main section,aside{width:100%}
+ .about p{font-size:14px}.about{padding-top:18px}
+ li button{min-height:44px;font-size:14px}
+ ol{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+ .brand{gap:10px}.brand .app{font-size:14px}.brand .map{font-size:12px}.brand svg{width:30px}.versions{gap:18px}
+}
+@media(max-width:640px){
+ .site{padding-inline:16px}header{padding-block:6px 12px;min-height:0;display:block}
+ .brand{height:40px;gap:9px}.brand svg{width:24px}.brand .app{font-size:14px}.brand .map{font-size:11px}
+ .versions{gap:20px}.versions button{line-height:35px;font-size:13px;gap:7px}.versions time{font-size:12px}
+ .screen{border-radius:0;margin-inline:-16px;width:calc(100% + 32px)}
+ .tools{min-height:48px}.format{font-size:0}.format strong{font-size:10px;letter-spacing:.04em}.controls{gap:14px}
+ .about h1{font-size:23px}.about p{font-size:13px;line-height:1.9}ol{display:block}
+ .chapterHead{height:35px;padding-bottom:9px}li button{grid-template-columns:8px 42px 1fr;gap:10px}
+ .about p br{display:none}footer{margin-top:18px}.links{gap:8px 17px}
+}
+@media(max-width:450px){
+ .format{display:none}.picker select{font-size:12px;padding-right:16px}
+ .controls{width:100%;justify-content:space-between;gap:6px}
+ .picker{gap:4px}.brand .app{font-size:13px}.brand .map{font-size:11px}
+ .brand svg{width:21px}.brand{gap:8px}.versions{gap:18px}
+}
+@media(max-width:355px){.controls .picker svg{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="site">
+<header>
+ <div class="brand">
+ <svg viewBox="-24 -24 48 48" aria-hidden="true"><defs><path id="petal" d="M0 -2 C-3 -3 -11 -13 -5.3 -21 L0 -17.5 5.3 -21 C11 -13 3 -3 0 -2Z" fill="currentColor"/></defs><use href="#petal"/><use href="#petal" transform="rotate(72)"/><use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/><use href="#petal" transform="rotate(288)"/><circle r="2" fill="#fff5d5"/></svg>
+ <span class="app" lang="en">ScienceTokyo App</span><span class="sep"></span><span class="map">大岡山 3Dマップ</span>
+ </div>
+ <nav class="versions" aria-label="作品を選ぶ">
+ <button id="film" aria-pressed="true">本編 <time>03:22</time></button>
+ <button id="solo" aria-pressed="false">ピアノ独奏 <time>00:46</time></button>
+ </nav>
+</header>
+<main>
+<section aria-labelledby="title">
+ <div class="screen">
+ <video id="picture" preload="metadata" playsinline poster="Ookayama-After-Class.jpg" aria-label="本編 つづきは、大岡山で。"></video>
+ <button id="play" class="watch" aria-label="再生"><span><svg viewBox="0 0 22 26" aria-hidden="true"><path d="M2 2.6Q2 0 4.5 1.4L21 11.9Q22.6 13 21 14.1L4.5 24.6Q2 26 2 23.4Z" fill="currentColor"/></svg></span></button>
+ <p id="problem" class="error" role="alert" hidden>動画を読み込めませんでした。<br>同じフォルダーにMP4があるか確認してください。<a id="fallback" href="Ookayama-After-Class.mp4">直接開く</a></p>
+ </div>
+ <div class="tools">
+  <div class="controls">
+   <label id="resolution" class="picker"><svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="1.45" aria-hidden="true"><rect x="1" y="1.5" width="16" height="11" rx="2"/><path d="M5.7 15H12.3"/></svg><select id="quality" aria-label="画質"><option value="hd">1080p</option><option value="light">720p 軽量版</option></select></label>
+   <label id="subtitle" class="picker"><svg width="19" height="16" viewBox="0 0 19 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><rect x="1" y="1.5" width="17" height="13" rx="2.2"/><path d="M4 8h2m3 0h6M4 11h7m2 0h2"/></svg><select id="language" aria-label="字幕"><option value="">字幕なし</option><option value="ja">日本語（音の説明付き）</option><option value="en">English</option></select></label>
+  </div>
+  <span class="format"><strong>60 FPS</strong>ステレオ</span>
+ </div>
+ <div class="about">
+ <h1 id="title">つづきは、大岡山で。</h1>
+ <p id="synopsis">四月、初めての通学路。卒業したばかりの姉から、十秒の録音が届いた。<br>ふたりで作った曲の続きを弾くために、姉が弾いたピアノを探して歩く。</p>
+ </div>
+</section>
+<aside aria-label="場面を選ぶ">
+ <div class="chapterHead"><h2 id="chapterTitle">チャプター</h2><span id="number" class="count">01 / 10</span></div>
+ <ol id="list"></ol>
+ <p id="asideNote" hidden>物語の中で妹が弾いた一曲を、鍵盤の前から。試し弾きの一音から両手を離すまで、ひとつの視点で追えます。</p>
+</aside>
+</main>
+<footer>
+ <div class="links">
+ <a id="download" href="Ookayama-After-Class.mp4" download>本編を保存</a>
+ <a href="Ookayama-After-Class.jpg" target="_blank" rel="noopener">ポスター</a>
+ <a href="audio/After-Class-piano.wav" download>ピアノ音源</a>
+ <a href="audio/After-Class-piano.mid" download>演奏データ（MIDI）</a>
+ <a href="Ookayama-After-Class.ja.srt" download>日本語字幕</a>
+ <a href="Ookayama-After-Class.en.srt" download>English subtitles</a>
+ </div>
+ <p class="extra"><svg viewBox="0 0 22 20" height="17" width="19" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><path d="M2 14V10a9 9 0 0 1 18 0v4"/><rect x="2" y="10" width="5" height="8.5" rx="2"/><rect x="15" y="10" width="5" height="8.5" rx="2"/></svg>イヤホンで聴くと、足音や街の音が左右に広がります。</p>
+</footer>
+<details>
+ <summary>作品と音のクレジット</summary>
+ <p>ScienceTokyo App の大岡山 3Dマップから撮影したオリジナルアニメーションです。姉妹の物語はフィクションです。メッセージ、案内表示、演奏用の鍵盤や手はこの作品のために制作しました。アバターは ScienceTokyo Roomwear 90 を使用しています。</p>
+ <p>地図　© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>　／　標高　国土地理院<br>環境音・効果音　効果音ラボ、小森平、On-Jin ～音人～</p>
+ <p>ピアノ　<a href="https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW" target="_blank" rel="noopener">FreePats Upright Piano KW</a>（Gonzalo &amp; Roberto、CC0）<br>
+ <a href="https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/" target="_blank" rel="noopener">Accurate-Salamander / Noct-Salamander Grand Piano</a>（Alexander Holm、Chisato Yamauchi、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）<br>録音素材は楽曲に合わせて音高・音量・音色・残響を調整しています。</p>
+</details>
+</div>
+<script src="captions.js"></script>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id)
+const v=byId('picture'),play=byId('play'),q=byId('quality'),langs=byId('language'),error=byId('problem')
+const film=byId('film'),solo=byId('solo'),title=byId('title'),syn=byId('synopsis'),list=byId('list')
+const original=[title.textContent,syn.innerHTML]
+const {cues,chapters}=window.FILM_DATA
+const soloCues=[[0,'最初の一音'],[2.411,'姉の旋律'],[10.70,'その先へ'],[19.72,'上っていく音'],[31.75,'もう一度、あの旋律'],[40.83,'最後の和音']]
+const pad=n=>String(n).padStart(2,'0')
+const time=t=>pad(Math.floor(t/60))+':'+pad(Math.floor(t)%60)
+let piano=false,points=chapters,active=-1,token=0,ready=false
+const tracks={},filmCues={}
+if(window.VTTCue){
+ for(const [n,code,label] of [[2,'ja','日本語（音の説明付き）'],[3,'en','English']]){
+  const track=v.addTextTrack('captions',label,code)
+  filmCues[code]=cues.map(entry=>{
+   const cue=new VTTCue(entry[0],entry[1],entry[n])
+   cue.line=0;cue.align='center';cue.size=92
+   return cue
+  })
+  tracks[code]=track;track.mode='disabled'
+ }
+}else byId('subtitle').hidden=true
+function captions(){
+ // Native video controls can enable a disabled text track. Detach the film's
+ // cues completely during the uncut piano take and restore them on return.
+ for(const [code,track] of Object.entries(tracks)){
+  for(const cue of filmCues[code]){
+   if(piano&&cue.track===track)track.removeCue(cue)
+   if(!piano&&!cue.track)track.addCue(cue)
+  }
+  track.mode=!piano&&langs.value===code?'showing':'disabled'
+ }
+}
+langs.onchange=captions
+v.textTracks.addEventListener('change',()=>{
+ if(!piano&&ready)langs.value=Object.keys(tracks).find(code=>tracks[code].mode==='showing')||''
+})
+function highlight(t){
+ let index=points.findLastIndex(row=>row[0]<=t+.004)
+ if(index===active||index<0)return
+ if(list.children[active])list.children[active].firstElementChild.removeAttribute('aria-current')
+ active=index
+ list.children[index].firstElementChild.setAttribute('aria-current','true')
+ byId('number').textContent=pad(index+1)+' / '+pad(points.length)
+}
+function run(){
+ play.hidden=true;v.controls=true
+ v.play().catch(e=>{if(e.name==='NotAllowedError'){v.controls=false;play.hidden=false}})
+}
+function renderChapters(){
+ points=piano?soloCues:chapters
+ active=-1;list.replaceChildren()
+ for(const [t,name] of points){
+  const li=document.createElement('li'),b=document.createElement('button')
+  b.innerHTML='<span class="dot"></span><span class="time">'+time(t)+'</span><span></span>'
+  b.lastChild.textContent=name
+  b.onclick=()=>{v.currentTime=t;highlight(t);run();if(innerWidth<=940)v.scrollIntoView({block:'nearest'})}
+  li.appendChild(b);list.appendChild(li)
+ }
+ highlight(0)
+}
+function source(resume=false){
+ const epoch=++token,at=resume?v.currentTime:0,playing=resume&&!v.paused,shown=resume&&play.hidden
+ ready=false;v.pause();captions();error.hidden=true;play.setAttribute("aria-label","再生");play.hidden=shown;v.controls=shown
+ const base=piano?'Ookayama-Piano':'Ookayama-After-Class'
+ const file=base+(!piano&&q.value==='light'?'-720p':'')+'.mp4'
+ v.poster=base+'.jpg'
+ byId('fallback').href=byId('download').href=file
+ byId('download').textContent=piano?'独奏を保存':q.value==='light'?'軽量版を保存':'本編を保存'
+ v.onloadedmetadata=()=>{
+  if(token!==epoch)return
+  if(at>0)v.currentTime=Math.min(at,v.duration)
+  ready=true;captions();highlight(at)
+  if(playing)run()
+ }
+ v.src=file
+ if(!resume)renderChapters()
+}
+function choose(alt){
+ if(alt===piano)return
+ piano=alt
+ solo.setAttribute('aria-pressed',String(alt));film.setAttribute('aria-pressed',String(!alt))
+ byId('resolution').hidden=alt;byId('subtitle').hidden=alt||!window.VTTCue
+ byId('asideNote').hidden=!alt;byId('chapterTitle').textContent=alt?'曲をたどる':'チャプター'
+ title.textContent=alt?'ピアノの前で。':original[0]
+ v.setAttribute('aria-label',alt?'ピアノ独奏　ピアノの前で。':'本編　'+original[0])
+ syn.innerHTML=alt?'姉に送る四十二秒の録音。その少し前から、椅子に座った妹の目線で。':original[1]
+ source()
+}
+v.ontimeupdate=()=>{if(ready)highlight(v.currentTime)}
+v.onplay=()=>{play.hidden=true;v.controls=true}
+v.onerror=()=>{play.hidden=true;error.hidden=false}
+v.onended=()=>{play.hidden=false;v.controls=false;play.setAttribute('aria-label','もう一度再生')}
+play.onclick=()=>{if(v.ended)v.currentTime=0;run()}
+film.onclick=()=>choose(false);solo.onclick=()=>choose(true)
+q.onchange=()=>source(true)
+source()
+</script>
+</body>
+</html>

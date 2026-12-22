@@ -10,6 +10,15 @@ import { RELIEF_COLORS } from "./campus3dSky.js";
 // Keep the first colour in the source so fresh tiles can draw immediately.
 const pavementColor = key => ["coalesce",["feature-state",key],["get",key]];
 
+// The two island platforms and four tunnel lines at Ookayama belong
+// to the overview. At street level they used to paint solid bands over
+// the crossing, tactile blocks and even the signal foundations. Keep
+// surface stations and the separately modelled basement untouched.
+const railLevel = line => line.some(([lat,lng]) => lng>=139.6846 && lng<=139.6862 &&
+  lat>=35.60695 && lat<=35.60765) ? {belowPlaza:true} : {};
+const railOpacity = value => ["interpolate", ["linear"], ["zoom"], 16, value,
+  17.5, ["case", ["has","belowPlaza"], 0, value]];
+
 // MapLibre は 512px タイル基準なので、同じ縮尺は Leaflet のズームより 1 小さい
 export const ML_ZOOM_OFFSET = -1;
 export const PITCH = 55; // ふだんの傾き
@@ -235,8 +244,8 @@ export function buildCampus3D(data, { dark = false, accent = "#28c868", dem = ST
     cbWater: { type: "geojson", data: fc(data.water.map((w) => polyF([w]))) },
     cbStreets: { type: "geojson", data: streetsFC(streets) },
     cbRailSurface: { type: "geojson", data: linesFC(data.rail.surface) },
-    cbRailTunnel: { type: "geojson", data: fc(data.rail.tunnel.map((l) => lineF(l))) },
-    cbPlatforms: { type: "geojson", data: fc(data.platforms.map((p) => polyF([p]))) },
+    cbRailTunnel: { type: "geojson", data: fc(data.rail.tunnel.map((l) => lineF(l,railLevel(l)))) },
+    cbPlatforms: { type: "geojson", data: fc(data.platforms.map((p) => polyF([p],railLevel(p)))) },
     cbBuildings: { type: "geojson", data: buildingsFC(data, heights) },
     cbEdge: { type: "geojson", data: edgeFC(regionOf(data)) },
     cbPassShade: { type: "geojson", data: EMPTY_FC }, // 通り抜け（屋根の下）の床の影
@@ -302,18 +311,23 @@ export function buildCampus3D(data, { dark = false, accent = "#28c868", dem = ST
     { id: PHOTO_LAYER, type: "raster", source: "cbPhoto", layout: { visibility: "none" }, paint: { "raster-opacity": 0.85, "raster-fade-duration": 0 } },
     // 手で描いた道路（車道・歩道）・路面（広場など）と、その上の白線・横断歩道。地形に貼って描く
     { id: "cb-pave-surface", type: "fill", source: "cbPaveSurf", paint: { "fill-color": pavementColor("color") } },
+    // At the station the paving tiles expose this layer through a worn
+    // mask. Keep the vector paint visible while tiles load or zoom out.
+    { id: "cb-pave-stripes", type: "fill", source: "cbPaveMark",
+      filter: ["has","junctionStripe"], paint: { "fill-color": pavementColor("color"),
+        "fill-opacity": ["match",["get","junctionStripe"],"trace",.37,"edge",.87,1] } },
     // 木の床の板の目地：引くと細かすぎてちらつくので、寄ったとき（歩いて見るなど）だけ。だんだん出す
     { id: "cb-pave-fine", type: "fill", source: "cbPaveFine", minzoom: 20.5, paint: { "fill-color": pavementColor("color"), "fill-opacity": ["interpolate", ["linear"], ["zoom"], 20.5, 0, 21.5, 1] } },
     // 道路の歩道のふち（縁石）
     { id: "cb-pave-edge", type: "line", source: "cbPaveSurf", filter: ["==", ["get", "edge"], 1], layout: { "line-join": "round" }, paint: { "line-color": pavementColor("curb"), "line-width": widthExpr(0.3, 0.6) } },
-    { id: "cb-pave-mark", type: "fill", source: "cbPaveMark", paint: {
+    { id: "cb-pave-mark", type: "fill", source: "cbPaveMark", filter: ["!",["has","junctionStripe"]], paint: {
       "fill-color": pavementColor("color"),
       "fill-opacity": ["case", ["==", ["get", "id"], "oky-light-lib-crossing"], .26, 1],
     } },
     // 建物をくぐる通路の床は暗くする（上は屋根で隠れるので、穴の口からだけ見える）
     { id: "cb-passage-shade", type: "fill", source: "cbPassShade", paint: { "fill-color": passage.color, "fill-opacity": passage.opacity } },
-    { id: "cb-rail-tunnel", type: "line", source: "cbRailTunnel", paint: { "line-color": pal.rail, "line-width": 2.5, "line-opacity": 0.55, "line-dasharray": [2, 3] } },
-    { id: "cb-platforms", type: "fill", source: "cbPlatforms", paint: { "fill-color": pal.platform } },
+    { id: "cb-rail-tunnel", type: "line", source: "cbRailTunnel", paint: { "line-color": pal.rail, "line-width": 2.5, "line-opacity": railOpacity(.55), "line-dasharray": [2, 3] } },
+    { id: "cb-platforms", type: "fill", source: "cbPlatforms", paint: { "fill-color": pal.platform, "fill-opacity": railOpacity(1) } },
     { id: "cb-rail", type: "line", source: "cbRailSurface", layout: { "line-join": "round" }, paint: { "line-color": pal.rail, "line-width": ["interpolate", ["exponential", 2], ["zoom"], zA, 3, zA + Math.log2(3), 9] } },
     { id: "cb-rail-dash", type: "line", source: "cbRailSurface", paint: { "line-color": pal.railDash, "line-width": ["interpolate", ["exponential", 2], ["zoom"], zA, 1.2, zA + Math.log2(3), 2.9], "line-dasharray": [4, 4] } },
     // データの端を背景へ溶かす（道路がぷつっと切れて見えないように）

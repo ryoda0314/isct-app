@@ -2,7 +2,7 @@
   "name": "ookayama-campus-qa",
   "private": true,
   "scripts": {
-    "test": "cd ../.. && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 scripts/test-campus-ishikawadai.mjs scripts/test-campus-ishikawadai-buildings.mjs scripts/test-campus-wayfinding.mjs scripts/test-campus-rendering.mjs scripts/test-campus-ookayama-materials.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ookayama/compile-paths.mjs --check",
+    "test": "cd ../.. && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-concurrency=1 scripts/test-campus-ishikawadai.mjs scripts/test-campus-ishikawadai-buildings.mjs scripts/test-campus-wayfinding.mjs scripts/test-campus-rendering.mjs scripts/test-campus-ookayama-materials.mjs scripts/test-campus-ookayama-junction.mjs scripts/test-campus-ookayama-station.mjs scripts/test-campus-openair-loading.mjs scripts/test-campus-taki-patio.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/ookayama/compile-paths.mjs --check",
     "build": "node build-preview.mjs"
   }
 }

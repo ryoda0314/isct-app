@@ -57,7 +57,10 @@ export function addTokyuExterior(stock, f, groundAt, night) {
       yaw, scale, ["#acafb1", "#87243e"], light);
   };
   if (facade) {
-    add("front", storeXY(2.60, 7.04), 0, angle);
+    // The earlier 13 m frontage has its own operable entrance and
+    // header on the zero line. The recessed kit belongs to the later
+    // layout. Drawing it here put another door inside the checkout.
+    if(!f.junctionStore)add("front", storeXY(2.60, 7.04), 0, angle);
     add("flank", storeXY(6.81, 0), 0, angle - Math.PI / 2);
     add("return", storeXY(6.815, 15.61), 0, angle + Math.atan2(8.43, 3.06));
     add("shortRoof", storeXY(6.815, 8.57), 3.79, angle);

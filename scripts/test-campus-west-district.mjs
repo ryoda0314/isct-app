@@ -9,7 +9,9 @@ import { roadTextBars } from "../campus-sns/campus3dPaint.js";
 import { plan } from "../campus-sns/campus3dTsubameGrid.js";
 import { eightXY } from "../campus-sns/campus3dWestCourts.js";
 import { gym, one } from "../campus-sns/campus3dWestEntryPlan.js";
-import { axis } from "../campus-sns/campus3dWestBridgePlan.js";
+import { axis, bridgeRails } from "../campus-sns/campus3dWestBridgePlan.js";
+import { addTownTree, townTrees } from "../campus-sns/campus3dTown.js";
+import { woodland } from "../campus-sns/campus3dWoodland.js";
 import { hut } from "../campus-sns/campus3dCircle2SouthPlan.js";
 import { six, club } from "../campus-sns/campus3dWestFieldPlan.js";
 import { computeRoute, navGraph } from "../campus-sns/hooks/useNavigation.js";
@@ -82,6 +84,27 @@ test("the shared deck serves the doors, with a break in the guard only at W4",()
   for(const [u,v] of [[-25,5],[-6.5,13],[-54.1,16]]){
     for(const side of [-4,4])solid(axis.xy,[[u,v],[u+side,v]],30.46);
   }
+});
+
+test("the tree below the West lecture bridge stays outside the north rail",()=>{
+  const tree=townTrees().find(t=>Math.hypot(t.x+90.3,t.y+38.1)<.01);
+  assert.ok(tree && !tree.full);
+  const deck=site.decks.find(b=>b.f.id==="w3-ew-deck");
+  const c=Math.cos(axis.angle),s=Math.sin(axis.angle);
+  const u=([x,y])=>x*c+y*s;
+  const rail=Math.max(...bridgeRails(deck,deck.f).map(r=>u(r.a)));
+  const high=[], shoots=[], roots=[];
+  const vert=(p,z)=>{
+    if(z>Math.min(...deck.elev)-.32)high.push(u(p)-rail);
+    if(z<site.at(tree.x,tree.y))roots.push(u(p));
+  };
+  addTownTree({vert,quad:q=>q.forEach(([p,z])=>vert(p,z))},tree,site.at,0);
+  assert.ok(high.length>0 && Math.min(...high)>.16,"canopy crosses slab");
+  assert.ok(roots.length>0 && Math.abs(roots.reduce((n,p)=>n+p,0)/roots.length-u([tree.x,tree.y]))<1e-5);
+  woodland({begin(){},end(){},add(_,p,a,b,d,w){
+    shoots.push(u(p)-rail-w/.61);
+  }},[],[tree],site.at);
+  assert.ok(shoots.length>=10 && Math.min(...shoots)>.16,"wind-blown foliage crosses guard");
 });
 
 test("both sides of the West 2/3 connection are open at the floor 4 doors",()=>{

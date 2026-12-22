@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { T } from "../theme.js";
-import { t } from "../i18n.js";
+import { getLang, t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { useLeaflet, useMapLibre, Loader } from "../shared.jsx";
 import { CAMPUS_CENTER, CAMPUS_ZOOM, CAMPUS_BOUNDARY, SPOTS, SPOT_CATS, ENTRANCES, AREAS } from "../hooks/useLocationSharing.js";
@@ -12,7 +12,8 @@ import { CampusMap3D, DETAIL_ICON, LOOK_ICON, LOOK_LABEL, SLIP_ERAS, WALK_ICON }
 import { CampusDisplay } from "../components/CampusDisplay.jsx";
 import { linkedWeather } from "../campus3dEnv.js";
 import { onWorldClock, slipDay, slipTo, worldLive, worldClock, setWorldClock } from "../campus3dClock.js";
-import { TOURS, linkedTour, tourSpawn, tourView, overviewForStop } from "../campus3dScenery.js";
+import { TOURS, linkedTour, tourSpawn, tourView, tourName, overviewForStop } from "../campus3dScenery.js";
+import { matchingWalkViews } from "../campus3dStudyViews.js";
 import { ML_ZOOM_OFFSET } from "../campusMap3d.js";
 import { CampusTour } from "../components/CampusTour.jsx";
 import { tourLabel } from "../components/CampusTourText.js";
@@ -197,7 +198,7 @@ const ellipsis={overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"};
  * mode: "search"（スポットを探す）| "origin"（出発地）| "destination"（目的地）
  * refPos: 「ベンチ」などのグループを選んだとき、ここから一番近いものを選ぶ（出発地/目的地モード）
  */
-const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,onPick,onPickGroup,onGps,onPickOnMap,onClear,onClose})=>{
+const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,onPick,onPickGroup,onView,onGps,onPickOnMap,onClear,onClose})=>{
   const accent=T.accent;
   const [q,setQ]=useState("");
   const [openCat,setOpenCat]=useState(null);
@@ -224,6 +225,7 @@ const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,o
     const out=[];
     const rh=roomHit(q);
     if(rh)out.push({kind:"room",s:rh.s,room:rh.room});
+    if(mode==="search")for(const view of matchingWalkViews(q,normQ))out.push({kind:"view",view});
     const ranked=rankSpots(q).filter(s=>!(rh&&s.id===rh.s.id));
     const members={};
     ranked.forEach(s=>{if(isGroupableSpot(s)){const p=getGroupPrefix(s.id);(members[p]=members[p]||[]).push(s);}});
@@ -232,10 +234,15 @@ const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,o
     SPOT_GROUPS.forEach(g=>{if(collapsed.has(g.prefix))out.push({kind:"group",g,count:NAV_SPOTS.filter(s=>s.id.startsWith(g.prefix+"_")).length});});
     ranked.forEach(s=>{if(!(isGroupableSpot(s)&&collapsed.has(getGroupPrefix(s.id))))out.push({kind:"spot",s});});
     return out.slice(0,60);
-  },[q,searching]);
+  },[q,searching,mode]);
   useEffect(()=>{setActive(0);},[q]);
   useEffect(()=>{listRef.current?.querySelector(`[data-idx="${active}"]`)?.scrollIntoView({block:"nearest"});},[active]);
-  const choose=(r)=>{if(!r)return;if(r.kind==="group")pickGroup(r.g.prefix);else pick(r.s,r.kind==="room"?{room:r.room}:undefined);};
+  const choose=(r)=>{
+    if(!r)return;
+    if(r.kind==="view")onView(r.view);
+    else if(r.kind==="group")pickGroup(r.g.prefix);
+    else pick(r.s,r.kind==="room"?{room:r.room}:undefined);
+  };
   const onKey=(e)=>{
     e.stopPropagation();
     if(e.key==="Escape"){e.preventDefault();if(openCat&&!searching)setOpenCat(null);else onClose();return;}
@@ -293,6 +300,11 @@ const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,o
   let body;
   if(searching){
     body=results.length?results.map((r,idx)=>{
+      if(r.kind==="view")return row("view:"+r.view.id,{
+        idx,title:hl(tourName(r.view,getLang())),sub:"3D · "+t("navi.stroll"),
+        icon:<span style={{display:"flex",width:34,height:34,borderRadius:11,alignItems:"center",justifyContent:"center",background:accent,color:"#fff"}}>{WALK_ICON}</span>,
+        onClick:()=>choose(r)
+      });
       if(r.kind==="group")return row(`g:${r.g.prefix}`,{idx,title:hl(t(r.g.labelKey)),sub:mode==="search"?t("navi.itemsCount",{n:r.count}):t("navi.nearestPick"),icon:<GroupBadge col={r.g.col}/>,onClick:()=>pickGroup(r.g.prefix)});
       const on=r.s.id===value;
       return row(`${r.kind}:${r.s.id}`,{idx,title:r.kind==="room"?r.s.label:hl(r.s.label),sub:subOf(r.s,r.kind==="room"?t("navi.roomIn",{room:r.room}):null),on,icon:<SpotBadge s={r.s} on={on}/>,onClick:()=>choose(r)});
@@ -1402,6 +1414,13 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   :navPhase==="search"?
     /* ── Phase 1: Search（共通の選択シート） ── */
     <SpotPicker mode="search" mob={mob} gpsPos={gpsPos} nextCls={nextCls} nextClsSpot={nextClsSpot}
+      onView={stop=>{
+        if(!view3d && !hasWebGL()){setNotice3d(true);return;}
+        setSearchMin(true);
+        setSpotGroup(null);
+        setView3d(true);
+        visitTour(stop);
+      }}
       onPick={(sp)=>{setDestination(sp.id);setSpotGroup(null);setNavPhase("detail");setSearchMin(true);if(mapInst.current)mapInst.current.flyTo([sp.lat,sp.lng],18,{duration:.5});}}
       onPickGroup={(prefix)=>{setSpotGroup(prefix);setNavPhase("group");setSearchMin(true);}}
       onClose={()=>setSearchMin(true)}/>

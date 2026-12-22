@@ -163,6 +163,41 @@ test("the accessible central gate reads a card and its flaps release the through
   }
 });
 
+test("IC flaps fold away from the rider on entry and exit and keep their direction until closed", () => {
+  const { lanes } = collectInteract(features, groundAt);
+  const doors = laneDoors(lanes);
+  for (const d of doors) {
+    const { m, u, zf, half } = d.gate;
+    const at = (distance) => ({ x: m[0] + u[0] * distance, y: m[1] + u[1] * distance, z: zf });
+    const mid = worldOf(m), next = worldOf([m[0] + u[0], m[1] + u[1]]);
+    const dx = next[0] - mid[0], dy = next[1] - mid[1];
+    const op = [0];
+    function depths() {
+      const { pos } = doorLeaves([d], op).solid, values = [];
+      for (let i = 0; i < pos.length; i += 3)
+        values.push(((pos[i] - mid[0]) * dx + (pos[i + 1] - mid[1]) * dy) / (dx * dx + dy * dy));
+      return values;
+    }
+    for (const side of [1, -1]) {
+      stepDoors([d], op, at(side), .1);
+      assert.equal(op[0], 0);
+      d.until = performance.now() + 4500;
+      stepDoors([d], op, at(side), .3);
+      const fold = depths().map((z) => -side * z);
+      assert.ok(Math.max(...fold) > half * .55 && Math.min(...fold) > -.03);
+      stepDoors([d], op, at(-side * .5), .45);
+      assert.equal(op[0], 1);
+      const open = depths().map((z) => -side * z);
+      assert.ok(Math.max(...open) > half - .025 && Math.min(...open) >= -.001);
+      d.until = 0;
+      stepDoors([d], op, at(-side * 1.6), .6);
+      assert.ok(Math.max(...depths().map((z) => -side * z)) > half * .55);
+      stepDoors([d], op, null, 1);
+      assert.equal(op[0], 0);
+    }
+  }
+});
+
 for (const [pair, v, entry, roomCenter] of [
   ["1/2", -10.73, -19.6, -12.45],
   ["3/4", 9.21, -23.6, 10.04]
@@ -451,6 +486,27 @@ test("the 20 m pitch includes the gangway, and the local mesh has paired sliding
   }
 });
 
+test("passengers read the overhead destination toward the right on both sides of the car",()=>{
+  for(const [cab,reserved] of [[true,false],[false,false],[false,true]])for(const detail of [true,false]){
+    const {vertices:v}=railVehicle(cab,detail,reserved);
+    const panels=new Map();
+    for(let i=0;i<v.length;i+=10){
+      if(v[i+9]!==15)continue;
+      const side=Math.sign(v[i+1]);
+      const x=doorOffsets(20).find(x=>Math.abs(v[i]-x)<.40);
+      assert.ok(x!==undefined);
+      const id=side+"/"+x;
+      if(!panels.has(id))panels.set(id,new Set());
+      const u=v[i+6],t=v[i+7];
+      assert.ok(Math.abs(u-Number(side*(v[i]-x)>0))<1e-5);
+      assert.ok(Math.abs(t-Number(v[i+2]<3.20))<1e-5);
+      panels.get(id).add(Math.round(u)+2*Math.round(t));
+    }
+    assert.equal(panels.size,8);
+    for(const corners of panels.values())assert.equal(corners.size,4);
+  }
+});
+
 test("door-side travel, gradient and cabin direction reverse together for the rear vehicle",()=>{
   const raw=JSON.parse(readFileSync(new URL("../public/map-3d/trains.json",import.meta.url)));
   const tracks=features.filter(q=>q.type==="track"),prep=prepareTrains(raw,{tracks});
@@ -463,6 +519,8 @@ test("door-side travel, gradient and cabin direction reverse together for the re
     assert.equal(m.locator,undefined);
     const inst=m.vehicles.flatMap(g=>Array.from({length:g.data.length/16},(_,i)=>g.data.slice(16*i,16*(i+1))));
     assert.equal(inst.length,cars);
+    // The passenger panel and cab use the same atlas row on the whole train.
+    assert.ok(inst.every(a=>a[12]===inst[0][12]));
     assert.ok(inst.every(a=>a.every(Number.isFinite)));
     const front=inst.find(a=>a[7]===1),rear=inst.find(a=>a[7]===-1);
     assert.equal(front[3],t.door);assert.equal(rear[3],-t.door);

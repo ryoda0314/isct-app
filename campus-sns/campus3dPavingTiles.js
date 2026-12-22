@@ -1,6 +1,9 @@
 // The renderer runs in a worker, or on the main thread on browsers without transferable canvases.
 import { fillGrain, grainSize } from "./campus3dPromenadeGrain.js";
 import { westTurf } from "./campus3dWestTurf.js";
+import { plazaNotices, plazaNoticeStamp } from "./campus3dJunctionInk.js";
+import { crossingWear } from "./campus3dCrossingWear.js";
+import { patioGrain, patioPitch } from "./campus3dTakiPatioFinish.js";
 export const TILE = 512;
 const METRES = 40075016.686 * Math.cos(35.606 * Math.PI / 180);
 const CELL = 128;
@@ -11,6 +14,8 @@ repeat.westGrass = 4.48;
 repeat.westClay = 2.40;
 repeat.memorialBrick = 2.40;
 repeat.stationSetts = 1.6;
+repeat.stationCourt = repeat.stationSetts;
+repeat.junctionAsphalt = 4.16;
 repeat.stationBorder = 1.2;
 repeat.stationPorch = 2.4;
 Object.assign(repeat, { paleCourse: 4.8, plazaField: 2.7, stoneCourse: 3.6 });
@@ -21,6 +26,7 @@ Object.assign(repeat, { roseFlags: 1.8, exposedFlags: 2, arcadeBrick: 2.88, ligh
 export const isDeckPlank = name => name === "deckComposite" || name === "deckTimber" || name === "lightDeck";
 export const pavingStampName = finish => isDeckPlank(finish) ? finish : finish.startsWith("paving/") ? finish.slice(7) : null;
 const stamps = new Map();
+repeat.takiSetts=repeat.takiHerring=patioPitch;
 
 function canvas(size) {
   if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(size, size);
@@ -79,8 +85,20 @@ function landscapeGrain(name) {
   };
   const broad=grid(4),patch=grid(16),tufts=grid(64),grains=grid(128);
   const forest=name==="forestFloor",turf=name==="artificialGrass",path=name==="gardenPath";
+  const carriage=name==="junctionAsphalt";
   for(let y=0;y<TILE;y++)for(let x=0;x<TILE;x++){
     const k=(y*TILE+x)*4;
+    if(carriage){
+      // The old public road shows pale aggregate in a dark fine matrix
+      // at walking distance. Mip levels remove the grain across the road.
+      const chip=random(),light=7*broad(x,y)+11*patch(x,y)+22*tufts(x,y)+45*grains(x,y)+
+        143*(random()-.5)+(chip<.09 ? -35 : chip>.927 ? 75 : 0);
+      im.data[k]=82+light;
+      im.data[k+1]=88+light;
+      im.data[k+2]=100+light;
+      im.data[k+3]=155;
+      continue;
+    }
     const l=24*broad(x,y)+37*patch(x,y)+39*tufts(x,y)+38*grains(x,y);
     const seed=random(),spot=seed>.97?41:seed<.056?-39:0;
     const a=l+(random()-.5)*(forest?89:76)+spot;
@@ -175,10 +193,17 @@ async function loadStamp(name) {
       fillGrain(name,pixels.data);
       ctx.putImageData(pixels,0,0);
     }
+  } else if(name==="takiSetts" || name==="takiHerring"){
+    image=canvas(TILE);
+    patioGrain(image.getContext("2d"),TILE,name==="takiHerring");
   } else if (name === "westClay") image = westClay();
+  else if(name==="stationNotice"){
+    image=canvas(TILE);
+    plazaNoticeStamp(image.getContext("2d"),TILE);
+  }
   else if (name === "courtGravel") image = courtyardGravel();
-  else if (["forestFloor","artificialGrass","gardenPath","courtSand"].includes(name)) image=landscapeGrain(name);
-  else if (["stationSetts","stationPorch","stationBorder"].includes(name)) image=stationSetts(name);
+  else if (["forestFloor","artificialGrass","gardenPath","courtSand","junctionAsphalt"].includes(name)) image=landscapeGrain(name);
+  else if (["stationSetts","stationCourt","stationPorch","stationBorder"].includes(name)) image=stationSetts(name);
   else if (["paleCourse","plazaField","stoneCourse"].includes(name)) image=flagstone(name);
   else image=await fetchStamp(url+name+".png");
   const levels = [image];
@@ -193,13 +218,16 @@ async function loadStamp(name) {
 // Eight 20 cm aggregate blocks, 15 cm ivory edging or 30 cm porch tiles.
 // The darker perimeter is the single course framing each plaza panel.
 function stationSetts(name) {
-  const plaza=name==="stationSetts", pale=name==="stationBorder";
+  const court=name==="stationCourt",plaza=name==="stationSetts" || court, pale=name==="stationBorder";
   const c = canvas(TILE), ctx = c.getContext("2d"), pixels = ctx.createImageData(TILE,TILE);
   const pitch = TILE / 8;
   let seed = 719;
   const random = () => ((seed = (Math.imul(seed,1664525)+1013904223) >>> 0) / 4294967296);
   const stone = Array.from({length:64},(_,i) => {
     const rim=i%8===0 || i<8;
+    // The entrance square is fine grey aggregate. Its border course is
+    // slightly darker but does not read as a contrasting chequerboard.
+    if(court)return [(rim?105:110)+(random()-.44)*8,.074+random()*.443];
     const warm=plaza ? (rim?0:random()*1.46) : pale ? .7 : 1.82;
     const light=plaza ? (rim?96:113) : pale ? 212 : 139;
     return [light+(random()-.44)*(plaza?18:13),warm];
@@ -291,6 +319,7 @@ export async function tileSnapshot(c) {
 
 export function pavingTiles(collection) {
   const index = new Map();
+  const markings=collection.stripes?.length ? crossingWear(collection.stripes,metres,canvas) : null;
   let order = 0;
   for (const { geometry, properties } of collection.features) {
     const polys = geometry.type === "MultiPolygon" ? geometry.coordinates : [geometry.coordinates];
@@ -318,11 +347,13 @@ export function pavingTiles(collection) {
         path.closePath();
       }
       if (Number.isFinite(properties.pavingBearing)) angle = (properties.pavingBearing - 90) * Math.PI / 180;
-      const name = properties.paving==="grass" && properties.westLawn?.frame ?
+      const name = properties.junctionCarriage ? "junctionAsphalt" :
+        properties.stationNotices ? "stationCourt" : properties.paving==="grass" && properties.westLawn?.frame ?
         "westGrass" : properties.paving;
       const across = properties.pavingBoardWidth * BOARDS_PER_STAMP || repeat[name];
       const shape = { order: order++, path, base: base || path, left, top, right, bottom, name, angle, across };
       if(name==="westGrass")shape.wear=westTurf(properties.westLawn,metres);
+      if(name==="stationCourt")shape.notices=properties.stationNotices.map(metres);
       cells(left, top, right, bottom, key => {
         if (!index.has(key)) index.set(key, []);
         index.get(key).push(shape);
@@ -356,7 +387,7 @@ export function pavingTiles(collection) {
     ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
     let painted = false;
     const patterns = new Map();
-    for (const { path, base, name, angle, across, wear } of visible) {
+    for (const { path, base, name, angle, across, wear, notices } of visible) {
       if (painted) {
         ctx.globalCompositeOperation = "destination-out";
         ctx.fillStyle = "#000";
@@ -379,6 +410,7 @@ export function pavingTiles(collection) {
       if(wear)wear(ctx,path,left,top,right,bottom);
       ctx.fillStyle = pattern;
       ctx.fill(path, "evenodd");
+      if(notices && scale>8)plazaNotices(ctx,path,notices,left,top,right,bottom);
       if (name === "grass" || name==="westGrass") {
         // Larger-scale moisture variation anchored in metres. It crosses
         // adjacent tile edges without importing photographed shadows.
@@ -394,6 +426,7 @@ export function pavingTiles(collection) {
       }
       painted = true;
     }
+    if(markings)markings(ctx,left,top,right,bottom,scale);
     return tileSnapshot(c);
   };
 }

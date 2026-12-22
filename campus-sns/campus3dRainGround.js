@@ -39,6 +39,8 @@ const MATERIAL = {
   stationBorder: 0.82,
   stationPorch: 0.88,
   gateAshlar: 0.75,
+  takiSetts: .51,
+  takiHerring: .57,
   plaza: 0.75,
   walk: 0.67,
   apronConcrete: 0.67,

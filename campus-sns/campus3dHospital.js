@@ -3,7 +3,7 @@
 // S__47104004–06 and the JIA design notes. The planter cross-section,
 // fine wires and individual plant growth are reconstructed, not surveyed.
 import { wallFrame, tintBy } from "./campus3dEnvelope.js";
-import { stationPlan } from "./campus3dStationVolume.js";
+import { entranceCanopy, stationPlan } from "./campus3dStationVolume.js";
 import { IVY, IVORY, FOLDED_SOFFIT, GLAZING, CURTAIN, ROOF } from "./campus3dSunMaterials.js";
 import { toXY } from "./campus3dFeatures.js";
 
@@ -263,12 +263,14 @@ function stationCrown(m,w,p,{planeText,textWidth}) {
   }
 }
 
-function stationCanopy(m,at,p,g) {
+function stationCanopy(m,at,p,g,f) {
   const west=wallFrame(m,at(0,6.4),at(0,5.4),1,g);
   const {band,face}=west;
+  const {depth:d,fold:jointAt,end,bays}=entranceCanopy(f);
+  const length=6.4-end;
   // S__47104006, 13 and 16. Each panel closes the void between a
   // projecting fascia, the soffit and the shallow pitched metal roof.
-  const section=[[.03,4.686],[3.53,4.61],[3.536,4.49],[2.063,4.113],[.03,4.527]];
+  const section=[[.03,4.686],[d,4.61],[d+.006,4.49],[jointAt,f.stationWestEntry?4.452:4.113],[.03,4.527]];
   const joint=p.swatch(97,89,80);
   const skin=[p.rail,p.swatch(225,222,210),p.swatch(207,199,186),p.swatch(149,144,134,FOLDED_SOFFIT),p.frame];
   const fold=(x,y,j,col,drop=0)=>{
@@ -278,18 +280,24 @@ function stationCanopy(m,at,p,g) {
     m.quad([west.pt(x,d0,z0-drop),west.pt(y,d0,z0-drop),
       west.pt(y,d1,z1-drop),west.pt(x,d1,z1-drop)],n,col);
   };
-  for(let j=0;j<5;j++)fold(.002,19.392,j,skin[j]);
-  for(const x of [0,19.39]) {
+  for(let j=0;j<5;j++)fold(.002,length-.008,j,skin[j]);
+  for(const x of [0,length-.01]) {
     const v=section.map(([d,z])=>west.pt(x,d,z));
     const n=[west.n[1],-west.n[0],0].map(k=>x?k:-k);
     m.quad([v[0],v[1],v[2],v[3]],n,p.silver);
     for(const k of [3,4,0])m.vert(v[k][0],v[k][1],n,p.silver);
   }
-  band(.003,19.394,4.492,4.626,3.524,3.559,p.lip);
-  for(let i=0;i<=10;i++) {
-    const x=.061+i*1.925;
+  band(.003,length-.006,4.492,4.626,d-.006,d+.029,p.lip);
+  for(let i=0;i<=bays;i++) {
+    const x=.061+i*(length-.15)/bays;
     fold(x,x+.016,2,joint,.006);
-    band(x-.027,x+.055,4.051,4.124,2.029,2.126,p.rail);
+    band(x-.027,x+.055,section[3][1]-.062,section[3][1]+.011,jointAt-.034,jointAt+.063,p.rail);
+  }
+  if(f.stationWestEntry){
+    // A recessed channel, hangers and a shallow reveal behind each panel.
+    band(.04,length-.01,4.435,4.461,jointAt-.042,jointAt+.036,p.frame);
+    band(5.29,9.235,4.618,4.659,d-.183,d+.001,p.frame);
+    band(14.76,16.039,2.56,3.297,.87,1.395,p.frame);
   }
   // Lintel above the entrance and the upper course of rectangular tiles.
   band(.04,13.78,3.449,4.907,-.371,.083,p.swatch(156,147,133,IVORY));
@@ -329,14 +337,21 @@ export function hospitalTexture(m,f,ring,g,night,letters) {
     if(f.id==="stn-green"){
       for(const i of [0,1,2]){
         const w=edge(i);
+        if(f.stationWestEntry && i<2)w.face(0,w.length,.047,4.848,.026,p.swatch(42,52,31));
         screen(m,w,p,{seed:350+i,low:.21,top:4.964,dense:true,base:true,depth:.024});
         w.band(0,w.length,1.94,2.056,.169,.319,p.pot);
         w.band(0,w.length,.008,.31,.002,.179,p.soil);
       }
+      if(f.stationWestEntry){
+        const side=wallFrame(m,at(1.25,-7.5),ring[0],1,g);
+        side.face(0,side.length,.049,4.552,.018,p.swatch(38,48,29));
+        screen(m,side,p,{seed:349,low:.103,top:4.568,dense:true,base:true,depth:.017});
+        side.band(0,side.length,1.94,2.056,.158,.279,p.pot);
+      }
     }
     if(f.id==="stn-north"){
       garden(m,roof,p,g+f.height,8.79,19.32,59.77,19.16,3.178,139,false);
-      if(f.stationApron)stationCanopy(m,at,p,g);
+      if(f.stationApron)stationCanopy(m,at,p,g,f);
     }
     if(f.id==="stn-south")southScreen(m,at,p,g);
     return;

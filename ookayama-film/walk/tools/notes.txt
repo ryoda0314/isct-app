@@ -1,0 +1,61 @@
+寄り道日和。
+大岡山 3Dマップ　キャンパス散歩編
+
+朝、大岡山に着いたら、帰りの電車までは自由時間。
+本館へ向かう桜の道を少し外れて、書架の奥や講堂の舞台、
+住宅街に続く坂道まで、ひと足ずつ歩いてみましょう。
+
+■ 上映
+「寄り道日和.html」を Chrome または Edge で開いてください。
+最初は、映像の下の「準備して再生」がおすすめです。
+画面を静止したまま約1.5秒間、無音で映像を先読みしてから、選んだ位置で上映を始めます。
+準備中は同じボタンか Esc キーで中止できます。動画の再生ボタンを押すとすぐに始まります。
+映像に合わせて地図上の現在地と向き、建物の階が変わります。
+メニューの「5分版」と「全編」で2つの上映ページを行き来できます。
+5分版で「この場所を全編で見る」を押すと、その場面の冒頭へ移れます。
+画面の下にある「場所から探す」で好きな場所から再生できます。
+上映中の地図の線を押すと、選んだ地点から再生できます。
+「場所から探す」の隣の「散歩地図」を開くと、全32場面の位置がわかります。
+地図の番号か一覧を押すと、その場面に移動できます。
+Walk-Map.jpg は全体の地図、Walk-Guide.jpg は写真付きのしおりです。
+同じ場所の中で移動するときは地図の下の一覧も使えます。
+「地図」を押すと、地図を隠して映像を大きくできます。
+
+{edition}
+
+全編は{count}場面、{length}です。
+各場面は3Dマップを連続撮影したワンカットです。
+移動先が離れているときに画面が切り替わります。
+ヘッドホンや左右のスピーカーで、足音や街の音もお楽しみください。
+
+■ 散歩のしおり
+{chapters}
+
+■ 制作・素材
+ScienceTokyo App の大岡山3Dマップ上で制作したアニメーションです。
+春の一日を想定し、時刻や電車の動き、照明と音を演出しています。
+建物や通路の描写は制作時の3Dモデルに基づきます。
+
+地図　© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+標高　国土地理院
+Taki Plaza 地下2階の表示　東京科学大学ロゴ
+https://design-system.isct.ac.jp/ja/brand/elements/logo/overview
+
+環境音・効果音　効果音ラボ、小森平、On-Jin ～音人～
+音楽　「寄り道日和。」オリジナルスコア
+楽器の単音、鍵盤やペダル、弓の音を重ね、音程や強弱、
+響き方と定位を場面ごとに調整しました。
+
+FreePats Upright Piano KW　Gonzalo & Roberto　CC0
+http://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW
+
+Accurate-Salamander / Noct-Salamander Grand Piano
+Alexander Holm & Chisato Yamauchi　CC BY 3.0
+https://www.ir.isas.jaxa.jp/~cyamauch/AccurateSalamander/
+https://creativecommons.org/licenses/by/3.0/
+
+Versilian Studios Chamber Orchestra 2　Community Edition　CC0
+Versilian Community Sample Library　Versilian Studios LLC　CC0
+Karoryfer x bigcat cello　演奏 Kamila Borowiak　CC0
+https://creativecommons.org/publicdomain/zero/1.0/

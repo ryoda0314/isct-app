@@ -83,7 +83,7 @@ export function collectSeats(features, groundAt) {
       }
       continue;
     }
-    if (f.storeYard==="chair") {
+    if (f.storeYard==="chair" || f.patioItem?.type==="chair") {
       const r=f.coords.map(toXY),z0=groundAt(f.groundRef);
       if(Number.isFinite(z0))out.push({kind:"chair",r,c:centroid(r),z0,seat:z0+.436,top:z0+f.height,fixedRow:true});
       continue;

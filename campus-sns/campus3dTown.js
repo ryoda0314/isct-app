@@ -3,6 +3,7 @@
 import { romanceTrees } from "./campus3dRomancePlan.js";
 import { greenwayCrowns } from "./campus3dNomiPlan.js";
 import { pondCrowns, pondShoots } from "./campus3dPondPlan.js";
+import { clayCrownPlane } from "./campus3dWestBridgePlan.js";
 import source from "../public/map-3d/ookayama-context.json" with { type: "json" };
 import { toLngLat } from "./campus3dFeatures.js";
 import { ringDirection, tintBy, up, wallFrame } from "./campus3dEnvelope.js";
@@ -63,9 +64,17 @@ export function townTrees() {
     // beam, glass and B2 deck, not trees. Filter the two decimetre keys
     // at source for shadow, walking and rendering consumers alike.
     if((px===852 && py===1657) || (px===896 && py===1807))return null;
+    // One trunk between the fence, canopy and court (47054851,
+    // 47054854/55, 47112203/04, IMG_1549 199.923–202.860 s).
+    // The 16.1 m return is the canopy already represented by
+    // ent-evergreen2. Its centroid is not a second tree by the path.
+    if(px===1330 && py===2253)return null;
     // 09LD4676, west of the I7 service gate. The high return follows
     // the overhead wire. The shaft at street level is a utility pole.
     if(px===599 && py===-2969)return null;
+    // The broad return at the car park covers two very different
+    // silhouettes. S__47104039/41/42 and the two 09LD4656 peaks.
+    if(px===1135 && py===2688)return null;
     const seed=Math.abs(px+py*391);
     let [x,y]=verge.get(px+","+py)||[px*.1,py*.1];
     // These are crown centroids. On the greenway broad crowns can be
@@ -98,10 +107,12 @@ export function townTrees() {
       // This point is a crown centre. Below 2.1 m the returns lie
       // farther inboard: place the bole inside the kerb, off the road.
       return {x:123.346,y:-464.683,seed,ground:z*.1,h:9.716,r:3.626,kind,full,court,courtForm:"south"};
-    const crownEdge=frontPlane(px,py);
+    const crownEdge=px===-903 && py===-381 ? clayCrownPlane() : frontPlane(px,py);
     if(crownEdge)return {x,y,seed,ground:z*.1,h:h*.1,r:spread,kind,full:false,crownEdge};
     return {x,y,seed,ground:z*.1,h:h*.1,r:spread,kind,full,court};
   }).filter(Boolean).concat(pondCrowns,[
+    {x:113.55,y:268.40,seed:1052143,ground:33.4,h:6.91,r:1.705,kind:"conifer",full:true,storeCrown:"open"},
+    {x:114.08,y:270.26,seed:1057206,ground:33.4,h:6.27,r:1.034,kind:"round",full:true,storeCrown:"clipped"},
     // A second, smaller crown between the ramp and I8. It is absent
     // from the sparse context layer. Its trunk position is inferred
     // from the 3-D points at 2.3–5.8m and the left of i9.jpg.
@@ -115,8 +126,9 @@ export function townTrees() {
 export function avenueTrees() {
   // Do not renumber the promenade. Its IDs seed growth and flowering.
   let i=0;
-  return townTrees().filter(t=>t.full).map(({x,y,h,r,kind,court,courtForm})=>({
-    id:court?"oky-court-"+Math.round(x*10)+"-"+Math.round(-y*10):"oky-avenue-"+i++,
+  return townTrees().filter(t=>t.full).map(({x,y,h,r,kind,court,courtForm,storeCrown})=>({
+    id:storeCrown?"oky-store-"+storeCrown:court?"oky-court-"+Math.round(x*10)+"-"+Math.round(-y*10):"oky-avenue-"+i++,
+    ...(storeCrown?{storeCrown,trunkDiameter:storeCrown==="open"?.19:.252}:{}),
     type:"tree",coords:[toLngLat([x,y])],kind,height:h,crown:r*1.95,...(courtForm?{courtForm}:{})
   }));
 }
@@ -247,17 +259,19 @@ function frontPlane(px,py){
     return wall((ny-.528*nx)/len,(-nx-.528*ny)/len,(9.8-.528*15.35)/len+2.016);
   }
 }
-function prune(m,[a,b,c]){
-  const outside=([x,y])=>{
-    const d=Math.max(0,c-a*x-b*y);
+function prune(m,[a,b,c,soffit=-Infinity]){
+  const outside=([x,y],z)=>{
+    // Let the crown widen below a raised walkway. Its trunk still
+    // coincides with the survey and the street-level collision body.
+    const d=Math.max(0,c-a*x-b*y-1.68*Math.max(0,soffit-z));
     return [x+a*d,y+b*d];
   };
   return {
-    vert:(p,...attrs)=>m.vert(outside(p),...attrs),
-    quad:(q,...attrs)=>m.quad(q.map(([p,z])=>[outside(p),z]),...attrs)
+    vert:(p,z,...attrs)=>m.vert(outside(p,z),z,...attrs),
+    quad:(q,...attrs)=>m.quad(q.map(([p,z])=>[outside(p,z),z]),...attrs)
   };
 }
-function wood(m,tree,ground,night) {
+export function addTownTree(m,tree,ground,night) {
   if(tree.crownEdge)m=prune(m,tree.crownEdge);
   const {x,y,seed,h,r,kind}=tree;
   const z=finite(ground(x,y),tree.ground);
@@ -312,5 +326,5 @@ function overhang(m,ground,night) {
 export function addTown(m,ground,night) {
   overhang(m,ground,night);
   for(const b of townBlocks()) addHouse(m,b,ground,night);
-  for(const t of townTrees()) if(!t.full) wood(m,t,ground,night);
+  for(const t of townTrees()) if(!t.full) addTownTree(m,t,ground,night);
 }

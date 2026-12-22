@@ -12,13 +12,34 @@ import { plazaXY, plazaAB, TAKI_SHELL } from "../campus-sns/campus3dTakiSpace.js
 import { plazaFloorPlan } from "../campus-sns/campus3dTakiPlan.js";
 import { centerOf } from "../campus-sns/campus3dTakiLayout.js";
 import { collectSeats, seatPick, sitPose } from "../campus-sns/campus3dSeats.js";
-import { PAPER_TILES, HALL_TILES } from "../campus-sns/campus3dTakiPrints.js";
+import { PAPER_TILES, HALL_TILES, HALL_DISPLAY, DISPLAY_WIDTH, DISPLAY_HEIGHT } from "../campus-sns/campus3dTakiPrints.js";
 import { decodeIrradiance, PLAZA_DATUM } from "../campus-sns/campus3dTakiLightMap.js";
 
 const asset=path=>readFileSync(new URL("../public/map-3d/"+path,import.meta.url));
 const source=parseFeatures(JSON.parse(asset("features.json")).features.filter(f=>f.id===TAKI_SHELL||f.host===TAKI_SHELL));
 const floor=(name,group=source)=>group.find(f=>f.id==="taki-int-"+name);
 const now=detailView(source,{detail:true,level:"all"}),hall=floor("1f",now);
+
+test("B2 video wall faces the event space and uses one upright image across all nine panels",()=>{
+  const it=floor("b2",now).items.find(i=>i.style==="videoWall");
+  const M={m:new Mesh(),finishes:new Map()};
+  assert.equal(eventFitting(M,it,it.coords.map(toXY),it.z0,it.z1),true);
+  const faces=M.finishes.get(HALL_DISPLAY);
+  assert.equal(faces.length,1);
+  const [{face,normal,uvRect}]=faces;
+  const corners=face.map(([p,z])=>[...plazaAB(p),z]);
+  assert.deepEqual(uvRect,[0,0,1,1]);
+  assert.ok(corners.every(([a])=>Math.abs(a-.928)<1e-6));
+  assert.ok(normal[0]>.99 && normal[1]<0 && normal[2]===0);
+  for(const [i,[,b,z]] of corners.entries()){
+    assert.ok(Math.abs(b-(30.99+(i===0||i===3?-.5:.5)*DISPLAY_WIDTH))<1e-6);
+    assert.ok(Math.abs(z-(3.30+(i<2?-.5:.5)*DISPLAY_HEIGHT))<1e-6);
+  }
+  const data=asset("taki-display.webp");
+  assert.equal(data.toString("ascii",0,4),"RIFF");
+  assert.equal(data.toString("ascii",8,12),"WEBP");
+  assert.equal(data.readUInt32LE(4)+8,data.length);
+});
 
 test("Surveyed Taki flights, tactile landing and both handrails share levels without changing editor data",()=>{
   const raw=floor("1f");

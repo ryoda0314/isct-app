@@ -7,7 +7,11 @@ import { SOUTH_INK, storeInkPixels } from "./campus3dSouthStorePrints.js";
 import { CAFE_INK, cafeInkPixels } from "./campus3dSouthStoreIndoorInk.js";
 import { STORE_PAVING } from "./campus3dSouthStoreGround.js";
 import { GATE_ATLAS } from "./campus3dGatePlan.js";
-import { PLAZA_ATLAS, HALL_ATLAS } from "./campus3dTakiPrints.js";
+import { JUNCTION_INK } from "./campus3dJunctionInk.js";
+import { NORTH_NOTICE } from "./campus3dJunctionNorth.js";
+import { POINT_A_PAPER } from "./campus3dPointAPaper.js";
+import { junctionOrigin, nearStationView } from "./campus3dJunctionPlan.js";
+import { PLAZA_ATLAS, HALL_ATLAS, HALL_DISPLAY } from "./campus3dTakiPrints.js";
 import { plazaPaperPixels } from "./campus3dTakiPrintArt.js";
 import { TERRACE_WOOD } from "./campus3dTakiFinishes.js";
 import { createBookRenderer } from "./campus3dBookLayer.js";
@@ -42,13 +46,15 @@ import { deckStampPixels, pavingStampName } from "./campus3dPavingTiles.js";
 import { interiorPalette } from "./campus3dInterior.js";
 import { chunkTriangles, chunkRanges, frustumOf } from "./campus3dChunks.js";
 import { sunFrame, clockHands } from "./campus3dSun.js";
+import { worldClock } from "./campus3dClock.js";
+import { signalTimer } from "./campus3dSignalCycle.js";
 import { firstSouthPass, southRuns, southPass, SOUTH_SALES } from "./campus3dSouthPass.js";
-import { surfaceRuns, renderRuns, outdoorRuns, libraryPass, ISHIKAWADAI, SOUTH_STORE } from "./campus3dSurfaceRuns.js";
+import { surfaceRuns, renderRuns, outdoorRuns, familiesNearStop, libraryPass, ISHIKAWADAI, SOUTH_STORE } from "./campus3dSurfaceRuns.js";
 import { previewProgram, roomPrograms } from "./campus3dPublicRooms.js";
 import { seatMotion, setPanUniforms } from "./campus3dSeatPan.js";
 import { eveningLight, fixtureLights, glowAtlas } from "./campus3dNight.js";
 import { createShadowMap } from "./campus3dShadowMap.js";
-import { PAVER_GLSL, pavingSampler } from "./campus3dPaverShade.js";
+import { PAVER_GLSL, PATIO_PREVIEW, pavingSampler } from "./campus3dPaverShade.js";
 import { baseSurfaceProgram, surfaceProgram } from "./campus3dSunMaterials.js";
 
 export const EXTRAS_LAYER_ID = "cb-extras";
@@ -88,9 +94,12 @@ varying highp vec2 v_uv;
 varying highp vec3 v_floorPos;
 varying lowp vec4 v_highlight;
 ${SHOP_FLOOR}
+${PATIO_PREVIEW}
 void main() {
   vec4 t=texture2D(u_finish,v_uv);
   vec3 color=u_stamp ? t.rgb+v_highlight.rgb*(1.-t.a) : mix(t.rgb,v_highlight.rgb,v_highlight.a);
+  if(u_stamp && v_highlight.a>230.5/255. && v_highlight.a<235.5/255.)
+    color=patioPreview(color,v_floorPos,t.a,v_highlight.a);
   if (u_tokyu>.5) {
     // The contact field is ready with the shop even on a cold shader cache.
     vec2 p=v_floorPos.xy+(v_floorPos.xy-u_eye.xy)*u_lampHeights.x/max(.1,u_eye.z-u_floorZ);
@@ -117,8 +126,9 @@ varying highp vec3 v_floorPos;
 varying lowp vec4 v_highlight;
 ${CONCOURSE_GLSL}
 ${PAVER_GLSL}
-${TERRACE_WOOD}
 ${STORE_PAVING}
+#ifndef STATION_FLOOR
+${TERRACE_WOOD}
 ${ROOM_LIGHT}
 ${ROOM_FLOOR}
 ${LIBRARY_GRID}
@@ -126,6 +136,7 @@ ${READING_FIELD}
 ${READING_FLOOR}
 #ifdef LIBRARY_FLOOR
 ${DINING_FLOOR}
+#endif
 #endif
 ${SHOP_FLOOR}
 float reflected(float height, vec3 channel) {
@@ -148,16 +159,22 @@ void main() {
   if(u_stamp) {
     // The surveyed frontage has its own diagonal joints, aligned to
     // South 4. Keep the original clay tone and the shared shade map.
+#ifndef STATION_FLOOR
     bool storePavers=v_highlight.a>.04 && v_highlight.a<.96 && southPavingAt(v_floorPos);
     if(storePavers)pigment=v_highlight.rgb;
+#endif
     color=shadePavers(pigment,v_floorPos,texel.a,v_highlight.a);
     if(abs(v_highlight.a-.05)<.004 || abs(v_highlight.a-.15)<.004)
       color=stepPaving(color,pigment,v_floorPos,texel.a,v_highlight.a>.1);
+#ifndef STATION_FLOOR
     else if(storePavers)
       color=shopPaving(color,pigment,v_floorPos,floor(v_highlight.a*10.+.5));
+#endif
   }
+#ifndef STATION_FLOOR
   if(u_plazaFinish>=6.) color=terraceWood(color,v_floorPos,v_uv,texel.rgb,u_plazaFinish==7.);
   else if(u_plazaFinish>0.) color=plazaFloor(color,v_floorPos,texel);
+#endif
   float gloss=u_sheen;
 #ifdef LIBRARY_FLOOR
   if(u_readingFinish>0.)color=readingFloor(color,v_floorPos,v_uv,gloss);
@@ -166,6 +183,7 @@ void main() {
   if (gloss > 0.0 && abs(v_floorPos.z - u_floorZ) < 0.025) {
     float light = reflected(u_lampHeights.x,vec3(1,0,0)) + reflected(u_lampHeights.y,vec3(0,1,0)) + reflected(u_lampHeights.z,vec3(0,0,1));
     if (u_tokyu > .5) color = shopFloor(color,v_floorPos,light);
+#ifndef STATION_FLOOR
     else if(u_storeTile){
       vec4 fittings=vec4(0.);
 #ifdef LIBRARY_FLOOR
@@ -178,6 +196,7 @@ void main() {
 #endif
       color=storeTile(color,v_floorPos,v_uv,min(light,1.)*(1.-v_highlight.a),fittings);
     }
+#endif
     else color += vec3(1.0, 0.98, 0.92) * min(light,1.0) * gloss * (1.0 - v_highlight.a);
   }
   gl_FragColor = vec4(color, 1.0);
@@ -403,13 +422,15 @@ function shrinkPixels(px, max) {
   return { size: max, data: c.getImageData(0, 0, max, max).data };
 }
 
-export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, lite = false, signFeatures, previewRooms, outdoorStart=false, occupiedPan }) {
+export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, lite = false, signFeatures, previewRooms, outdoorStart=false, occupiedPan, signalOffset }) {
   const movePan=seatMotion();
   let shadows=null, sun=null, spill=null, night=[0,0], bulbs=[];
   let surfaceVAO = null;
   let season=[1,0,0],courtLitter=0;
   let woodWet=0,woodSnow=0,cloudDark=0;
   let minute=Math.floor(Date.now()/60000), hands=clockHands(minute*60000);
+  const junction=worldOf(junctionOrigin);
+  const signals=signalTimer(()=>map?.triggerRepaint());
   let map = null;
   let gl = null;
   let multi=null;
@@ -418,6 +439,12 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
   const firstRoom=previewProgram(previewRooms);
   const firstSouth=firstSouthPass(previewRooms);
   const openAir=outdoorStart || firstSouth!=null;
+  const crossingStart=outdoorStart && (previewRooms==="stationSignal" || previewRooms==="signalWest");
+  // Keep the ground shading, railway concourse and Tokyu shop at full
+  // detail. Link specialised room floors when leaving the station area.
+  let stationFloor=false;
+  const floorJob=()=>linkProgram(gl,VS_FLOOR,(stationFloor?"#define STATION_FLOOR\n":
+    gl.RG8?"#define LIBRARY_FLOOR\n":"")+FS_FLOOR);
   let baseProgram=null, pendingFloor=null, pollId=0;
   let dining=null;
   let storeMirror=null;
@@ -491,6 +518,7 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
     if (ch && typeof window !== "undefined") (window.__cbChunkLog ||= []).push({ tris: d.count / 3, cells: ch.n, stats: ch.stats, ms: Math.round(performance.now() - t0) });
     const b = upload(d, ["pos", "nrm", "col"], reflect);
     b.ch = ch;
+    if(crossingStart && baseProgram)b.localMaterials=familiesNearStop(ch,b.runs,junction,142*KXY);
     b.ranges = [];
     return b;
   };
@@ -549,8 +577,8 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
     gl.activeTexture(gl.TEXTURE0);
     for (const { finish } of batches) {
       if (floorTextures.has(finish) && !failedStamps.delete(finish)) continue;
-      const plazaArt = finish===PLAZA_ATLAS || finish===HALL_ATLAS;
-      const drawn = SIGN_PRINTS.has(finish) || finish===GATE_ATLAS || finish===CATALOGUE || finish===JACKETS || plazaArt || finish===SOUTH_INK || finish===CAFE_INK;
+      const plazaArt = finish===PLAZA_ATLAS || finish===HALL_ATLAS || finish===HALL_DISPLAY;
+      const drawn = SIGN_PRINTS.has(finish) || finish===GATE_ATLAS || finish===JUNCTION_INK || finish===NORTH_NOTICE || finish===POINT_A_PAPER || finish===CATALOGUE || finish===JACKETS || plazaArt || finish===SOUTH_INK || finish===CAFE_INK;
       const print = SURFACE_PRINT_IMAGES[finish];
       const isMenu = finish === TSUBAME_ATLAS;
       const paving = pavingStampName(finish);
@@ -671,7 +699,8 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
       // Let the culled, visible draw ranges request their materials.
       if(parallel && firstRoom!=null)prepareSurface(firstRoom);
       if(parallel && firstSouth!=null)prepareSurface(firstSouth);
-      pendingFloor=linkProgram(gl,VS_FLOOR,(gl.RG8?"#define LIBRARY_FLOOR\n":"")+FS_FLOOR);
+      stationFloor=!!(parallel && crossingStart);
+      pendingFloor=floorJob();
       prepareSurface(0);
       ribbon=routeJob.finish();
       pendingMarket=prepareMarketProgram(gl);
@@ -679,6 +708,7 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
     get materialsPending(){return !!pendingFloor || pendingPrograms.some(Boolean);},
     get previewReady(){return firstRoom==null?undefined:!!materialPrograms[firstRoom];},
     onRemove() {
+      signals.clear();
       if (surfaceVAO) gl.deleteVertexArray(surfaceVAO);
       surfaceVAO = null;
       shadows?.remove();
@@ -858,6 +888,21 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
       // 穴あきの金属板（screen）・金網の網の面（haze）・ガラスの手すりの板（glass）は最後に半透明で重ねる（奥行きは書かない）
       // 詳細モードの殻（cull）は形と同じく奥行きを書く（中からは裏の面になって描かれない）。白い格子の手すり（veil）は半透明
       const cam = cameraOf(M);
+      const clock=worldClock();
+      const crossingDistance=cam?Math.hypot(cam[0]-junction[0],cam[1]-junction[1])/KXY:Infinity;
+      const nearJunction=cam && crossingDistance<155 &&
+        cam[2]>29 && cam[2]<92 && !globalThis.document?.hidden;
+      // The walk launch sweeps over the entire campus for a few frames.
+      // Keep distant rooms in base lighting while near the crossing. Never
+      // skip geometry, restrict other starts or unload completed materials.
+      const atCrossing=crossingStart && nearStationView(crossingDistance,cam?.[2],map);
+      if(stationFloor && cam && !atCrossing && !pendingFloor){
+        stationFloor=false;
+        pendingFloor=floorJob();
+        pollMaterials();
+      }
+      const signalTime=clock.time+(clock.speed===1 && signalOffset ? signalOffset() : 0);
+      const phase=signals.update(signalTime,nearJunction?clock.speed:0);
       const motion=movePan(occupiedPan?.(),performance.now());
       if(motion?.moving)map.triggerRepaint();
       const planes = frustumOf(M);
@@ -895,6 +940,7 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
           gl.uniform3f(floorProg.loc("u_paverSun"),-(sun?.dx || 0),-(sun?.dy || 0),sun?.strength || 0);
           gl.uniform1f(floorProg.loc("u_courtAutumn"),courtLitter);
           gl.uniform3f(floorProg.loc("u_woodWeather"),woodWet,woodSnow,cloudDark);
+          gl.uniform1f(floorProg.loc("u_patioWet"),woodWet);
           gl.uniform1i(floorProg.loc("u_ceilingLights"), plan ? 1 : 0);
           if(cam)gl.uniform3fv(floorProg.loc("u_eye"),cam);
           if (plan) {
@@ -956,13 +1002,15 @@ export function createExtrasLayer({ light, route, exaggeration = 1, skyColors, l
         renderRuns(gl,multi,b,r,!writeDepth || alpha<1,(family)=>{
           enabled.forEach((a) => a>=0 && gl.disableVertexAttribArray(a));
           enabled.length=0;
-          if((openAir || southPass(family)) && baseProgram && !materialPrograms[family] && !pendingPrograms[family]){
+          if((openAir || southPass(family)) && baseProgram && !materialPrograms[family] && !pendingPrograms[family] &&
+            (!atCrossing || !b.localMaterials || b.localMaterials.has(family))){
             prepareSurface(family);
             pollMaterials();
           }
           const prog=materialPrograms[family] || baseProgram;
           gl.useProgram(prog.p);
           gl.uniform3fv(prog.loc("u_season"),season);
+          if(family===0)gl.uniform3f(prog.loc("u_signal"),phase[1],phase[2],phase[3]);
           gl.uniform4fv(prog.loc("u_hands"),hands);
           gl.uniform1f(prog.loc("u_wave"),performance.now()*.00091);
           if(family===0 || family===3 || family===ISHIKAWADAI)shadows?.bind(prog,sun);

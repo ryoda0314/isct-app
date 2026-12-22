@@ -3,8 +3,7 @@
 // are drawn in their own frames, including the nine-panel seam.
 import { paint, ALLOY, FELT, LCD, BULB } from "./campus3dTakiSpace.js";
 import { itemFrame, black, white, steel, rubber } from "./campus3dTakiJoinery.js";
-import { printPanel } from "./campus3dTakiPrints.js";
-import { lettering } from "./campus3dTakiLetters.js";
+import { printPanel, HALL_DISPLAY, DISPLAY_WIDTH, DISPLAY_HEIGHT } from "./campus3dTakiPrints.js";
 import { wheel } from "./campus3dTakiLanding.js";
 import { islandFittings } from "./campus3dTakiIsland.js";
 import { wasteFittings } from "./campus3dTakiWaste.js";
@@ -26,7 +25,7 @@ import { guideFittings } from "./campus3dTakiEventGuide.js";
 
 const shell=paint(0xf1f0ed),paper=paint(0xf6f5ed),alum=paint(0xb1afa9,ALLOY);
 const gun=paint(0x575652,ALLOY),glow=paint(0xf9ffff,BULB);
-const ink=paint(0x161622,LCD),day=paint(0xf4f5fc,LCD),navy=paint(0x161443,LCD);
+const day=paint(0xf4f5fc,LCD);
 
 // Small brass-backed information stands. The upper panel tilts down
 // towards the visitor. Its clamp and two socket screws show at the back.
@@ -67,24 +66,17 @@ function planSign(g,h,it,M){
     g.tube([x,y(z),z],[x,y(z)-.01,z+.002],.007,steel,shell);
 }
 
-function videoWall(g,h){
+function videoWall(g,h,it,M){
   g.box(-2.602,2.602,-.092,.094,.002,h,shell);
   g.box(-2.597,2.597,-.103,-.091,.009,h-.009,black);
-  g.plane(-2.588,2.588,-.105,.021,h-.021,ink);
-  g.plane(-1.915,1.915,-.108,.023,h-.023,day);
-  const title=g.at(-.886,-.111,1.261);
-  lettering(title.at(1.106,0),"SCIENCE TOKYO",2.202,.193,ink,.025);
-  lettering(title.at(.353,0,.241),"INSTITUTE OF",.694,.059,ink,.006);
-  // The curled mark beside the name is a band of ruled segments.
-  for(const path of [
-    [[-.494,.176],[-.503,.276],[-.467,.326],[-.342,.367],[-.192,.407]],
-    [[-.474,.266],[-.376,.212],[-.243,.164],[-.192,.117],[-.207,.061]],
-    [[-.211,.12],[-.273,.082],[-.373,.044],[-.487,.003]]
-  ]){
-    for(let i=1;i<path.length;i++){
-      const [x,z]=path[i-1],[a,b]=path[i];
-      title.face([x,0,z-.039],[a,0,b-.039],[a,0,b+.039],[x,0,z+.039],[0,-1,0],navy);
-    }
+  const w=DISPLAY_WIDTH*.5, lo=(h-DISPLAY_HEIGHT)*.5, hi=h-lo;
+  g.plane(-w,w,-.105,lo,hi,day);
+  if(M.finishes){
+    if(!M.finishes.has(HALL_DISPLAY))M.finishes.set(HALL_DISPLAY,[]);
+    M.finishes.get(HALL_DISPLAY).push({
+      face:[[-w,-.109,lo],[w,-.109,lo],[w,-.109,hi],[-w,-.109,hi]].map(g.pt),
+      normal:g.world([0,-1,0]),highlight:[0,0,0,0],uvRect:[0,0,1,1],
+    });
   }
   for(let i=1;i<3;i++){
     const x=(i-1.5)*1.726,z=h*i/3;

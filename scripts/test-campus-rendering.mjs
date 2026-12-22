@@ -83,8 +83,20 @@ test("east light casts west, and the depth pass agrees with the ground on a shad
 
 test("every raised paver has a distinct mapped tile, including negative coordinates and future extensions",()=>{
   const view=detailView(features);
+  // Test each footprint at the original 16 m resolution. The expanded
+  // route now spans more than the 255 pages available in a single atlas.
+  // Demand the original span whenever the union fits and allow just the
+  // first larger span when it does not. Check both page tables below.
+  const fullResolution=new Set();
+  for(const feature of view){
+    if(!feature.paving)continue;
+    const footprint=pavingCoverage([feature]);
+    assert.equal(footprint.span,16,feature.id);
+    for(const [x,y] of footprint.cells)fullResolution.add(x+","+y);
+  }
   const c=pavingCoverage(view);
-  assert.equal(c.span,16);
+  assert.equal(c.span,fullResolution.size<=255?16:17);
+  assert.equal(new Set(c.cells.map(([x,y])=>x+","+y)).size,c.cells.length);
   assert.ok(c.cells.length>150 && c.cells.length<256);
   for(const lite of [true,false]) {
     const {data,size,pitch,x0,y0}=pavePages(c,lite);

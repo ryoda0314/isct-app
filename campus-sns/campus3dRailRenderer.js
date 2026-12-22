@@ -47,7 +47,7 @@ void main(){
   if(k==4.)light=vec3(1.);
   if(k==7.){light=vec3(1.); rgb=a_forward.w>0.?vec3(1.,.958,.82):vec3(1.,.096,.045);}
   if(k==10. && a_service.y<.5)k=13.;
-  v_color=vec4(rgb*light,k);
+  v_color=vec4(k==15.?a_material.rgb:rgb*light,k);
   v_p=p;
   v_sight=view;
   v_n=n;
@@ -70,11 +70,19 @@ void main(){
   float strip=exp(-abs(r.z-.178)*29.);
   float ceiling=exp(-abs(r.z-.375)*8.);
   float tunnel=v_run.y;
-  if(k>8.5 && k<9.5) {
-    vec2 uv=clamp(vec2(.512+v_p.y/1.32,(v_p.z-3.301)/.204),.005,.995);
+  if((k>8.5 && k<9.5) || k>14.5) {
+    // Both displays use the very same service record. Allow dark margins
+    // on the wider passenger panel without stretching the lettering.
+    bool inside=k>14.5;
+    vec2 face=inside?vec2(.5+(col.r-.5)*1.346,1.-col.g):vec2(.512+v_p.y/1.32,(v_p.z-3.301)/.204);
+    vec2 uv=clamp(face,.005,.995);
     uv=(vec2(mod(v_run.x,u_boardGrid.x),floor(v_run.x/u_boardGrid.x))+vec2(uv.x,1.-uv.y))/u_boardGrid;
     vec3 led=texture2D(u_board,uv).rgb;
-    gl_FragColor=vec4(led*(.94+.06*sin(v_p.z*930.)),1.);
+    if(inside){
+      float edge=smoothstep(.488,.5,abs(face.x-.5));
+      led=mix(led,vec3(.067,.094,.129),edge);
+      gl_FragColor=vec4(led*.94+vec3(.012,.016,.018),1.);
+    }else gl_FragColor=vec4(led*(.94+.06*sin(v_p.z*930.)),1.);
     return;
   }
   if(k>2.5 && k<3.5) {

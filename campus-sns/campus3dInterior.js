@@ -1926,6 +1926,7 @@ export function addFloor(M, f, ctx) {
   // 区間ごとに両端の下の端（ba・bb）と上の端（ta・tb）で
   for (const w of f.walls || []) {
     if(w.threeGlass && ctx.hostShell)continue; // The frames, glass and leaves belong to the shell.
+    const canopy = !f.cut && f.junctionCanopy!=null && w===f.walls[f.junctionCanopy];
     if(w.coopScreen && ctx.hostShell)continue;
     if(w.workshopWall||w.landingScreen)continue; // Drawn with the jambs of the two South 2 entrances.
     if(w.diningGuard || (w.clubGuard && !f.cut))continue;
@@ -1997,7 +1998,8 @@ export function addFloor(M, f, ctx) {
           ctx.doors.push({a:pc.b,b:pc.a,z0,z1:head,n:[-nl[0],-nl[1]],off:w.retractRight,kind,motif:w.motif});
           continue;
         }
-        ctx.doors.push({ a: pc.a, b: pc.b, z0, z1: head, n: nl, off: 0.08, kind, ...(w.motif ? {motif:w.motif} : {}) });
+        ctx.doors.push({ a: pc.a, b: pc.b, z0, z1: head, n: nl, off: 0.08, kind,
+          ...(canopy ? {motif:"marketCanopy"} : w.motif ? {motif:w.motif} : {}) });
         if(w.librarySash || (w.motif==="i8Entry" && w.shellGlazing) ||
           (w.motif==="i6Entry" && f.sixCourt))continue;
         if(w.motif==="w5Airlock" || w.motif==="honkanB1Slide")continue;
@@ -2139,7 +2141,7 @@ export function addFloor(M, f, ctx) {
         // frame "dark"：黒い枠（石川台8号館のラウンジのガラスの仕切り。2026-11-17）
         const recessed = w.frame === "recessed";
         const butt = w.frame === "buttJoint";
-        const frameC = T(butt ? "#656a64" : recessed ? "wall" : w.frame === "aluminum" ? "steelEdge" : w.frame === "dark" ? "darkItem" : w.kind === "curtain" ? "mullionDark" : "mullion");
+        const frameC = T(canopy ? "#201c1c" : butt ? "#656a64" : recessed ? "wall" : w.frame === "aluminum" ? "steelEdge" : w.frame === "dark" ? "darkItem" : w.kind === "curtain" ? "mullionDark" : "mullion");
         const plazaPane=w.plazaPane || w.hardware==="plazaGlass";
         const studyPane=reading && w.studyGlazing;
         const fw = studyPane && butt ? .0075 : plazaPane ? .006 : butt ? .018 : pointedPane ? 0.028 : w.kind === "curtain" ? 0.07 : 0.05;
@@ -2149,7 +2151,8 @@ export function addFloor(M, f, ctx) {
         const gA = ba + sill, gB = bb + sill;
         const paneHeight = pointedPane && !pc.door ? Math.max(ta - gA, tb - gB) : Math.min(ta - gA, tb - gB);
         if (paneHeight > 0.05 && !(w.shellGlazing && ctx.hostShell)) {
-          const glass = f.tsubame && w.diningSash || f.courtEntrance && w.tsubameCase ? diningPaint(0x71808a,DINING_GLASS) :
+          const glass = canopy ? [.048,.041,.036,.5] :
+            f.tsubame && w.diningSash || f.courtEntrance && w.tsubameCase ? diningPaint(0x71808a,DINING_GLASS) :
             w.tsubameCase ? [.548,.537,.509,1] : studyPane ? readingGlass[studyPane] : w.motif==="w5Entry" ? [.704,.698,.663,1] :
             w.foyerPane ? [.56,.60,.55,79/255] :
             w.motif === "i3Entry" ? [.085,.086,.079,w.auto?THREE_PANE:.5] :

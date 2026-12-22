@@ -3,6 +3,9 @@
 import {frontPlan} from "./campus3dFrontPlan.js";
 import {kitaguchiPlan} from "./campus3dKitaguchiPlan.js";
 import {streetFront,shopSigns} from "./campus3dStationShops.js";
+import {bankApproach} from "./campus3dJunctionBank.js";
+import {pointAPlan} from "./campus3dPointACorner.js";
+import {shopStairPlan} from "./campus3dShopStair.js";
 import {schoolPlan} from "./campus3dSchoolPlan.js";
 import {eastPairPlan} from "./campus3dEastPairPlan.js";
 import {officePlan} from "./campus3dOfficePlan.js";
@@ -67,7 +70,10 @@ export function ridgePlan(features) {
   features=greenwayPlan(features,outlineKey);
   features=romancePlan(features,outlineKey);
   features=frontPlan(features,outlineKey);
+  features=bankApproach(features,outlineKey);
   features=shopSigns(features,outlineKey);
+  features=pointAPlan(features,outlineKey);
+  features=shopStairPlan(features,outlineKey);
   features=kitaguchiPlan(features,outlineKey);
   const ids=new Set(features.map(f=>f.id));
   const extra=[];

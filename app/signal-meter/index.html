@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172f57">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>信号計測 ｜ 大岡山駅前交差点</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' rx='8' fill='%23162e53'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='8' cy='16' r='3'/%3E%3Ccircle cx='16' cy='16' r='3'/%3E%3Ccircle cx='24' cy='16' r='3'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{--ink:#112442;--muted:#596a82;--line:#dfe5ee;--paper:#fff;--bg:#f2f5f9;--blue:#215ac9;--focus:#2863dc;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;--shadow:0 2px 4px #11244105}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI",Meiryo,sans-serif;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+h1,h2,h3,p,figure,ol{margin:0}
+h1{font-size:21px;letter-spacing:.025em}
+h2{font-size:17px;letter-spacing:.02em}
+h3{font-size:14px}
+small,.small{font-size:12px}
+button,select,input,textarea{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer;touch-action:manipulation}
+button{border:0;background:none;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;line-height:1.3;white-space:nowrap;padding:9px 12px;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+select,input,textarea{border:1px solid #cdd7e5;background:#fff;border-radius:8px;padding:8px 10px;max-width:100%;min-height:40px}
+textarea{resize:vertical}
+button:disabled{opacity:.48;cursor:default}
+button:active:not(:disabled){transform:translateY(1px)}
+:focus-visible{outline:3px solid #78aaff;outline-offset:3px}
+button svg,.ico{height:18px;width:18px;flex:none;vertical-align:middle}
+@media(hover:hover){button:hover:not(:disabled){filter:brightness(.96);background-color:#eaf0f8}.solid:hover:not(:disabled){background-color:#1747a6}.sbtn:hover:not(:disabled){background:var(--wash);border-color:var(--light)}}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.flex{flex:1;min-width:0}
+.wrap{flex-wrap:wrap}
+.muted{color:var(--muted)}
+.number{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;letter-spacing:-.025em}
+.linebtn,.solid{border:1px solid #ced9e9;color:#244671;min-height:38px;font-size:13px;background:white}
+.solid{color:white;border-color:var(--blue);background:var(--blue)}
+.link{color:var(--blue);font-size:13px;padding:8px}
+.danger{color:#b73838}
+main,.mast{width:min(1140px,94%);margin:auto}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.mast{min-height:69px}
+.brand{width:40px;height:40px;background:#162f54;border-radius:12px;display:grid;place-items:center}
+.place{margin-left:5px;padding-left:15px;border-left:1px solid #d3dce9;font-size:14px;color:#485e7a;font-weight:600}
+nav button{font-size:13px;color:#405673}
+main{padding:22px 0 max(26px,env(safe-area-inset-bottom))}
+#banner{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:20px;justify-content:space-between;padding:19px 26px;min-height:128px;border-radius:17px;background:linear-gradient(112deg,#0f2548,#214576 66%,#173463);color:white}
+#sky{position:absolute;bottom:0;left:20%;width:47%;height:100%;z-index:-1;pointer-events:none;opacity:.44}
+#date{font-weight:500;color:#d1e1f6;font-size:13px;display:flex;align-items:center;gap:9px;letter-spacing:.055em}
+#date:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:#60e1c5;box-shadow:0 0 0 4px #66dbd61c}
+#clock{font-size:51px;line-height:1.2;letter-spacing:-.04em;margin-top:3px;font-weight:600}
+#clock small{font-size:.63em;color:#bfd4f5}
+#controls{gap:16px;flex-wrap:wrap;justify-content:flex-end}
+.tabs{display:inline-flex;padding:4px;background:#edf1f7;border-radius:10px;gap:2px}
+.tabs button{color:#546580;font-size:13px;padding:8px 14px;border-radius:7px}
+.tabs button[aria-pressed=true]{color:#184da9;background:white;box-shadow:0 1px 4px #1b38581c}
+#mode{background:#081f4159;border:1px solid #ffffff24}
+#mode button{color:white;padding:10px 17px;font-size:14px}
+#mode button[aria-pressed=true]{color:#1c3862;background:white}
+#mode button[aria-pressed=false]:hover{background:#ffffff17}
+#stop{height:48px;color:white;border:1px solid #ffffff73;background:#1d3760;padding:0 19px}
+#stop:not(:disabled){color:#172e53;background:white}
+#stop:not(:disabled) svg{color:#d53e49}
+#stop:disabled{opacity:.73}
+#notice{font-size:13px;padding:10px 14px;color:#885113;border:1px solid #f3d994;background:#fff6da;border-radius:10px;margin-top:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(328px,1fr);gap:18px;align-items:start;margin:18px 0}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow);min-width:0}
+.pad,.card,.panelhead,.padlog{padding:17px 21px}
+.panelhead{gap:7px}
+.panelhead p{font-size:12px;color:var(--muted);margin-top:2px}
+.headbuttons{gap:5px}
+#signals .panelhead{border-bottom:1px solid var(--line)}
+#undo{color:#445a77;font-size:13px;padding:10px}
+#choose{background:#edf4ff;color:#1e55b4;font-size:13px;min-height:38px}
+.card{padding-block:14px 16px;position:relative}
+.card+.card{border-top:1px solid var(--line)}
+.cardtop{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+.tag{font-family:var(--mono);font-weight:700;color:#1959bd;background:#eaf1ff;font-size:14px;display:inline-flex;gap:5px;align-items:center;line-height:24px;border-radius:6px;padding:2px 8px;flex:none}
+.tag.car{background:#f0ecfd;color:#6546b6}
+.tag svg{width:17px;height:17px}
+.cardname{font-size:16px;line-height:1.36;font-weight:700;letter-spacing:.01em}
+.direction{color:#7e8fa6;padding:0 4px}
+.sub{font-size:12px;color:var(--muted);margin-left:4px;font-weight:500;white-space:nowrap}
+.now{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-left:auto;white-space:nowrap}
+.now strong{font-size:19px;color:var(--ink);font-weight:600}
+.lost{font-size:12px;color:var(--muted);padding:7px;background:#f4f6fa}
+.keyrow{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}
+[data-light=red]{--light:#dd393c;--deep:#ae202b;--wash:#fff0f0;--edge:#f0c5ca}
+[data-light=amber]{--light:#edaa10;--deep:#8d5700;--wash:#fff7e1;--edge:#eed996}
+[data-light=green],[data-light=flash]{--light:#009e7c;--deep:#006951;--wash:#eaf9f4;--edge:#a7e1d1}
+[data-light=flash]{--light:#039884;--deep:#007265;--wash:#f1faf9;--edge:#bae2d9}
+.sbtn{height:54px;font-size:17px;line-height:1;color:var(--deep);background:var(--wash);border:1px solid var(--edge);gap:11px;font-weight:700;position:relative;border-radius:10px}
+.sbtn.on{box-shadow:inset 0 0 0 1.5px var(--light);border-color:var(--light)}
+.sbtn.on:after{content:"";position:absolute;right:11px;height:9px;width:5px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);top:calc(50% - 7px)}
+.dot{height:15px;width:15px;border-radius:50%;display:inline-block;background:var(--light);flex:none;box-shadow:inset 0 0 0 1px #0000000a}
+[data-light=flash] .dot{outline:2px dashed var(--light);outline-offset:2px;transform:scale(.78)}
+.state{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--deep);font-weight:650}
+.state .dot{width:10px;height:10px}
+.cardfoot{border-top:1px solid var(--line);background:#f9fbfe;border-radius:0 0 15px 15px;color:var(--muted);font-size:12px;display:flex;align-items:center;gap:8px;padding:10px 20px}
+.cardfoot svg{width:15px;height:15px;flex:none}
+#mapPanel .panelhead{padding:16px 18px 12px}
+#mapPanel .tabs button{font-size:12px;padding:7px 10px}
+#mapPanel .tabs{padding:3px}
+#mapbox{margin:0 14px;overflow:hidden;border-radius:10px;background:#f1f4f8}
+#mapbox svg{display:block;width:100%;height:auto}
+#mapbox .pin{cursor:pointer}
+#mapbox .pin:hover .badge,#mapbox .pin:focus-visible .badge{stroke:#274e99;stroke-width:3}
+#mapfoot{padding:10px 18px 14px;font-size:12px;line-height:1.6}
+#mapfoot b{font-size:13px}
+#mapfoot .row{gap:5px}
+#videoPanel{grid-area:1/2/2/3;overflow:hidden}
+#videoPanel video{display:block;max-height:420px;width:100%;background:#0c1d37}
+#videoPanel video[hidden]{display:none}
+#movieEmpty{padding:22px;text-align:center;background:#eaf1fb}
+#videoPanel .pad{display:grid;gap:9px;padding:13px 16px}
+#vName,#fileinfo{overflow-wrap:anywhere}
+#vTime{font-size:20px}
+#videoPanel input{width:100%}
+#videoPanel .steps{gap:5px}
+.steps button{flex:1}
+#records h2{white-space:nowrap}
+#records .panelhead{flex-wrap:wrap}
+.count{font-size:12px;background:#edf1f8;color:#455b77;padding:1px 8px;border-radius:10px;margin-left:3px;vertical-align:2px}
+#logTools{gap:7px}
+#filter{min-height:35px;max-width:180px;padding:6px 10px;font-size:13px}
+#log{overflow-x:auto}
+#log>p{text-align:center;padding:28px 15px 35px;font-size:13px;border-top:1px solid var(--line);color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:left;white-space:nowrap}
+th,td{padding:10px 18px;border-top:1px solid #e6ebf2}
+th{font-weight:600;font-size:12px;color:#4a5d77;background:#f6f8fb}
+td .tag{font-size:12px;line-height:19px;vertical-align:middle;padding:1px 5px}
+td .tag svg{width:14px;height:14px}
+tr:last-child td{border-radius:0 0 10px 10px}
+.editbtn{color:#396092;font-size:13px;padding:7px}
+#log .number{font-size:14px}
+#log .seconds{font-weight:700}
+.status{font-size:12px;color:#566b83}
+.status.live{color:var(--blue)}
+#meta{margin-top:12px;font-size:12px;color:var(--muted);gap:8px}
+#meta .ico{width:15px;height:15px}
+#summary{font-size:12px;color:var(--muted)}
+#toast{color:#fff;background:#112c4b;box-shadow:0 4px 18px #1224432e;border-radius:12px;position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:94%;text-align:center;width:max-content;padding:10px 18px;font-size:14px;z-index:20;pointer-events:none}
+dialog{border:none;padding:0;max-height:90dvh;width:min(94vw,525px);color:var(--ink);border-radius:17px;box-shadow:0 12px 65px #0f274e3d}
+dialog::backdrop{background:#08193170}
+.dialogbody{padding:20px 22px;display:grid;gap:16px}
+.dialoghead{position:sticky;top:0;z-index:1;background:white;padding:13px 18px;border-bottom:1px solid var(--line)}
+.dialoghead button{padding:8px}
+.dialogfoot{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);padding:14px 18px;display:flex;justify-content:flex-end;align-items:center;gap:8px;z-index:1}
+dialog ol{padding-left:20px}
+dialog li+li{margin-top:9px}
+dialog label{font-weight:600;display:grid;gap:6px}
+dialog p{overflow-wrap:anywhere}
+.choices{display:grid;gap:7px}
+.choices label{border:1px solid var(--line);padding:9px 11px;border-radius:9px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.choices label:has(:checked){background:#f0f6ff;border-color:#87b3ec}
+.choices input{width:19px;height:19px;accent-color:var(--blue);min-height:0;flex:none}
+.choices .sub{display:block;margin:0}
+.choices h3{margin-top:9px}
+.preset{gap:5px}
+.preset button{padding:8px 10px;font-size:13px}
+.sess{padding:14px;border:1px solid var(--line);border-radius:10px;overflow-wrap:anywhere}
+.sess.current{border-color:#9fbde2;background:#f4f8fe}
+.warn{color:#a15b08;font-size:12px}
+@media(max-width:980px){main,.mast{width:96%}.grid{grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:12px}.panelhead,.card{padding-inline:14px}#controls{gap:8px}#clock{font-size:42px}.cardname{font-size:15px}.sub.edge{display:none}.sbtn{height:51px}th,td{padding:9px 10px}.panelhead h2{font-size:16px}#logTools{flex-wrap:wrap}}
+
+@media(max-width:798px){
+main,.mast{width:min(95%,610px)}.mast{min-height:58px}.brand{width:33px;height:33px;border-radius:9px}.brand svg{width:29px}
+.mast .row{gap:6px}.mast h1{font-size:18px}.place{font-size:12px;margin-left:2px;padding-left:9px}
+nav button{font-size:12px;padding:8px 4px;gap:3px}
+main{padding-top:12px}
+#banner{padding:14px 16px;gap:8px;min-height:100px}
+#clock{font-size:39px}#date{font-size:11px;letter-spacing:0}#sky{left:30%;width:55%;opacity:.26}
+#mode button{padding:8px 9px;font-size:13px;gap:4px}#mode svg{width:15px;height:15px}
+#stop{padding:0 12px;height:40px;font-size:13px}
+.grid{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin:12px 0}
+#signals{order:1}#videoPanel{order:0}#mapPanel{order:3}
+#videoPanel video{max-height:31dvh}#videoPanel .pad{gap:6px;padding:9px 14px}
+.panelhead,.card{padding:12px 14px}.cardtop{margin-bottom:9px;gap:7px}.sbtn{height:49px;font-size:16px;gap:8px}
+#records .panelhead{gap:10px}.cardfoot{padding:9px 13px}.keyrow{gap:7px}
+#mapPanel{margin-top:12px}#mapPanel .tabs button{padding:9px 13px}
+#logTools{width:100%;justify-content:space-between}
+#log .details table,#log .details tbody{display:block}
+.details thead{display:none}
+.details tr{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;padding:11px 13px;gap:6px 10px;border-top:1px solid var(--line)}
+.details td{border:0;padding:0}
+.details td:nth-child(1){grid-area:1/1/2/4;font-weight:600;white-space:normal}
+.details td:nth-child(2){grid-area:2/1}
+.details td:nth-child(3){grid-area:2/2}
+.details td:nth-child(4){grid-area:2/3/3/5;text-align:right}
+.details td:nth-child(5){grid-area:3/1/4/4}
+.details td:last-child{grid-area:1/4;text-align:right}
+#log .details .number{font-size:13px}
+#logTools .tabs button{padding:7px 12px}#filter{max-width:51%}
+#meta{flex-wrap:wrap}
+.mobileOnly{display:inline-flex}
+}
+@media(min-width:799px){.mobileOnly{display:none}#mapPanel{grid-column:2;grid-row:1}#signals{grid-column:1;grid-row:1}}
+@media(max-width:560px){
+.mast .row{gap:6px}.mast .place{display:block;margin:0;padding:0;border:none;font-size:11px}.mast h1{line-height:1.2;font-size:17px}
+#controls{width:139px;gap:5px}#mode{padding:2px;width:100%}#mode button{flex:1;font-size:12px;min-height:31px;padding:6px}
+#stop{font-size:13px;height:35px;width:100%}
+#date{font-size:11px}#clock{font-size:clamp(28px,8.8vw,42px)}
+#banner{padding:11px 13px;border-radius:12px}#sky{left:21%;width:55%}
+#signals .panelhead p{display:none}
+#signals .panelhead{padding:9px 12px}#undo{font-size:12px;padding:8px 5px;gap:4px}
+#choose{padding:8px 10px;height:36px;font-size:12px;min-height:36px}
+.tag{font-size:12px;padding:1px 5px;gap:3px}.tag svg{width:15px}
+.card{padding:12px}.cardname{font-size:14px}.direction{padding:0 3px}.cardtop{gap:6px}
+.now{gap:4px;font-size:11px}.now strong{font-size:16px}.now .state{display:none}
+.lost{padding:7px 5px;font-size:11px}
+.keyrow{gap:6px}.sbtn{font-size:16px}.sbtn.on:after{right:7px;width:4px;height:7px}
+.cardfoot{font-size:11px}.dialogbody{padding:14px}.dialoghead{padding:10px 14px}
+#mapPanel .panelhead{padding:11px 13px}#mapbox{margin:0 10px}#mapfoot{padding:9px 13px}
+#logTools .tabs button{padding:8px 11px}.padlog{padding:12px}
+#filter{font-size:12px}nav button{font-size:12px;gap:3px}
+#videoPanel .steps{gap:3px}.steps button{padding:8px}
+.choices label{font-size:13px}
+}
+@media(max-width:380px){
+#controls{width:121px}.sbtn{font-size:14px;gap:6px}.sbtn .dot{width:13px;height:13px}
+.panelhead h2{font-size:14px}.cardname{font-size:13px}.now strong{font-size:14px}.now{font-size:10px}
+#undo svg,.tag svg,#mode svg{display:none}#filter{max-width:45%}
+#log .details .number{font-size:11px}
+}
+.timeline{padding:15px 21px 10px;--key:60px;--read:125px}
+.times{padding-left:var(--key);padding-right:var(--read);font-size:11px;margin-bottom:7px}
+.trace{display:grid;grid-template-columns:var(--key) 1fr var(--read);align-items:center;min-height:44px}
+.trace .tag{justify-self:start;padding-inline:5px;gap:3px;font-size:12px}
+.track{position:relative;background:repeating-linear-gradient(120deg,#eef1f6 0px,#eef1f6 3px,#fff 3px,#fff 5px);height:24px;border-radius:4px;cursor:crosshair;touch-action:pan-y}
+.part{position:absolute;height:100%;background:var(--light);box-shadow:inset -1px 0 0 #fff8}
+.part[data-light=flash]{background:repeating-linear-gradient(125deg,#069478 0px,#069478 4px,#acf0dc 4px,#acf0dc 8px)}
+.track:after{position:absolute;content:"";width:2px;top:-5px;bottom:-5px;border-radius:2px;left:var(--cursor,0%);background:#102236;box-shadow:0 0 0 1px #fff9}
+.reading{font-size:13px;display:flex;gap:5px;align-items:center;justify-content:end}
+.reading .state{gap:4px;font-size:12px}.reading .number{font-size:13px}
+.seek{display:flex;padding:0 var(--read) 0 var(--key)}
+.seek input{margin:0 -7px;width:calc(100% + 14px);max-width:none;min-height:35px;padding:0;accent-color:var(--blue);border:0;cursor:pointer}
+.cursorinfo{padding:8px 0 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12px}
+.cursorinfo .number{font-size:17px}
+#log .stamp{display:inline-block}
+#log .stamp small{font:11px/1.3 var(--mono);display:block;color:var(--muted)}
+@media(max-width:798px){
+.timeline{padding:12px;--key:48px;--read:103px}
+.timeline .tag svg,.reading .dot{display:none}
+.timeline .tag{font-size:12px;padding-inline:7px}
+.reading .number{font-size:12px}.reading .state{font-size:11px}
+#log .details .timespan{font-size:11.5px;letter-spacing:-.045em}
+#log .details .timespan .stamp{vertical-align:middle}
+#log .details td:nth-child(4) .number{font-size:12px}
+.details tr{gap:7px 5px}
+#workspace.done #mapPanel{display:none}
+#workspace.done #videoPanel{order:2}
+#workspace:not(.done) #videoPanel:has(video:not([hidden])){position:sticky;top:0;z-index:2;box-shadow:0 6px 18px #0c2d511a}
+}
+@media(max-width:370px){
+#log .details .timespan{font-size:11px}
+#log .details td:nth-child(4){grid-area:3/3/4/5}
+#log .details td:nth-child(5){grid-area:3/1/4/3}
+#log .details td:nth-child(3){grid-area:2/2/3/5}
+}
+@media(max-height:580px){#workspace:not(.done) #videoPanel:has(video:not([hidden])){position:static}}
+</style>
+</head>
+<body>
+<header>
+<div class="mast row between">
+  <div class="row">
+    <div class="brand"><svg width="32" height="31" viewBox="0 0 40 36" aria-hidden="true"><rect x="2" y="9" width="36" height="18" rx="7" stroke="#fff" stroke-width="1.8" fill="none"/><circle cx="10" cy="18" r="3.6" fill="#48dab4"/><circle cx="20" cy="18" r="3.6" fill="#ffcd5c"/><circle cx="30" cy="18" r="3.6" fill="#ff7979"/></svg></div>
+    <div class="title"><h1 style="display:inline-block">信号計測</h1> <span class="place">大岡山駅前交差点</span></div>
+  </div>
+  <nav class="row"><button id="history" data-i="history">履歴</button><button id="help" data-i="help">使い方</button></nav>
+</div>
+</header>
+<main>
+ <div id="banner">
+  <svg id="sky" viewBox="0 0 550 128" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+   <defs><linearGradient id="city"><stop stop-color="#91baed" stop-opacity="0"/><stop offset=".27" stop-color="#9dc5f4"/><stop offset=".78" stop-color="#a9ceff"/><stop offset="1" stop-color="#bddcff" stop-opacity="0"/></linearGradient>
+   <pattern id="grid" width="12" height="11" patternUnits="userSpaceOnUse"><path d="M0 11V0H12" stroke="#95bef2" stroke-width=".6" fill="none"/></pattern></defs>
+   <g fill="none" stroke="url(#city)" stroke-width="1.15">
+    <path d="M0 127V88h54V70h62v57m-56-53h51v15H60zm0 20h51v15H60zm61 33V74l91-17 41 10v60m-42 0V57m47 70v-27h32V77h20v50m4 0V69l75-4 66 12v50M0 123h550"/>
+    <path d="M115 72v-9l97-20 50 10v10l-50-10zm0-9 14-6 95-20 50 10-12 6m12-6c2 19-7 26-21 31M420 126V92h23v-8h29v43m4 0V63h47v64M4 119h508"/>
+   </g>
+   <path fill="url(#grid)" d="M122 77l88-16v54h-88zm196-6 71-2 23 5v43h-94z" opacity=".75"/>
+   <g fill="none" stroke="#9bc3f6" stroke-linejoin="round">
+    <path d="M291 130V18h4v112M294 42h77m-77-19 72 19m-70 25-48 5m91-30v6m-75 20v8m16-36h-58v-2h59m-39 2v7M202 84h-39v42h39z"/>
+    <path d="M156 124v-11c-25-1-18-22-8-21 1-15 24-9 20 1 14 5 4 21-8 20v11m229 0v-17c-18-4-20-20-9-23-1-18 25-19 24-1 20 7 7 27-10 24v17"/>
+    <g fill="#1d4070"><rect x="319" y="48" width="41" height="17" rx="5"/><circle cx="327" cy="56.5" r="4"/><circle cx="339" cy="56.5" r="4"/><circle cx="351" cy="56.5" r="4"/><rect x="258" y="76" width="13" height="24" rx="2"/><circle cx="264.5" cy="82" r="3.7"/><circle cx="264.5" cy="93" r="3.7"/></g>
+    <path d="M160 126h109l-26-24m148 25h-63l27-20M231 47h24v8h-24zM291 36C248 49 105 64 40 43m256-17c91 24 133 27 232 19"/>
+   </g>
+  </svg>
+  <div><div id="date"></div><div class="number" id="clock" aria-label="日本時間"></div></div>
+  <div class="row" id="controls">
+   <div class="tabs" id="mode" aria-label="計測方法"><button data-mode="live" data-i="clock">現地</button><button data-mode="video" data-i="movie">動画</button></div>
+   <button id="stop" data-i="stop" disabled>計測を終了</button>
+  </div>
+ </div>
+ <p id="notice" hidden role="alert"></p>
+ <div class="grid" id="workspace">
+  <section class="panel" id="signals">
+   <div class="row between panelhead">
+    <div><h2>計測する信号</h2><p id="intro">見えている色を押し、変わるたびに次の色を押します。</p></div>
+    <div class="row headbuttons"><button id="undo" data-i="undo" disabled>戻す</button><button id="choose" data-i="tune">信号を選ぶ</button></div>
+   </div>
+   <div id="cards"></div>
+   <div class="cardfoot" id="hint"></div>
+  </section>
+  <aside class="panel" id="mapPanel">
+   <div class="row between panelhead"><h2>信号の位置</h2><div class="tabs"><button data-layer="p">歩行者</button><button data-layer="v">車両</button></div></div>
+   <div id="mapbox"></div>
+   <div id="mapfoot"></div>
+  </aside>
+  <section class="panel" id="videoPanel" hidden>
+   <div id="movieEmpty"><button class="solid" id="pickVideo" data-i="movie">端末の動画を選ぶ</button><p class="muted small" style="margin-top:10px" id="fileinfo">動画は外部に送信されません。</p></div>
+   <input type="file" id="file" accept="video/*,.mov,.mp4,.webm" hidden>
+   <video playsinline controls preload="metadata" id="film" hidden></video>
+   <div class="pad">
+    <div class="row between" id="vDetails" hidden><span class="muted small flex" id="vName"></span><button id="reopen" class="link">動画を選び直す</button></div>
+    <div class="row between steps" id="steps" hidden>
+     <button id="prev" class="linebtn">−0.1秒</button><b id="vTime" class="number"></b><button id="next" class="linebtn">＋0.1秒</button>
+     <select id="rate" aria-label="再生速度"><option value=".25">0.25倍</option><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option></select>
+    </div>
+    <label class="small" for="origin">撮影開始日時（日本時間・任意）</label><input id="origin" type="datetime-local" step=".001">
+    <div class="small muted" id="originHelp">未入力なら動画の先頭からの秒数で記録します。</div>
+   </div>
+  </section>
+ </div>
+ <section class="panel" id="records">
+  <div class="row between panelhead">
+   <h2>計測記録 <span class="count" id="count">0</span></h2>
+   <div class="row" id="logTools"><div class="tabs"><button data-view="records">明細</button><button data-view="stats">集計</button></div><select id="filter" aria-label="記録を信号で絞り込む"></select></div>
+   <div class="row" id="actions"><button id="share" class="linebtn" hidden data-i="share">共有</button><button id="csv" class="solid" data-i="file">CSV保存</button></div>
+  </div>
+  <div id="log"></div>
+ </section>
+ <div class="row between" id="meta"><span id="saved"></span><button id="new" class="link" data-i="plus">新しい計測</button></div>
+</main>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>このページはJavaScriptが使えるブラウザーで開いてください。</noscript>
+<script>
+"use strict";
+
+// Face IDs are stable across saved readings. For pedestrians the label
+// follows the observer's direction of travel, opposite to the lamp bearing.
+const faces = {
+ P1:["駅 → 東急ストア","北側","nw",69],
+ P2:["東急ストア → 駅","北側","north",248],
+ P3:["東急ストア → 正門","西側","sw",348],
+ P4:["正門 → 東急ストア","西側","west",155],
+ P5:["駅 → POINT A","東側","east",352],
+ P6:["POINT A → 駅","東側","ne",172],
+ P7:["POINT A → 正門","南側","south",74],
+ P8:["正門 → POINT A","南側","se",254],
+ V1:["東からの車","正門側","sw",81],
+ V2:["西からの車","正門側","sw",256],
+ V3:["南からの車","東急ストア側","nw",166],
+ V4:["西からの車","駅側","ne",258],
+ V5:["東からの車","駅側・設置推定","ne",80],
+ V6:["北からの車","POINT A側","se",342],
+ V7:["南からの車","POINT A側","se",177]
+};
+const presets={"駅前":["P1","P5","V6"],"東急ストア":["P2","P3","V4"],"正門":["P4","P8","V3"],"POINT A":["P6","P7","V1"]};
+const ids=Object.keys(faces),ped=id=>id.startsWith("P");
+const lights=id=>ped(id)?["red","green","flash"]:["red","amber","green"];
+const label={red:"赤",green:"青",flash:"青点滅",amber:"黄"};
+const faceName=id=>ped(id)?faces[id][0]:faces[id][1]+"・"+faces[id][0];
+const icons={
+ history:'<path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/>',
+ help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.02"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+ stop:'<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>',
+ movie:'<rect x="2" y="5" rx="2" width="14" height="14"/><path d="m16 10 6-4v12l-6-4z"/>',
+ undo:'<path d="M10 5 4 11l6 6M4 11h10a6 6 0 0 1 6 6v2"/>',
+ tune:'<path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/>',
+ file:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
+ walk:'<circle cx="14" cy="4" r="1.8" fill="currentColor"/><path d="m7 13 1-4 5-2 3 4 3 1M13 7l-2 7 4 3 1 5m-5-8-2 4-4 3"/>',
+ car:'<path d="m4 10 2-5h12l2 5 2 2v6H2v-6l2-2h16M5 18v2m14-2v2M6 14h2m8 0h2"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
+ plus:'<path d="M4 12h16M12 4v16"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ check:'<path d="m5 12 4 4L19 6"/>',
+ edit:'<path d="m14 5 5 5M4 20l5-1L21 7l-4-4L5 15z"/>',
+ share:'<path d="M12 3v12m-4-8 4-4 4 4M5 10H3v11h18V10h-2"/>'
+};
+const $=id=>document.getElementById(id);
+const all=selector=>Array.from(document.querySelectorAll(selector));
+function icon(id){
+ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[id]+'</svg>';
+}
+all("[data-i]").forEach(b=>b.insertAdjacentHTML("afterbegin",icon(b.dataset.i)));
+const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const badge=id=>'<span class="tag '+(ped(id)?'':'car')+'">'+icon(ped(id)?"walk":"car")+id+'</span>';
+const stateText=s=>'<span class="state" data-light="'+s+'"><i class="dot"></i>'+label[s]+'</span>';
+const ms=1000;
+const jst=t=>new Date(t+9*3600000).toISOString().slice(0,23);
+const day=t=>jst(t).slice(0,10);
+const time=t=>jst(t).slice(11,21);
+const seconds=t=>(t/ms).toFixed(3);
+const elapsed=t=>t<100000? (Math.floor(t/100)/10).toFixed(1):String(Math.floor(t/ms));
+const parseJST=value=>value?Date.parse(value+"+09:00"):NaN;
+const uid=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+const KEY="ookayama.signal.measurements.v1";
+let savedOK=true,rev="",conflict=false;
+function read(){
+ try{
+  const raw=localStorage.getItem(KEY);
+  if(raw){
+   const data=JSON.parse(raw);
+   if(data.version!==1 || !Array.isArray(data.sessions))throw new Error("invalid records");
+   rev=data.rev;
+   return data;
+  }
+ }catch{savedOK=false}
+ return {version:1,sessions:[],current:null,selection:presets["駅前"]};
+}
+function blank(mode,selection){
+ return {id:uid(),mode,created:Date.now(),selection:[...selection],events:[],end:null,file:null,origin:null};
+}
+const book=read();
+let s=book.sessions.find(r=>r.id===book.current)||blank("live",book.selection);
+let lastUndo=[],view="records",filter="",layer="p",filmURL=null,ready=false,wake=null;
+const film=$("film"),modal=$("modal");
+const video=()=>s.mode==="video";
+const now=()=>video()?Math.round((film.currentTime||0)*ms):Date.now();
+const absolute=t=>video()?(s.origin==null?null:s.origin+t):t;
+const complete=()=>s.end!=null;
+const statusNote=text=>{$("notice").hidden=!text;$("notice").textContent=text};
+let toastId;
+function toast(text){
+ $("toast").textContent=text;$("toast").hidden=false;
+ clearTimeout(toastId);toastId=setTimeout(()=>$("toast").hidden=true,2700);
+}
+function save(){
+ book.current=s.id;
+ book.selection=[...s.selection];
+ if(s.events.length&&!book.sessions.includes(s))book.sessions.unshift(s);
+ if(savedOK&&!conflict){
+  try{
+   const latest=JSON.parse(localStorage.getItem(KEY)||"null");
+   if((latest?.rev||"")!==rev)conflict=true;
+   else{
+    const version=uid();
+    localStorage.setItem(KEY,JSON.stringify({...book,rev:version}));
+    rev=version;
+   }
+  }catch{savedOK=false}
+ }
+ persistence();
+}
+function persistence(){
+ const ok=savedOK&&!conflict;
+ $("saved").innerHTML=icon(ok?"check":"info")+" "+(ok?"このブラウザーに自動保存":"端末に保存できません。CSVを保存してください");
+ if(!ok)statusNote(conflict?"別のタブで記録が変わりました。上書きを防ぐため自動保存を止めています。この画面のCSVを保存してください。":"自動保存が使えません。閉じる前にCSVを保存してください。");
+}
+window.addEventListener("storage",e=>{if(e.key===KEY){conflict=true;persistence()}});
+function remember(){
+ lastUndo.push({events:s.events.slice(),end:s.end,origin:s.origin,selection:s.selection.slice()});
+ if(lastUndo.length>40)lastUndo.shift();
+}
+// The first sample may be in the middle of a light. A gap or an explicit
+// stop closes an observed interval but never manufactures a change of colour.
+function records(session){
+ const open=new Map(),rows=[];
+ for(const e of session.events){
+  const prev=open.get(e.id);
+  if(prev){prev.until=e.at;prev.next=e;prev.tail=!e.state;open.delete(e.id)}
+  if(e.state){
+   const row={...e,until:null,next:null,head:!prev&&!e.start,tail:false,first:!prev};
+   rows.push(row);open.set(e.id,row);
+  }
+ }
+ for(const row of open.values())if(session.end!=null){row.until=session.end;row.tail=true}
+ return rows;
+}
+const exact=r=>!r.head&&!r.tail&&r.until!=null;
+const note=r=>r.until==null?(r.head?"計測中・途中から":"計測中"):r.head&&r.tail?"両端とも途中":r.head?"途中から":r.tail?"途中まで":"確定";
+function summary(list){
+ const out=[];
+ for(const id of ids)for(const state of lights(id)){
+  const times=list.filter(r=>exact(r)&&r.id===id&&r.state===state).map(r=>r.until-r.at);
+  if(times.length)out.push({id,state,n:times.length,mean:times.reduce((a,b)=>a+b)/times.length,min:Math.min(...times),max:Math.max(...times)});
+ }
+ return out;
+}
+let rows=[],ongoing=new Map();
+function recalc(){
+ rows=records(s);
+ ongoing=new Map(rows.filter(r=>r.until==null).map(r=>[r.id,r]));
+}
+function update(changed=true){
+ recalc();if(changed)save();render();
+}
+function undo(){
+ if(!lastUndo.length)return;
+ Object.assign(s,lastUndo.pop());
+ if(!s.events.length)book.sessions=book.sessions.filter(x=>x!==s);
+ statusNote("");update();toast("一つ前の状態に戻しました");
+}
+function sample(id,state,at=now()){
+ if(complete() || !s.selection.includes(id) || (video()&&!ready))return;
+ const old=ongoing.get(id);
+ if((old?.state||null)===state){toast("同じ表示の計測を続けています");return}
+ const last=s.events.findLast(e=>e.id===id);
+ if(last&&at<=last.at){toast(video()?"この信号は前の記録より後で押してください":"時刻が前の記録より前です。端末の時計を確認してください");return}
+ remember();
+ s.events.push({key:uid(),id,state,at});
+ update();if(!state)toast(id+" の観測を中断しました");
+}
+function finish(at=now(),auto=false){
+ if(!s.events.length||complete())return;
+ if(s.events.some(e=>e.at>at)){toast("最後の記録より後まで動画を進めてください");return}
+ if(!auto)remember();else lastUndo=[];
+ if(video())film.pause();
+ s.end=at;update();
+ if(auto)statusNote("画面が隠れた時点で現地計測を終了しました。見ていない時間は集計に含めません。");
+ else toast("計測を終了しました。明細と集計を確認できます");
+}
+async function keepAwake(){
+ const active=!video()&&!complete()&&s.events.length&&document.visibilityState==="visible";
+ if(!active){if(wake){const w=wake;wake=null;await w.release().catch(()=>{})}return}
+ if(wake||!navigator.wakeLock)return;
+ try{
+  const lock=await navigator.wakeLock.request("screen");wake=lock;
+  lock.addEventListener("release",()=>{if(wake===lock)wake=null});
+  if(complete()||video())keepAwake();
+ }catch{}
+}
+function onHide(){
+ if(video()){film.pause();return}
+ if(!complete()&&s.events.length)finish(Math.max(Date.now(),...s.events.map(e=>e.at)),true);
+}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)onHide();else keepAwake()});
+window.addEventListener("pagehide",onHide);
+
+// Schematic, north up. The pin is at the lamp, not at the observer.
+const pins={
+ P1:[141,72],P2:[261,72],P3:[100,193],P4:[100,113],
+ P5:[302,193],P6:[302,113],P7:[141,234],P8:[261,234],
+ V1:[136,207],V2:[91,207],V3:[129,91],V4:[265,91],V5:[310,91],V6:[272,197],V7:[272,233]
+};
+function diagram(){
+ const selected=layer==="p"?"#2161ce":"#6444ba";
+ const group=ids.filter(id=>ped(id)===(layer==="p"));
+ const active=group.filter(id=>complete()?rows.some(r=>r.id===id):s.selection.includes(id));
+ const stripes=(x,y,n,turn)=>'<g fill="#fff" transform="translate('+x+' '+y+') rotate('+turn+')">'+
+  Array.from({length:n},(_,i)=>'<rect x="'+i*(71/n)+'" y="0" width="'+(36/n)+'" height="24" rx=".6"/>').join("")+'</g>';
+ const building=(x,y,w,h)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4" fill="#e0e6ed" stroke="#d3dce6"/>';
+ const tree=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#c7dfd7" stroke="#b9d7cc"/>';
+ let drawing='<svg viewBox="0 0 402 291" role="group" aria-label="大岡山駅前の信号配置図。上が北">'+
+  '<rect width="402" height="291" fill="#f2f5f8"/>'+
+  building(-29,-11,108,74)+building(83,-14,37,39)+building(18,76,33,48)+building(298,-19,126,74)+building(354,58,66,46)+building(-6,228,50,75)+building(285,251,54,42)+building(345,238,69,70)+
+  '<path d="M14 213L64 209 98 238 70 265 27 279zM129 0h23v55h-23zM276 10h14v41h-14z" fill="#d5e9df"/>'+
+  [[60,90,8],[66,110,9],[102,69,8],[128,29,8],[141,22,7],[287,64,6],[318,65,9],[339,78,8],[382,199,9],[365,213,7],[63,195,7],[54,213,10],[86,225,9],[50,276,11],[79,269,7],[100,283,8]].map(p=>tree(...p)).join("")+
+  '<path fill="#becbd9" d="M166 0h70v96q0 25 25 25h141v64H261q-25 0-25 25v81h-70v-81q0-25-25-25H0v-64h141q25 0 25-25z"/>'+
+  '<path d="M0 153h73m259 0h70M201 0v47m0 211v33" stroke="#faf7e7" stroke-width="2.5" stroke-dasharray="14 6"/>'+
+  '<path d="M13 124h70m-70 58h70m237-58h82m-82 58h82M169 0v48m64-48v48m-64 210v33m64-33v33" stroke="white" opacity=".74" stroke-width="1.5"/>'+
+  stripes(166,65,8,0)+stripes(166,219,9,0)+stripes(125,121,8,90)+stripes(301,121,10,90)+
+  '<path d="M146 121h-25m135-2v-20m0 89h25M148 189v22" fill="none" stroke="#fff" stroke-width="2"/>'+
+  '<g fill="#334b69" text-anchor="middle" font-weight="650" font-size="14"><text x="74" y="45">東急ストア</text><text x="331" y="40">大岡山駅</text><text x="73" y="249">正門</text><text x="334" y="263">POINT A</text></g>'+
+  '<g fill="#75879c" font-weight="600" text-anchor="middle" font-size="11"><text x="71" y="264">東京科学大学</text><text x="200" y="57">北側</text><text x="201" y="256">南側</text><text x="142" y="157">西側</text><text x="257" y="157">東側</text></g>'+
+  '<g transform="translate(384 18)"><text x="0" y="4" font-size="11" text-anchor="middle" fill="#355374" font-weight="700">N</text><path d="M0 8l-5 14 5-3 5 3Z" fill="#355374"/></g>';
+ for(const id of group){
+  const [x,y]=pins[id],on=active.includes(id),clr=on?selected:"#516580";
+  const live=ongoing.get(id);
+  drawing+='<g class="pin" data-pin="'+id+'" role="button" aria-label="'+id+' '+faceName(id)+'" aria-pressed="'+on+'" tabindex="0" transform="translate('+x+' '+y+')">'+
+   '<title>'+id+' '+faceName(id)+'</title><rect fill="transparent" x="-21" y="-21" width="42" height="42"/>'+
+   (on?'<circle r="21" fill="'+selected+'" opacity=".12"/>':'')+
+   '<rect class="badge" x="-16.5" y="-15" width="33" height="30" rx="'+(ped(id)?15:8)+'" fill="'+(on?selected:"#fff")+'" stroke="'+clr+'" stroke-width="1.35"'+(id==="V5"?' stroke-dasharray="3 2"':'')+'/>'+
+   '<text y="5" font-size="14" text-anchor="middle" fill="'+(on?"white":clr)+'" font-weight="700">'+id+'</text>'+
+   (on?'<circle id="lamp'+id+'" cx="13" cy="-11" r="6.5" stroke="#fff" stroke-width="2" data-light="'+(live?.state||"")+'" visibility="'+(live?"visible":"hidden")+'" fill="var(--light)"/>':'')+'</g>';
+ }
+ $("mapbox").innerHTML=drawing+"</svg>";
+ $("mapfoot").innerHTML='<div class="muted">'+(layer==="p"?"番号は信号機の位置です。矢印は歩く向きです。":"番号は車両用信号の位置です。V5は設置を推定しています。")+'</div>'+
+  '<div class="row between"><span class="muted">'+(complete()?"番号で記録を絞り込み":"略図・番号を押して追加／解除")+'</span><b style="color:'+selected+'">'+(layer==="p"?"歩行者用 ":"車両用 ")+active.length+(complete()?'面記録済み':'面選択中')+'</b></div>';
+}
+function choosePin(id){
+ if(complete()){
+  if(!rows.some(r=>r.id===id))return toast(id+" の記録はありません");
+  filter=filter===id?"":id;drawLog();return;
+ }
+ if(ongoing.has(id))return toast("計測中です。先にこの面を中断してください");
+ if(s.selection.includes(id)){
+  if(s.selection.length===1)return toast("1面以上選んでください");
+  s.selection=s.selection.filter(i=>i!==id);
+ }else s.selection=[...s.selection,id];
+ update();toast(id+"　"+faceName(id)+(s.selection.includes(id)?" を追加":" を解除"));
+}
+$("mapbox").onclick=e=>{const p=e.target.closest("[data-pin]");if(p)choosePin(p.dataset.pin)};
+$("mapbox").onkeydown=e=>{if(e.key==="Enter"||e.key===" "){
+ const id=e.target.dataset.pin;if(!id)return;e.preventDefault();choosePin(id);
+ document.querySelector('[data-pin="'+id+'"]')?.focus();
+}};
+// Use one clock for all faces. Unobserved gaps stay empty even if
+// every other signal happens to have the same display on either side.
+function timeline(){
+ const from=Math.min(...rows.map(r=>r.at)), span=s.end-from;
+ const facesSeen=ids.filter(id=>rows.some(r=>r.id===id));
+ const pct=t=>span?100*(t-from)/span:0;
+ const short=t=>absolute(t)==null?seconds(t)+"s":time(absolute(t));
+ const tracks=facesSeen.map(id=>{
+  const parts=rows.filter(r=>r.id===id).map(r=>{
+   const title=faceName(id)+"　"+label[r.state]+"　"+short(r.at)+"〜"+short(r.until)+"　"+seconds(r.until-r.at)+"秒";
+   return '<span class="part" data-light="'+r.state+'" title="'+title+'" style="left:'+pct(r.at)+'%;width:'+(pct(r.until)-pct(r.at))+'%"></span>';
+  }).join("");
+  return '<div class="trace" title="'+faceName(id)+'">'+badge(id)+'<div class="track">'+parts+'</div><div class="reading" id="read'+id+'"></div></div>';
+ }).join("");
+ $("cards").innerHTML='<div class="timeline"><div class="times muted number row between"><span>'+short(from)+'</span><span>'+short(s.end)+'</span></div>'+
+ tracks+'<div class="seek"><input type="range" id="inspect" min="0" max="'+span+'" step="1" value="'+Math.floor(span/2)+'" aria-label="記録を見返す時刻"></div>'+
+ '<div class="cursorinfo"><span class="muted">選んだ時刻　</span><strong class="number" id="at"></strong></div></div>';
+ function show(){
+  const t=from+Number($("inspect").value);
+  const stamp=absolute(t)==null?seconds(t)+" 秒":jst(absolute(t)).replace("T"," ");
+  $("at").textContent=stamp;
+  $("inspect").setAttribute("aria-valuetext",stamp);
+  $("cards").style.setProperty("--cursor",pct(t)+"%");
+  for(const id of facesSeen){
+   const r=rows.find(e=>e.id===id&&e.at<=t&&(t<e.until||(e.until===s.end&&t===s.end&&e.tail)));
+   const lamp=$("lamp"+id);
+   if(lamp){
+    lamp.dataset.light=r?.state||"";
+    lamp.setAttribute("visibility",r?"visible":"hidden");
+    lamp.setAttribute("stroke-dasharray",r?.state==="flash"?"3 2":"none");
+   }
+   $("read"+id).innerHTML=r?stateText(r.state)+'<span class="number">'+seconds(r.until-r.at)+'</span>秒':'<span class="muted small">記録なし</span>';
+  }
+ }
+ $("inspect").oninput=show;
+ all(".track").forEach(el=>el.onclick=e=>{
+  const b=el.getBoundingClientRect();
+  $("inspect").value=Math.min(span,Math.max(0,Math.round(span*(e.clientX-b.x)/b.width)));
+  show();
+ });
+ $("hint").innerHTML=icon("info")+"つまみを動かすと、その時の色と区間の秒数が分かります。青の斜線は点滅、白の斜線は記録なしです。";
+ show();
+}
+function writeCards(){
+ if(complete())return timeline();
+ $("cards").innerHTML=s.selection.map(id=>{
+  const [name,side]=faces[id],cur=ongoing.get(id);
+  const available=!complete()&&(!video()||ready);
+  const title=ped(id)?name.replace(" → ",'<span class="direction">→</span>'):name;
+  return '<article class="card" data-card="'+id+'"><div class="cardtop">'+badge(id)+
+   '<div class="flex"><span class="cardname">'+title+'</span><span class="sub '+(ped(id)?"edge":"")+'">'+side+'</span></div>'+
+   '<div class="now">'+(cur?stateText(cur.state)+'<span><strong class="number" data-since="'+cur.at+'"></strong> 秒</span><button class="lost" data-gap="'+id+'" aria-label="'+id+' を中断">中断</button>':complete()?"終了":s.events.some(e=>e.id===id)?"中断中":"未計測")+'</div></div>'+
+   (complete()?"":'<div class="keyrow">'+lights(id).map(state=>'<button class="sbtn '+(cur?.state===state?"on":"")+'" data-face="'+id+'" data-light="'+state+'" aria-label="'+id+' '+label[state]+'" aria-pressed="'+(cur?.state===state)+'" '+(available?"":"disabled")+'><i class="dot"></i>'+label[state]+'</button>').join("")+'</div>')+'</article>';
+ }).join("");
+ $("hint").innerHTML=icon("info")+(complete()?"計測は終了しました。明細から時刻と色を修正できます。":video()?"動画の再生位置を記録します。信号ごとに巻き戻して測れます。":"最初の色は「途中から」です。切り替わりを見た場合は明細で修正できます。");
+}
+function tick(){
+ const t=complete()&&(!video()||!ready)?s.end:now(),a=absolute(t);
+ if(a!=null){
+  const d=day(a).split("-");
+  const weekday="日月火水木金土"[new Date(a+32400000).getUTCDay()];
+  const title=Number(d[1])+"月"+Number(d[2])+"日（"+weekday+"）　"+(video()?"撮影時刻":complete()?"計測終了":"日本時間");
+  if($("date").textContent!==title)$("date").textContent=title;
+  const value=time(a);
+  $("clock").innerHTML=value.slice(0,8)+"<small>"+value.slice(8)+"</small>";
+ }else{
+  $("date").textContent="動画の再生位置";
+  $("clock").innerHTML=(Math.floor(t/1000))+"<small>."+(Math.floor(t/100)%10)+" 秒</small>";
+ }
+ if(video())$("vTime").textContent=seconds(t)+" 秒";
+ for(const el of all("[data-since]")){
+  const diff=t-Number(el.dataset.since),value=diff>=0?elapsed(diff):"—";
+  if(el.textContent!==value)el.textContent=value;
+ }
+}
+function render(){
+ all("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===s.mode));
+ all("[data-layer]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.layer===layer));
+ $("mapPanel").hidden=video();
+ $("videoPanel").hidden=!video();
+ $("workspace").classList.toggle("done",complete());
+ $("choose").hidden=complete();
+ document.querySelector("#signals h2").textContent=complete()?"表示の移り変わり":"計測する信号";
+ $("intro").textContent=complete()?"色の帯を押すか、つまみを動かして時刻を選べます。":"見えている色を押し、変わるたびに次の色を押します。";
+ $("undo").disabled=!lastUndo.length;
+ $("stop").disabled=!complete()&&(!s.events.length||video()&&!ready);
+ $("stop").innerHTML=complete()?icon("plus")+"新しい計測":icon("stop")+"計測を終了";
+ $("csv").disabled=!rows.length;
+ $("share").hidden=!rows.length||!navigator.share||!navigator.canShare;
+ diagram();writeCards();if(video())videoTools();
+ drawLog();tick();persistence();keepAwake();
+}
+
+function localStamp(t,rich=false){
+ if(t==null)return "…";
+ const a=absolute(t);
+ if(a==null)return seconds(t)+"秒";
+ return rich?'<span class="stamp"><small>'+day(a)+'</small>'+jst(a).slice(11)+'</span>':jst(a).replace("T"," ");
+}
+function drawLog(){
+ all("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===view));
+ $("count").textContent=rows.length;
+ const used=ids.filter(id=>s.selection.includes(id)||rows.some(e=>e.id===id));
+ if(filter&&!used.includes(filter))filter="";
+ $("filter").innerHTML='<option value="">全ての信号</option>'+used.map(id=>'<option value="'+id+'">'+id+" "+faceName(id)+'</option>').join("");
+ $("filter").value=filter;
+ const items=rows.filter(r=>!filter||r.id===filter).sort((a,b)=>b.at-a.at);
+ const table=(head,body)=>'<table><thead><tr>'+head.map(k=>'<th>'+k+'</th>').join("")+'</tr></thead><tbody>'+body+'</tbody></table>';
+ const intro=(txt)=>'<p>'+txt+'</p>';
+ let html;
+ if(view==="stats"){
+  const groups=summary(items);
+  html=groups.length?table(["信号","表示","回数","平均秒","最短秒","最長秒"],groups.map(x=>
+   '<tr><td>'+badge(x.id)+'</td><td>'+stateText(x.state)+'</td><td>'+x.n+'</td>'+[x.mean,x.min,x.max].map(t=>'<td class="number">'+seconds(t)+'</td>').join("")+'</tr>').join("")):
+   intro("切り替わりを始めと終わりの両方で確認すると、ここに平均秒数が出ます。");
+  if(groups.length)html+='<div class="padlog muted small">確定した区間だけを集計しています。CSVには途中の区間も含まれます。</div>';
+ }else if(!items.length){
+  html=intro(filter?"この信号の記録はありません。":"色を押すと、開始時刻・終了時刻・継続秒数がここに残ります。");
+ }else{
+  const isJST=absolute(0)!=null;
+  html='<div class="details">'+table(["信号","表示",isJST?"開始 → 終了（日本時間）":"開始 → 終了（動画秒）","継続時間","区間","修正"],items.map(r=>{
+   const span=r.until==null?'<span data-since="'+r.at+'"></span>':seconds(r.until-r.at);
+   return '<tr><td>'+badge(r.id)+' '+faceName(r.id)+'</td><td>'+stateText(r.state)+'</td><td class="number timespan">'+localStamp(r.at,true)+' <span class="muted">→</span> '+localStamp(r.until,true)+
+    '</td><td class="seconds"><span class="number">'+span+'</span> 秒</td><td><span class="status '+(r.until==null?"live":"")+'">'+note(r)+'</span></td><td><button data-edit="'+r.key+'" class="editbtn" aria-label="'+r.id+' '+localStamp(r.at)+' を修正">'+icon("edit")+'</button></td></tr>';
+  }).join(""))+'</div>';
+ }
+ $("log").innerHTML=html;
+}
+function csvData(session){
+ const at=t=>session.mode==="live"?t:session.origin==null?null:session.origin+t;
+ const jt=t=>t==null||at(t)==null?"":jst(at(t)).replace("T"," ");
+ const vt=t=>t==null||session.mode!=="video"?"":seconds(t);
+ const lines=[["計測ID","方法","場所","信号ID","種類","方向","設置側","3D支柱","対面方位(度)","表示","開始日時(日本時間)","終了日時(日本時間)","継続秒","区間","集計対象","動画ファイル","動画開始秒","動画終了秒"]];
+ for(const r of records(session).sort((a,b)=>a.at-b.at)){
+  const [name,side,key,dir]=faces[r.id];
+  lines.push([session.id,session.mode==="live"?"現地":"動画","大岡山駅前交差点",r.id,ped(r.id)?"歩行者":"車両",name,side,key,dir,label[r.state],jt(r.at),jt(r.until),r.until==null?"":seconds(r.until-r.at),note(r),exact(r)?"はい":"いいえ",session.file?.name||"",vt(r.at),vt(r.until)]);
+ }
+ function cell(value){
+  const t=String(value);
+  return '"'+(/^[\s]*[=+@-]/.test(t)?"'":"")+t.replaceAll('"','""')+'"';
+ }
+ return "\uFEFF"+lines.map(line=>line.map(cell).join(",")).join("\r\n")+"\r\n";
+}
+function exportCSV(session,share=false){
+ const table=csvData(session);
+ const first=session.mode==="live"?session.events[0].at:session.origin??session.created;
+ const name="大岡山_信号_"+jst(first).slice(0,19).replace(/[-:]/g,"").replace("T","_")+".csv";
+ const file=new File([table],name,{type:"text/csv;charset=utf-8"});
+ if(share&&navigator.canShare?.({files:[file]})){
+  navigator.share({files:[file],title:"大岡山駅前交差点の信号計測"}).catch(e=>{if(e.name!=="AbortError")toast("共有できません。CSV保存をお使いください")});
+  return;
+ }
+ const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=name;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+function dialog(title,html,actions=""){
+ if(video())film.pause();
+ modal.innerHTML='<div class="dialoghead row between"><h2 id="modalTitle">'+title+'</h2><button id="close" aria-label="閉じる">'+icon("close")+'</button></div><div class="dialogbody">'+html+'</div>'+
+  (actions?'<div class="dialogfoot">'+actions+'</div>':"");
+ $("close").onclick=()=>modal.close();
+ if(!modal.open)modal.showModal();
+ modal.scrollTop=0;
+}
+function choose(){
+ const item=id=>'<label><input type="checkbox" value="'+id+'" '+(s.selection.includes(id)?"checked ":"")+(ongoing.has(id)?"disabled":"")+'>'+badge(id)+'<span>'+faces[id][0]+'<span class="sub">'+faces[id][1]+(ongoing.has(id)?"・計測中":"")+'</span></span></label>';
+ const people=ids.filter(ped).map(item).join(""),cars=ids.filter(id=>!ped(id)).map(item).join("");
+ dialog("信号を選ぶ",'<div><h3>立ち位置から選ぶ</h3><p class="muted small">見やすい信号の例です。下で個別に変更できます。</p></div><div class="row wrap preset">'+
+ Object.keys(presets).map(k=>'<button class="linebtn" data-preset="'+k+'">'+k+'</button>').join("")+
+ '</div><div class="choices"><h3>歩行者用　<span class="muted small">矢印は歩く向き</span></h3>'+people+'<h3>車両用　<span class="muted small">設置側と車が来る方向</span></h3>'+cars+'</div><p class="muted small">計測中の信号を外すには、先にその面の「中断」を押してください。V5の設置は現地で要確認です。</p>',
+ '<span id="selCount" class="muted flex"></span><button id="selClear" class="link">選択解除</button><button class="solid" id="selSave">決定</button>');
+ const inputs=all(".choices input"),selected=()=>inputs.filter(i=>i.checked).map(i=>i.value);
+ function counts(){$("selCount").textContent=selected().length+" 面を選択";$("selSave").disabled=!selected().length}
+ const set=list=>{for(const i of inputs)if(!i.disabled)i.checked=list.includes(i.value);counts()};
+ inputs.forEach(i=>i.onchange=counts);
+ all("[data-preset]").forEach(b=>b.onclick=()=>set(presets[b.dataset.preset]));
+ $("selClear").onclick=()=>set([]);
+ $("selSave").onclick=()=>{s.selection=selected();layer=s.selection.some(ped)?"p":"v";modal.close();update()};
+ counts();
+}
+function timetableInput(id,name,t){
+ const field=video()?'type="number" min="0" inputmode="decimal" value="'+seconds(t)+'"':'type="datetime-local" value="'+jst(t)+'"';
+ return '<label>'+name+(video()?"（動画の秒数）":"（日本時間）")+'<input id="'+id+'" '+field+' step=".001" required></label>';
+}
+function edit(key){
+ const r=rows.find(row=>row.key===key);
+ if(!r)return;
+ const endEditable=r.next!=null;
+ dialog("記録の修正",'<div>'+badge(r.id)+'　'+faceName(r.id)+'</div>'+
+  '<label>表示<select id="eState">'+lights(r.id).map(k=>'<option value="'+k+'" '+(k===r.state?"selected":"")+'>'+label[k]+'</option>').join("")+'</select></label>'+
+  timetableInput("eAt","開始",r.at)+(endEditable?timetableInput("eEnd","終了",r.until):"")+
+  (r.first?'<label class="row"><input type="checkbox" id="eFirst" style="min-height:20px;width:19px" '+(!r.head?"checked":"")+'>この色に切り替わった瞬間から測った</label>':"")+
+  '<p class="muted small">時刻を直すと、同じ信号の隣り合う区間も更新します。'+(!endEditable&&r.tail?"計測終了時刻は全信号で共通です。":"")+'</p><p id="eError" class="danger" role="alert"></p>',
+  '<button id="remove" class="danger">この記録を削除</button><span class="flex"></span><button class="solid" id="eSave">修正を保存</button>');
+ const error=t=>$("eError").textContent=t;
+ function commit(events){
+  const list=events.filter(e=>e.id===r.id);
+  for(let i=0;i<list.length;i++){
+   const e=list[i],prev=list[i-1];
+   if(!Number.isFinite(e.at)||e.at<0 || (prev&&e.at<=prev.at) || (s.end!=null&&e.at>s.end) ||
+    (!video()&&e.at>Date.now()) || (video()&&ready&&e.at>Math.round(film.duration*1000)))return error("時刻を確認してください。前後の区間を越えることはできません。");
+   if(prev&&e.state&&prev.state===e.state)return error("前後が同じ色になります。不要な切り替えを削除してください。");
+  }
+  remember();s.events=events;
+  if(!events.length){book.sessions=book.sessions.filter(x=>x!==s);s.end=null}
+  modal.close();update();
+ }
+ $("eSave").onclick=()=>{
+  const get=id=>video()?($(id).value===""?NaN:Math.round(Number($(id).value)*1000)):parseJST($(id).value);
+  const t=get("eAt");
+  const events=s.events.map(e=>e.key===key?{...e,state:$("eState").value,at:t,start:$("eFirst")?.checked||false}:e.key===r.next?.key?{...e,at:get("eEnd")}:e);
+  commit(events);
+ };
+ $("remove").onclick=()=>{
+  if(!confirm("この表示の記録を削除しますか？ 同じ色が続く場合はひとつにまとめます。"))return;
+  const keep=[];let last=null;
+  for(const e of s.events){
+   if(e.key===r.key)continue;
+   if(e.id===r.id){
+    if((last?.state||null)===e.state)continue;
+    last=e;
+   }
+   keep.push(e);
+  }
+  commit(keep);
+ };
+}
+
+function unloadFilm(){
+ ready=false;film.pause();film.removeAttribute("src");
+ if(filmURL)URL.revokeObjectURL(filmURL);
+ filmURL=null;film.load();$("rate").value="1";
+}
+function videoTools(){
+ film.hidden=!filmURL;
+ $("movieEmpty").hidden=!!filmURL;
+ $("steps").hidden=!ready;
+ $("vDetails").hidden=!filmURL;
+ $("vName").textContent=s.file?.name||"";
+ $("fileinfo").textContent=s.file?"続けるには同じ動画を選んでください。 "+s.file.name:"動画は端末の中だけで再生します。";
+ if(document.activeElement!==$("origin"))$("origin").value=s.origin==null?"":jst(s.origin);
+ $("originHelp").textContent=s.origin==null?"未入力なら動画の先頭からの秒数で記録します。":"全ての区間に撮影日時を反映しています。";
+}
+$("origin").onchange=()=>{
+ const origin=parseJST($("origin").value);
+ const t=Number.isFinite(origin)?origin:null;
+ if(t!==s.origin){remember();s.origin=t;update()}
+};
+$("pickVideo").onclick=$("reopen").onclick=()=>$("file").click();
+$("file").onchange=()=>{
+ const file=$("file").files[0];if(!file)return;
+ $("file").value="";
+ const different=s.file&&(s.file.name!==file.name||s.file.size!==file.size);
+ if(different&&s.events.length){
+  if(!confirm("別の動画です。現在の記録を履歴に残し、新しい計測を始めますか？"))return;
+  if(!complete())finish(Math.max(now(),...s.events.map(e=>e.at)));
+  switchSession(blank("video",s.selection));
+ }
+ unloadFilm();statusNote("");
+ s.file={name:file.name,size:file.size};
+ filmURL=URL.createObjectURL(file);
+ film.src=filmURL;film.load();update();
+};
+film.onloadedmetadata=()=>{
+ if(!filmURL||!video())return;
+ ready=true;
+ film.currentTime=Math.min(film.duration,Math.max(0,...s.events.map(e=>e.at))/1000);
+ render();
+};
+film.onerror=()=>{
+ if(!filmURL)return;
+ unloadFilm();render();statusNote("このブラウザーで再生できない動画です。再生できるMP4などを選んでください。");
+};
+$("rate").onchange=()=>film.playbackRate=Number($("rate").value);
+function move(dt){film.pause();film.currentTime=Math.max(0,Math.min(film.duration,(now()+dt)/1000));tick()}
+$("prev").onclick=()=>move(-100);$("next").onclick=()=>move(100);
+film.onseeked=tick;
+document.addEventListener("keydown",e=>{
+ if(modal.open||["INPUT","SELECT","TEXTAREA","VIDEO"].includes(e.target.tagName))return;
+ if(ready&&video()&&["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();move(e.key==="ArrowRight"?100:-100)}
+ if((e.ctrlKey||e.metaKey)&&e.key==="z"){e.preventDefault();undo()}
+});
+function switchSession(next){
+ unloadFilm();
+ s=next;lastUndo=[];view="records";filter="";layer=s.selection.some(ped)?"p":"v";
+ statusNote("");if(modal.open)modal.close();update();
+ window.scrollTo(0,0);
+}
+function fresh(mode){
+ if(!complete()&&s.events.length){
+  const t=video()&&!ready?Math.max(...s.events.map(e=>e.at)):now();
+  if(!confirm("今の計測を終了し、履歴に残して新しい計測を始めますか？"))return;
+  finish(t);if(!complete())return;
+ }
+ switchSession(blank(mode,s.selection));
+}
+function history(){
+ if(!book.sessions.length)return dialog("計測履歴","<p>まだ記録はありません。見えた色を押すと、ここに保存されます。</p>");
+ const sessions=book.sessions.map((item,i)=>{
+  const mode=item.mode==="live"?"現地":"動画";
+  const t=item.mode==="live"?item.events[0].at:item.origin;
+  const sub=(item.file?escapeHTML(item.file.name)+"　":"")+records(item).length+"区間　"+(item.end!=null?"終了":"計測中");
+  return '<section class="sess '+(item===s?"current":"")+'"><h3>'+mode+'　'+(t==null?"撮影時刻未入力":jst(t).slice(0,19).replace("T"," "))+'</h3><p class="muted small">'+sub+'</p><div class="row" style="margin-top:10px"><button class="linebtn" data-open="'+i+'" '+(item===s?"disabled":"")+'>'+(item===s?"表示中":"開く")+'</button><button class="linebtn" data-export="'+i+'">CSV保存</button><span class="flex"></span><button class="danger" data-delete="'+i+'" '+(item.end==null?"disabled":"")+'>削除</button></div></section>';
+ }).join("");
+ dialog("計測履歴",'<p class="muted small">同じブラウザーで保存した計測です。端末を変える前にCSVを保存してください。</p>'+sessions,
+ '<button id="histNew" class="solid">新しい計測</button>');
+ $("histNew").onclick=()=>{modal.close();fresh(s.mode)};
+ all("[data-export]").forEach(b=>b.onclick=()=>exportCSV(book.sessions[b.dataset.export]));
+ all("[data-open]").forEach(b=>b.onclick=()=>{
+  if(s.events.length&&!complete()){alert("別の記録を開く前に、今の計測を終了してください。");return}
+  switchSession(book.sessions[b.dataset.open]);
+ });
+ all("[data-delete]").forEach(b=>b.onclick=()=>{
+  const item=book.sessions[b.dataset.delete];
+  if(!confirm("この回の記録を削除しますか？ この操作は元に戻せません。"))return;
+  book.sessions=book.sessions.filter(x=>x!==item);
+  if(item===s)switchSession(blank(s.mode,s.selection));else save();
+  history();
+ });
+}
+function help(){
+ dialog("使い方",'<ol><li><b>見える信号を選ぶ</b><br>安全な歩道で立ち止まり、「信号を選ぶ」から立ち位置を選びます。Pは歩行者用、Vは車両用です。歩行者の矢印は自分が歩く向きで、番号は渡った先にある信号です。</li>'+
+ '<li><b>今の色を押す</b><br>最初のタップでその面の計測を始めます。次の色を押すと前の区間が閉じます。青点滅は点滅が始まったときに1回押します。複数の信号は独立して記録されます。</li>'+
+ '<li><b>見えない間を除く</b><br>見失った面の「中断」を押し、再び見えたら色を押します。現地では別のアプリに移ると全ての面を終了します。動画では再生だけを止めます。</li>'+
+ '<li><b>時刻と秒数を確認</b><br>切り替わった瞬間を両端で見た区間だけが集計対象です。最初のタップが切り替わりの瞬間なら明細の鉛筆で指定できます。押し間違いは「戻す」で取り消せます。</li>'+
+ '<li><b>動画から測る</b><br>動画を選んで再生し、色が変わったところで押します。停止中は±0.1秒で調整できます。ほかの信号を測るときは巻き戻せます。同じ信号は時間順に記録してください。</li>'+
+ '<li><b>計測を終了してCSV保存</b><br>現地は端末時計の日本時間、動画は再生時刻を使います。CSVの小数3桁は記録の単位で、人の反応時間や端末の誤差を含みます。CSVは絞り込みに関係なく表示中の回の全信号を保存します。</li></ol>'+
+ '<p class="muted small">3Dマップの仮の信号周期は使用しません。記録と動画を外部に送信しません。履歴はこのブラウザーの保存領域に残り、サイトデータを消すと失われます。</p>');
+}
+let down=null;
+$("cards").addEventListener("pointerdown",e=>{
+ const b=e.target.closest("button");
+ down=b&&e.isPrimary&&e.button===0?{b,t:now(),p:performance.now()}:null;
+});
+$("cards").addEventListener("pointercancel",()=>down=null);
+$("cards").onclick=e=>{
+ const b=e.target.closest("button");if(!b)return;
+ const at=down&&down.b===b&&performance.now()-down.p<1200?down.t:now();
+ down=null;
+ const id=b.dataset.face||b.dataset.gap;
+ sample(id,b.dataset.face?b.dataset.light:null,at);
+ if(e.detail===0)document.querySelector('[data-face="'+id+'"][data-light="'+b.dataset.light+'"]')?.focus();
+};
+$("undo").onclick=undo;
+$("new").onclick=()=>fresh(s.mode);
+$("stop").onclick=()=>complete()?fresh(s.mode):finish();
+$("csv").onclick=()=>exportCSV(s);
+$("share").onclick=()=>exportCSV(s,true);
+$("help").onclick=help;
+$("history").onclick=history;
+$("choose").onclick=choose;
+$("filter").onchange=()=>{filter=$("filter").value;drawLog();tick()};
+$("log").onclick=e=>{const button=e.target.closest("[data-edit]");if(button)edit(button.dataset.edit)};
+all("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;drawLog();tick()});
+all("[data-mode]").forEach(b=>b.onclick=()=>{if(s.mode!==b.dataset.mode)fresh(b.dataset.mode)});
+all("[data-layer]").forEach(b=>b.onclick=()=>{
+ const pos=$("inspect")?.value;
+ layer=b.dataset.layer;render();
+ if(pos!=null){$("inspect").value=pos;$("inspect").oninput()}
+});
+if(s.events.length&&!complete()&&!video()){
+ // If the OS killed a tab before visibilitychange, do not count hours
+ // in the background as an observed phase.
+ s.end=Math.max(...s.events.map(e=>e.at));
+ statusNote("前回の記録を復元しました。最後に確認できた操作で区切りました。");
+ save();
+}
+update(false);setInterval(tick,100);
+</script>
+</body>
+</html>

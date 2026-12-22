@@ -5,6 +5,9 @@ export const PLAZA_ATLAS="plazaPaper";
 // The small-format artwork on B2 is independent. The smaller second
 // page stays out of GPU memory until the lower floor is actually loaded.
 export const HALL_ATLAS="plazaHall";
+// One lit screen covers the 3 by 3 video wall, independently of its mullions.
+export const HALL_DISPLAY="plazaEventDisplay";
+export const DISPLAY_WIDTH=5.176, DISPLAY_HEIGHT=2.754;
 export const HALL_TILES={
   covered:[0,0,172,116],keepClear:[176,0,156,94],
   ovenSlip:[336,0,112,148],ovenTape:[176,98,156,50],

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>撮影だより　寄り道日和。</title>
+<style>
+*{box-sizing:border-box}body{--blue:#16364a;--ink:#273f4c;--line:#d6d8d0;--pink:#d9867c;--red:#9e4b43;--muted:#536970;background:#faf9f5;margin:0;color:var(--ink);font:500 15px/1.6 "Yu Gothic",Meiryo,sans-serif}h1,h2,h3,p{margin:0}main{width:min(1320px,92vw);margin:0 auto;padding:24px 0 48px}
+header,nav,.stats,.meta,.head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding:2px 0 20px;border-bottom:1px solid var(--line)}h1,h2,.serif{color:var(--blue);font:600 29px/1.32 "Yu Mincho",serif;letter-spacing:.058em}h1{font-size:27px;white-space:nowrap}h1 svg{vertical-align:3px;width:23px;margin-left:-6px}
+header span{margin-right:auto;font-size:13px;letter-spacing:.134em;color:var(--muted);padding-left:5px}
+header em{font:400 12px/1.2 Georgia,serif;letter-spacing:.191em;color:var(--red)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(284px,29%);gap:32px;padding-top:26px}
+.meta{gap:10px;font-size:13px;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+#status{display:flex;align-items:center;gap:8px;color:var(--red);font-weight:700;white-space:nowrap}
+#status:before{content:'';display:block;width:8px;height:8px;border-radius:50%;background:var(--pink)}
+h2{font-size:clamp(26px,2.26vw,36px)}.figure{position:relative;width:100%;aspect-ratio:16/9;background:#193749;overflow:hidden;border-radius:3px;margin-top:16px}#image{display:block;width:100%;height:100%;object-fit:cover}
+footer{position:absolute;inset:auto 0 0;display:flex;align-items:baseline;justify-content:space-between;padding:12% 3.5% 2.8%;background:linear-gradient(transparent,#0b1e2ecc);color:white;gap:10px}
+#landmark{font-size:clamp(15px,1.3vw,22px);font-weight:600;letter-spacing:.09em}
+#time{font:500 15px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.065em;white-space:nowrap}
+.pipe{height:4px;background:#e1e1d8}#line{width:0;height:100%;background:var(--pink);transition:width .6s}
+.stats{padding:4px 0 12px}#pc{font:400 39px/1 Georgia,serif;letter-spacing:.012em;color:var(--blue)}.stats span:first-child{font-size:15px;font-weight:600}
+#total{margin:12px 0 20px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+.list{overflow:auto;max-height:min(44vh,429px);scrollbar-width:thin;scrollbar-color:#b8c4c6 #e8e7de;border-bottom:1px solid var(--line)}
+.item{display:flex;align-items:center;padding:10px 8px;gap:.72em;border-top:1px solid #e6e5de}
+.list a.item{color:inherit;text-decoration:none}.list a.item:after{content:none}.list a.item .name{white-space:normal;color:var(--blue);font-weight:600;font-size:13px}
+.figure .watch{position:absolute;inset:0;background:transparent;color:white}.figure .watch:after{content:""}.figure .watch:hover,.figure .watch:focus-visible{box-shadow:inset 0 0 0 3px #fad4c3}
+.active{background:#e6efef;border-radius:3px;border-color:#e6efef}
+.num{font:400 14px/1.55 Georgia,serif;letter-spacing:.04em;color:var(--muted)}.name{font-weight:600;font-size:13px}.state{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}.done .state{color:#256461}.active .state{color:var(--red);font-weight:700}
+#marks{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:10px;flex-wrap:wrap}
+.intro{display:flex;gap:24px;align-items:baseline;margin:27px 0 15px;padding-top:14px;border-top:1px solid var(--line)}h3{font-size:18px;letter-spacing:.075em;font-weight:600}
+.intro p{font-size:13px;color:var(--muted)}
+nav{flex-wrap:wrap;justify-content:flex-start}nav a{min-width:182px;flex:1;max-width:338px;display:flex;align-items:baseline;gap:10px;padding:14px 16px;color:var(--blue);background:#eff0ea;text-decoration:none;border-radius:4px;font-weight:600}
+a span{color:var(--muted);font-size:12px;font-weight:500;white-space:nowrap}a:after{content:'↗';color:#3c7072;margin-left:auto}
+a:hover,a:focus-visible{background:#dcebe9}nav a.primary{background:#19394e;color:white}a.primary span,a.primary:after{color:#fbc8be}
+@media(max-width:880px){main{width:91vw;padding-top:18px}.grid{grid-template-columns:1fr;gap:14px;padding-top:21px}header em{display:none}.list{max-height:245px}.intro{display:block}.intro p{margin-top:5px}nav{gap:8px}.stats{padding:1px 0 9px}#total{margin:9px 0 14px}#pc{font-size:32px}#marks{font-size:12px}}
+@media(max-width:535px){header{gap:7px;padding:0 0 14px}h1{font-size:21px}header span{font-size:11px;letter-spacing:.04em;margin:0}h1 svg{width:15px}.meta{font-size:11px;flex-wrap:wrap}h2{font-size:24px}#time{font-size:12px}#landmark{font-size:14px;letter-spacing:.01em}nav a{max-width:none;min-width:155px;font-size:13px;padding:11px 10px;gap:6px}nav a span{font-size:11px}}
+</style>
+<main>
+<header>
+ <h1>寄り道日和。<svg viewBox="0 0 46 46" aria-hidden="true"><path fill="#d9867c" d="M5 43Q1 18 33 6L32 15L42 14Q46 39 5 43Z"/><path fill="#ebaba2" d="M5 43Q18 32 31 19Q28 38 5 43Z"/></svg></h1>
+ <span>キャンパス散歩編　撮影だより</span><em>OOKAYAMA　 /　 FILM NOTES</em>
+</header>
+<div class="grid">
+ <section>
+  <div class="meta"><span id="status">読み込み中</span><span id="updated"></span></div>
+  <h2 id="title">大岡山の一日</h2>
+  <div class="figure"><img id="image" alt=""><footer><p id="landmark"></p><div id="time"></div></footer></div>
+  <p id="marks"></p>
+ </section>
+ <aside>
+  <div class="stats"><span>全編の撮影率</span><div id="pc">…</div></div>
+  <div class="pipe"><div id="line"></div></div>
+  <div id="total"></div>
+  <div class="list" id="list" tabindex="0" aria-label="場所別の進み具合"></div>
+ </aside>
+</div>
+<section>
+ <div class="intro"><h3 id="preview">試写室</h3><p id="caption">場所ごとにワンカットで歩きます。動画は地図と一緒に再生できます。</p></div>
+ <nav id="links"></nav>
+</section>
+</main>
+<script>
+const get=id=>document.getElementById(id)
+const put=(id,v)=>get(id).textContent=v
+const two=n=>String(n).padStart(2,'0')
+const clock=f=>two(Math.floor(f/3600))+'分'+two(Math.floor(f/60)%60)+'秒'
+let old=null,final=false,seen=''
+const fmt=n=>n.toLocaleString('ja-JP')
+function showRoll(q){
+ if(q.date===seen)return
+ seen=q.date
+ const curr=q.rows.find(r=>r.id===q.id),pc=Math.floor(q.taken*1000/q.total)/10
+ final=q.approved
+ get('image').alt=q.title+'の撮影画像'
+ get('image').src=q.photo
+ put('status',q.status+'　／　'+q.area)
+ put('updated',q.date+' 更新')
+ put('title',q.title)
+ put('landmark',q.stop||q.title)
+ put('time',clock(q.n)+' / '+clock(curr.n))
+ put('marks',fmt(q.n)+' / '+fmt(curr.n)+' コマ　　毎秒 60 コマ　　2,560 × 1,440')
+ put('pc',pc.toFixed(1)+'%')
+ get('line').style.width=pc+'%'
+ put('total','撮影済み '+q.done+' / '+q.rows.length+' 場面　　映像の書き出し '+q.developed+' 場面')
+ const list=get('list')
+ let start=0
+ list.replaceChildren(...q.rows.map((r,j)=>{
+  const item=document.createElement(final?'a':'div')
+  if(final)item.href='寄り道日和.html#scene='+r.id
+  const here=r.id===q.id&&!final
+  item.className='item'+(r.complete?' done':'')+(here?' active':'')
+  const add=(cls,v)=>{const e=document.createElement('span');e.className=cls;e.textContent=v;item.append(e)}
+  add('num',two(j));add('name',r.title)
+  add('state',final?two(Math.floor(start/3600))+':'+two(Math.floor(start/60)%60):r.ready?'書出済':r.complete?'撮影済':here?'撮影中':'予定')
+  start+=r.n
+  return item
+ }))
+ const anchor=list.querySelector('.active')
+ if(q.id!==old&&anchor)list.scrollTop=Math.max(0,anchor.offsetTop-list.firstChild.offsetTop-list.clientHeight*.34)
+ old=q.id
+ get('links').replaceChildren(...q.previews.map(([file,name,duration],i)=>{
+  const a=document.createElement('a')
+  a.href=file;a.textContent=name;a.target='_blank';a.rel='noopener'
+  const t=document.createElement('span');t.textContent=duration;a.append(t)
+  if(i===0)a.className='primary'
+  return a
+ }))
+ if(final){
+  const cut=clock(Math.round(q.total/60)*60)
+  document.title='寄り道日和。　上映室'
+  put('preview','上映室')
+  put('caption','全編と5分版は地図付きです。初回は映像の下にある「準備して再生」がおすすめです。')
+  put('status','完成　／　全32場面')
+  put('title','大岡山の朝から、帰りの電車まで。')
+  put('landmark','▶　全編を地図と見る')
+  put('time',cut)
+  put('marks',fmt(q.total)+' コマ　　毎秒 60 コマ　　2,560 × 1,440')
+  get('image').alt='寄り道日和。　桜と本館の時計塔'
+  const a=document.createElement('a')
+  a.href='寄り道日和.html';a.className='watch';a.setAttribute('aria-label','全編を地図と見る')
+  document.querySelector('.figure').append(a)
+  list.scrollTop=0
+ }
+}
+function loadProgress(){
+ const s=document.createElement('script')
+ s.src='work/progress.js?t='+Date.now()
+ s.onload=()=>s.remove()
+ s.onerror=()=>{s.remove();if(!seen)put('status','撮影記録を読み込めませんでした')}
+ document.head.append(s)
+}
+loadProgress()
+setInterval(()=>{if(!document.hidden&&!final)loadProgress()},30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!final)loadProgress()})
+</script>
+</html>

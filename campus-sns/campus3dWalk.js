@@ -57,6 +57,8 @@ import { BOARD_T, STAIRS_CLEAR, WALL_IN, WALL_T, courtFillBase, basementRegions,
 import { carveSurfaces, reachOut, trunkRadius } from "./campus3dMesh.js";
 import { sixPorch } from "./campus3dIshikawadaiSix.js";
 import { lecturePostFootprints } from "./campus3dLectureArcade.js";
+import { restaurantContact } from "./campus3dStationShops.js";
+import { shopStairContact } from "./campus3dShopStair.js";
 import { courtEight } from "./campus3dHonkanCourt.js";
 import { cutFloorRegions, digWalk, floorG0, floorWalk, stairGeom } from "./campus3dInterior.js";
 import { AIR_STEP, APEX, BODY, DROP_OFF, PROBE, STEP, TURN, angDiff, angle } from "./campus3dWalkCore.js";
@@ -191,12 +193,13 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     edges.add(boxOf([a, b], half), e);
   };
   // 立体：外の輪と穴（中庭）。spans(x, y) はその点の埋まっている区間。ふちから BODY m も入れない（ふちの区間は少し内側で測る。
-  // piece m ごと：場所で区間が変わる手で足した建物は細かく）
-  const addSolid = (outer, holes, spans, piece = 2, contact = BODY) => {
+  // piece m ごと：場所で区間が変わる手で足した建物は細かく）。stand が false なら区間の上の端は床にも屋根にもしない（池・川の水面の
+  // 上の見えない上限。noStand）
+  const addSolid = (outer, holes, spans, piece = 2, contact = BODY, stand = true) => {
     if (outer.length < 3) return;
     const hs = holes.filter((h) => h.length > 2);
     const box = boxOf(outer);
-    const solid = { outer, holes: hs, box, spans };
+    const solid = { outer, holes: hs, box, spans, noStand: !stand };
     solids.add(box, solid);
     const inside = (x, y) => pointInRing(x, y, outer) && !inRings(x, y, hs);
     for (const ring of [outer, ...hs]) {
@@ -222,7 +225,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
           const meetsFlight = stairEnds.m.size && stairEnds.some(m[0], m[1], .06, lip =>
             segDist(...p, lip.a, lip.b) < .06 && segDist(...q, lip.a, lip.b) < .06 &&
             band.some(([, hi]) => Math.abs(hi - lip.z) <= lip.riser + .01));
-          addEdge(p, q, meetsFlight ? .01 : contact, band, solid);
+          addEdge(p, q, meetsFlight ? .01 : contact, band, solid, stand);
         }
       }
     }
@@ -241,6 +244,13 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     if (!overStation(p[0], p[1])) return ALL;
     const g = ground(p[0], p[1]);
     return Number.isFinite(g) ? [[g - UNDER_SLAB, Infinity]] : ALL;
+  };
+  // 同じ細いものを、地面から height m（見た目の高さ）まで（2026-12-20：上を無限にしていたので、ドローン・ジェットが木や信号機の
+  // 上の何もない空で止まっていた）。地面か高さが分からないときだけ今までどおり上は無限
+  const postSpans = (p, height) => {
+    const g = ground(p[0], p[1]);
+    if (!Number.isFinite(g) || !(height > 0)) return aboveStation(p);
+    return [[overStation(p[0], p[1]) ? g - UNDER_SLAB : -Infinity, g + height]];
   };
   // 地図の建物：地面から屋上まで（屋上は MapLibre と同じく、輪の点の平均の地面 + 高さ）
   const meanGround = (rings) => {
@@ -269,7 +279,34 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     addSolid(rings[0], rings.slice(1), (x, y) => (overStation(x, y) && Number.isFinite(g) ? [[g - UNDER_SLAB, top]] : span));
   });
   const pool=features.find(f=>f.id==="oky-land-hyotan" && f.kind==="pond");
-  (data.water || []).forEach((w,i) => addSolid(i===1 && pool ? pool.coords.map(toXY) : w.map(ll2xy), [], () => ALL));
+  // 池・川：入れない。上は岸の地面 + WATER_WALL m まで（2026-12-20：上を無限にしていたので、ドローン・ジェットが池や呑川の上の
+  // 何もない空でぶつかっていた）。岸の高さは近い輪の点 2 つと、その点の地面のうち高いもの（川は長いので場所ごと。4 m のます目ごとに
+  // 一度だけ求めて同じ区間を返す：歩くあいだ毎フレーム呼ぶ）。上の端には立てない（stand false）。地面が分からなければ今までどおり
+  const WATER_WALL = 2;
+  const waterSpans = (ring) => {
+    const v = ring.map((p) => [p[0], p[1], ground(p[0], p[1])]).filter((p) => Number.isFinite(p[2]));
+    if (!v.length) return () => ALL;
+    const memo = new Map();
+    return (x, y) => {
+      const i = Math.round(x / 4), j = Math.round(y / 4), k = i * 100003 + j;
+      let s = memo.get(k);
+      if (s) return s;
+      const cx = i * 4, cy = j * 4;
+      let a = Infinity, b = Infinity, za = -Infinity, zb = -Infinity;
+      for (const [px, py, pz] of v) {
+        const d = (px - cx) ** 2 + (py - cy) ** 2;
+        if (d < a) { b = a; zb = za; a = d; za = pz; } else if (d < b) { b = d; zb = pz; }
+      }
+      const g = ground(cx, cy);
+      s = [[-Infinity, Math.max(za, zb, Number.isFinite(g) ? g : -Infinity) + WATER_WALL]];
+      memo.set(k, s);
+      return s;
+    };
+  };
+  (data.water || []).forEach((w,i) => {
+    const ring = i===1 && pool ? pool.coords.map(toXY) : w.map(ll2xy);
+    addSolid(ring, [], waterSpans(ring), 2, BODY, false);
+  });
   // Routes remain on the road underneath. Only the walking world also
   // needs to see the elevated rail slabs, pillars and tunnel clearances.
   const railDecks=[];
@@ -297,7 +334,8 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     }
     for(const t of townTrees()) {
       const p=[t.x,t.y],g=ground(t.x,t.y);
-      if(Number.isFinite(g)) addEdge(p,p,BODY+Math.min(.37,t.h*.021),[[g,g+t.h*.65]],null,false);
+      const radius=t.storeCrown==="clipped"?.84:t.storeCrown==="open"?.095:Math.min(.37,t.h*.021);
+      if(Number.isFinite(g)) addEdge(p,p,BODY+radius,[[g,g+t.h*.65]],null,false);
     }
   }
   // 壁・柵の足もと：天井のある平地のふたの上では、ふたの上（焼き込んだ地面は下の部屋の床）
@@ -490,8 +528,14 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
       // jamb across the centreline where the two shells meet.
       // Keep the 283 mm treads on both sides of the W5 ramp. Expanding
       // an entire tread by BODY would also raise a straight ramp walk.
-      const contact = f.libraryPlatform || f.tsubamePlatform || f.westFan!=null ? .023 : BODY;
+      const contact = f.libraryPlatform || f.tsubamePlatform || f.westFan!=null || f.shopTread || f.shopLanding ? .023 : BODY;
       const solid = addSolid(ring, [], spans, f.five==="shell" ? .113 : .5, contact);
+      if(f.shopEntry)restaurantContact(ring,(outline,h,tread)=>{
+        addSolid(outline,[],()=>[[g0-.09,g0+h]],.42,tread?.025:BODY,tread);
+      });
+      if(f.shopFlight)shopStairContact(ring,(outline,lo,hi)=>{
+        addSolid(outline,[],()=>[[g0+lo,g0+hi]],.23,BODY,false);
+      });
       if (f.lectureArcade) for (const post of lecturePostFootprints(f)) {
         const span = [[g0 + post.zs[0], g0 + post.zs[1]]];
         addSolid(post.ring, [], () => span);
@@ -568,7 +612,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     } else if (f.type === "tree") {
       // 木：幹と、実測した低い横枝・支え。葉の下と地下の駅はくぐれる。
       const p = toXY(f.coords[0]);
-      addEdge(p, p, trunkRadius(f) + BODY, aboveStation(p), null, false);
+      addEdge(p, p, trunkRadius(f) + BODY, postSpans(p, f.height), null, false);
       if (f.promenade?.braced) {
         const z=ground(...p);
         if (Number.isFinite(z)) braceEdges(p,z,(a,b,r,low,high)=>addEdge(a,b,BODY+r,[[low,high]],null,false));
@@ -585,7 +629,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     } else if (f.type === "signal") {
       // 信号機：柱だけ（腕と灯の下はくぐれる）
       const p = toXY(f.coords[0]);
-      addEdge(p, p, 0.11 + BODY, aboveStation(p), null, false);
+      addEdge(p, p, 0.11 + BODY, postSpans(p, f.height + 0.35), null, false); // 柱の上の端（addSignal：g + height + 0.35）
     } else if (f.type === "sign" && f.w5Caution) {
       const fr=signFrame(f);
       const foot=i=>fr.at(f.width/2+i*.372,0,-.108)[0];
@@ -977,7 +1021,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
     }
   }
   // 街灯の柱（太さ 0.24m）：点の辺として
-  for (const p of posts) addEdge(p, p, 0.12 + BODY, aboveStation(p));
+  for (const p of posts) addEdge(p, p, 0.12 + BODY, postSpans(p, 10)); // 自動の道路灯（高さ 9 m）
   // 詳細モードで地下の階の下を掘ったふちの帯（上は掘る前の地面）。掘らない地下の階（digMode "cut"）の側は、帯をその床から PASS_CLEAR m
   // より上だけに（下は通れる口、上は地面のまま歩ける。Taki の地下 1 階から附属図書館の地下 1 階への連絡通路。2026-11-13：前は帯をまるごと
   // 省いたので、掘った地面のにじみの上に地面がなく、通路の上の植え込みのそばで歩く人が落ちた）。見た目の帯（campus3dMesh）も同じ形
@@ -1031,6 +1075,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
       if (Number.isFinite(z)) out.push({ z, deck: d });
     }
     solidAt(x, y, (s) => {
+      if (s.noStand) return false; // 池・川の上の見えない上限には立たない
       for (const [, hi] of s.spans(x, y)) if (Number.isFinite(hi)) out.push({ z: hi, deck: null });
       return false;
     });
@@ -1156,7 +1201,11 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
       if (pavingZ != null && prev[2] >= pavingZ && p[2] <= pavingZ) return [p[0], p[1], pavingZ];
       let inSolid = null;
       solidAt(p[0], p[1], (s) => {
-        for (const [lo, hi] of s.spans(p[0], p[1])) if (p[2] >= lo && p[2] <= hi) { inSolid = hi; return true; }
+        // 池・川（noStand）は前と同じく上の端のない横の面として（上の見えない上限を選ばない）
+        for (const [lo, hi] of s.spans(p[0], p[1])) {
+          const top = s.noStand ? Infinity : hi;
+          if (p[2] >= lo && p[2] <= top) { inSolid = top; return true; }
+        }
         return false;
       });
       if (inSolid != null) {
@@ -1181,6 +1230,7 @@ export function walkWorld({ data, features = [], cut = null, replaced = null, he
   const coverAt = (x, y) => {
     let top = -Infinity;
     solidAt(x, y, (s) => {
+      if (s.noStand) return false; // 池・川の上の見えない上限は屋根ではない（水面に雨が降る）
       for (const [, hi] of s.spans(x, y)) if (Number.isFinite(hi) && hi > top) top = hi;
       return false;
     });

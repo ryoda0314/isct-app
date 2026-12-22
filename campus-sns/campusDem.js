@@ -10,6 +10,7 @@ import { promenadeSubgrade } from "./campus3dPromenadePlan.js";
 import { isOpenStairs, pointInRing, prepareDig, preparePaving, prepareShellBurns, prepareSlope, prepareSurveyGround, prepareTerrace, stairSteps, stairsOpening, toXY, withAutoOpenStairs } from "./campus3dFeatures.js";
 import { northRelief } from "./campus3dNorthRelief.js";
 import { westGrade } from "./campus3dWestGrade.js";
+import { portalSubgrade } from "./campus3dPortal.js";
 
 export const DEM_PROTOCOL = "campusdem";
 export const BURN_MAXZOOM = 18; // 段差が壁の中に収まるよう、ズーム18（1px ≒ 0.5m）まで作る
@@ -243,6 +244,7 @@ class Dem {
     this.deckFloors = this.terraces.map(t => t.deck).filter(Boolean);
     const plates = features.filter(f => f.grade).map(preparePaving).filter(Boolean);
     this.surveyGround = prepareSurveyGround(plates);
+    this.portalFloor = portalSubgrade(features, toXY);
     this.paving = plates.filter(p => p.f.groundBlend == null);
     // ねじれた面：建物の地面（g0）は平地まで入れた地面で測る（前の面の焼き込みを入れないように、先に空にする）
     this.shells = [];
@@ -285,7 +287,7 @@ class Dem {
     const [x0m, y1m] = toXY([xToLng(x, z), yToLat(y, z)]);
     const [x1m, y0m] = toXY([xToLng(x + 1, z), yToLat(y + 1, z)]);
     // 舗装の下地は表示タイルだけで下げる。隣接する建物の基準標高は従来の地盤で測る。
-    const slopes = [this.north, this.west, ...this.terraces.filter(t=>!t.f.courtDeck), ...this.shells, ...this.terrainSlopes, this.surveyGround, ...this.digs, ...this.paving].filter((s) => s && !(s.box[2] < x0m || s.box[0] > x1m || s.box[3] < y0m || s.box[1] > y1m));
+    const slopes = [this.north, this.west, ...this.terraces.filter(t=>!t.f.courtDeck), ...this.shells, ...this.terrainSlopes, this.surveyGround, ...this.digs, ...this.paving, this.portalFloor].filter((s) => s && !(s.box[2] < x0m || s.box[0] > x1m || s.box[3] < y0m || s.box[1] > y1m));
     let vals;
     if (z <= BZ) {
       const r = await fetch(staticUrl(z, x, y));
