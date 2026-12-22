@@ -17,7 +17,7 @@ export const after = (fn) => { globalThis.__after.push(fn()); };
 globalThis.__after = [];
 registerHooks({ resolve: (spec, ctx, next) => (spec === 'next/server' ? { url: shim, shortCircuit: true } : next(spec, ctx)) });
 
-const db = { profiles: [], email_auth: [], email_verification: [], agent_auth_requests: [], agent_tokens: [], agent_snapshots: [], assignment_deadlines: [], rate: {} };
+const db = { exam_schedules: [], syllabus_courses: [], library_hours_cache: [], profiles: [], email_auth: [], email_verification: [], agent_auth_requests: [], agent_tokens: [], agent_snapshots: [], assignment_deadlines: [], rate: {} };
 const mails = [];
 let seq = 0;
 const same = (a, b) => (typeof a === 'string' && /^\d{4}-\d\d-\d\dT/.test(a) ? Date.parse(a) - Date.parse(b) : typeof a === 'number' ? a - Number(b) : String(a) < b ? -1 : String(a) > b ? 1 : 0);
@@ -30,7 +30,7 @@ globalThis.fetch = async (input, init = {}) => {
   const table = url.pathname.replace('/rest/v1/', '');
   if (table === 'rpc/rate_limit_hit') return reply(db.rate[body.p_key] = (db.rate[body.p_key] || 0) + body.p_increment);
   assert.ok(Array.isArray(db[table]), `unknown table ${table}`);
-  const tests = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit', 'on_conflict', 'columns', 'offset'].includes(k) && k !== 'or');
+  const tests = [...url.searchParams].filter(([k]) => !['select', 'order', 'limit', 'on_conflict', 'columns', 'offset', 'or'].includes(k));
   const hit = (r) => tests.every(([k, v]) => { const i = v.indexOf('.'), op = OPS[v.slice(0, i)]; assert.ok(op, v); return r[k] != null && op(r[k], v.slice(i + 1)); });
   let rows = db[table].filter(hit);
   if (method === 'DELETE') db[table] = db[table].filter((r) => !hit(r));
@@ -44,6 +44,7 @@ globalThis.fetch = async (input, init = {}) => {
       db[table].push(r); return r;
     });
   }
+  if (table === 'syllabus_courses' && url.searchParams.get('or')) { const w = /ilike\.%(.*?)%/.exec(url.searchParams.get('or'))[1]; rows = rows.filter((r) => r.name.includes(w) || r.code.includes(w)); }
   if (/id\.desc/.test(url.searchParams.get('order') || '')) rows = [...rows].sort((a, b) => b.id - a.id);
   const cols = url.searchParams.get('select');
   if (cols && cols !== '*') rows = rows.map((r) => Object.fromEntries(cols.split(',').map((c) => [c.trim(), r[c.trim()] ?? null])));
@@ -55,6 +56,7 @@ const load = async (p) => import(`../app/api/${p}/route.js`);
 const [reqR, verR, tokR, resR, accR, specR, linkR] = await Promise.all(['agent/v1/auth/request', 'agent/v1/auth/verify', 'agent/v1/auth/token', 'agent/v1/[resource]', 'agent-access', 'agent/v1/openapi.json', 'auth/email/link'].map(load));
 const { createSessionToken } = await import('../lib/auth/session.js');
 const { RESOURCES, normalizeSnapshot, freshness } = await import('../lib/agent-data.js');
+const { CAMPUS, timetablesOn } = await import('../lib/agent-campus.js');
 const { buildAgentSnapshot } = await import('../campus-sns/agentSnapshot.js');
 const { makeClassResolver } = await import('../campus-sns/calendarItems.js');
 const { middleware } = await import('../middleware.js');
@@ -204,11 +206,73 @@ const cookieA = createSessionToken('la', 1), cookieB = createSessionToken('lb', 
   console.log('ok  snapshot');
 }
 
+// ── キャンパスの便利機能 ──
+{
+  const at = (s) => Date.parse(`${s}+09:00`), run = async (name, qs, now = at('2026-12-14T10:35:00')) => CAMPUS[name](new URLSearchParams(qs), now);
+  const bad = (name, qs, re, now) => assert.rejects(async () => run(name, qs, now), (e) => e.constructor.name === 'BadRequest' && re.test(e.message), `${name}?${qs}`);
+
+  // 場所と道順
+  assert.equal((await run('places', 'q=W5-104')).places[0].id, 'w5');
+  assert.ok((await run('places', 'category=restaurant&limit=100')).places.every((p) => p.category === 'restaurant' && !('rules' in p.info)));
+  const near = (await run('places', 'near=本館&category=facility')).places.map((p) => p.distance_m);
+  assert.deepEqual(near, [...near].sort((a, b) => a - b));
+  await bad('places', 'category=x', /category/);
+  const r = await run('route', 'from=eki&to=W5-104');
+  assert.ok(r.found && r.to.id === 'w5' && r.distance_m > 100 && r.distance_m < 1500 && r.minutes >= 1 && r.path.length > 2, JSON.stringify(r).slice(0, 200));
+  assert.ok((await run('route', 'from=35.60752,139.68588&to=本館')).found);
+  await bad('route', 'from=35.68,139.76&to=本館', /too far/);
+  await bad('route', 'from=本館&to=main', /same place/);
+  await bad('route', 'from=本館&to=自販機', /ambiguous/);
+  await bad('route', 'from=本館&to=どこか', /not found/);
+  await bad('route', 'to=本館', /from is required/);
+
+  // 空き教室: 2026-12-14(月) は 4Q の授業日。10:35 は休み時間なので次の 3-4 限を見る
+  assert.deepEqual(timetablesOn('2026-12-14').map((x) => x.q), [4]);
+  const dow = timetablesOn('2026-12-14')[0].dow;
+  const cls = (room, a, b) => ({ year: '2026', quarter: '4Q', day: dow, code: 'X.A101', name: '授業', room, period_start: a, period_end: b });
+  db.syllabus_courses.push(cls('M-110(H111)', 3, 4), cls('M-178', 5, 6), cls('W5-104', 9, 10), { ...cls('W5-106', 3, 4), quarter: '1Q' }, cls('G1-101', 9, 10), cls('西4号館実験室', 9, 10));
+  db.exam_schedules.push({ date: '2027-02-01', period: '3-4', room: 'M-110,W5-104（詳細はLMS要確認）' });
+  const free = await run('free-rooms', '');
+  assert.deepEqual([free.period, free.start, free.class_day], ['3-4', '10:45', true]);
+  assert.deepEqual(Object.fromEntries(free.rooms.map((x) => [x.room, x.free_until])), { 'M-178': '12:25', 'W5-104': '17:05', 'W5-106': '18:55' });
+  assert.deepEqual((await run('free-rooms', 'building=西5号館')).rooms.map((x) => x.room).sort(), ['W5-104', 'W5-106']);
+  assert.equal((await run('free-rooms', 'near=本館')).rooms[0].room, 'M-178');
+  assert.deepEqual((await run('free-rooms', 'date=2027-02-01&time=11:00')).rooms.map((x) => x.room).sort(), ['M-178', 'W5-106'], 'exam rooms are not free');
+  const off = await run('free-rooms', 'date=2026-12-29&time=11:00');
+  assert.deepEqual([off.class_day, off.total], [false, 4]);
+  await bad('free-rooms', 'date=2026-12-15', /time/);
+  await bad('free-rooms', 'time=25:00', /HH:MM/);
+  await bad('free-rooms', '', /18:55/, at('2026-12-14T19:00:00'));
+
+  // 電車・図書館・シラバス・学年暦
+  const tr = await run('trains', 'to=目黒駅');
+  assert.equal(tr.trains.length, 5);
+  assert.ok(tr.trains.every((x) => x.departs >= '10:35' && x.minutes_on_train > 0));
+  await bad('trains', 'to=札幌', /No direct train/);
+  await bad('trains', '', /required/);
+  db.library_hours_cache.push({ id: 1, fetched_at: new Date().toISOString(), data: { ookayama: [{ date: '2026-12-14', open: '08:45', close: '23:00', closed: false }, { date: '2027-03-01' }], suzukakedai: [], ochanomizu: { today: { date: '2026-12-14', closed: true, open: null, close: null }, tomorrow: null }, kohnodai: null } });
+  const lib = (await run('library-hours', '')).libraries;
+  assert.deepEqual(lib.map((l) => l.days.length), [1, 0, 1, 0]);
+  assert.equal(lib[0].days[0].close, '23:00');
+  assert.equal((await run('syllabus', 'q=授業')).courses.length, 6);
+  await bad('syllabus', 'q=a', /2 characters/);
+  const cal = (await run('academic-calendar', 'from=2026-12-14&to=2026-12-29')).days;
+  assert.ok(cal[0].classes.some((c) => c.quarter === 4) && cal.at(-1).period === '冬休み');
+
+  // HTTP でも、トークンが要る
+  resetRate();
+  const token = await connect('Muse');
+  assert.equal((await get('places', null, '?q=w5')).status, 401);
+  assert.equal((await get('places', token, '?q=w5')).body.data.places[0].id, 'w5');
+  assert.equal((await get('route', token, '?from=x&to=w5')).status, 400);
+  console.log('ok  campus tools');
+}
+
 // ── 仕様と middleware ──
 {
   const spec = (await call(specR.GET, 'GET', 'agent/v1/openapi.json')).body;
   assert.equal(spec.servers[0].url, 'http://app.test/api/agent/v1');
-  assert.deepEqual(Object.keys(RESOURCES).sort(), Object.keys(spec.paths).filter((p) => !p.startsWith('/auth/')).map((p) => p.slice(1)).sort());
+  assert.deepEqual([...Object.keys(RESOURCES), ...Object.keys(CAMPUS)].sort(), Object.keys(spec.paths).filter((p) => !p.startsWith('/auth/')).map((p) => p.slice(1)).sort());
   for (const [, name] of JSON.stringify(spec).matchAll(/#\/components\/schemas\/(\w+)/g)) assert.ok(spec.components.schemas[name], name);
   const mw = (path) => middleware(new NextRequest(`http://app.test${path}`, { method: 'POST', headers: { origin: 'https://agent.example', host: 'app.test' } })).status;
   assert.equal(mw('/api/agent/v1/auth/request'), 200);
