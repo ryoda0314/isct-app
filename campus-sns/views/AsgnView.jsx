@@ -177,11 +177,11 @@ function SubmitSheet({a,mob,onClose,onSubmitted,onRemoved}){
 
   const row={padding:"10px 12px",borderRadius:8,background:T.bg3,border:`1px solid ${T.bd}`,marginBottom:6};
   return(<>
-    <div onClick={onClose} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(0,0,0,.5)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center"}}>
-      <div onClick={e=>e.stopPropagation()} style={{background:T.bg2,borderRadius:mob?"16px 16px 0 0":12,width:mob?"100%":460,maxWidth:"100%",maxHeight:"88vh",overflowY:"auto",WebkitOverflowScrolling:"touch",border:`1px solid ${T.bd}`,padding:mob?"18px 18px calc(env(safe-area-inset-bottom, 0px) + 62px)":18,boxShadow:"0 -4px 24px rgba(0,0,0,.4)"}}>
+    <div data-sheet-bg="" onClick={onClose} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(0,0,0,.5)",display:"flex",alignItems:mob?"flex-end":"center",justifyContent:"center"}}>
+      <div data-sheet={!done&&(files.length||busy||removing)?"hold":""} onClick={e=>e.stopPropagation()} style={{background:T.bg2,borderRadius:mob?"16px 16px 0 0":12,width:mob?"100%":460,maxWidth:"100%",maxHeight:"88vh",overflowY:"auto",WebkitOverflowScrolling:"touch",border:`1px solid ${T.bd}`,padding:mob?"18px 18px calc(env(safe-area-inset-bottom, 0px) + 62px)":18,boxShadow:"0 -4px 24px rgba(0,0,0,.4)"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
           <span style={{fontSize:15,fontWeight:700,color:T.txH}}>{t("asgn.submitTitle")}</span>
-          <button onClick={onClose} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:2}}>{I.x}</button>
+          <button data-sheet-x="" onClick={onClose} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:2}}>{I.x}</button>
         </div>
         <div style={{fontSize:13,fontWeight:600,color:T.txH,marginBottom:12,lineHeight:1.5}}>{a.title}</div>
 
@@ -193,7 +193,7 @@ function SubmitSheet({a,mob,onClose,onSubmitted,onRemoved}){
             <div style={{fontSize:15,fontWeight:700,color:T.txH,marginBottom:4}}>{t("asgn.submitDone")}</div>
             <div style={{fontSize:12,color:T.txD,marginBottom:14}}>{t("asgn.submitDoneHint")}</div>
             {submittedFiles.map((f,i)=><div key={i} onClick={()=>openSubmitted(f)} style={{...row,display:"flex",alignItems:"center",gap:8,cursor:prevLoading===f.filename?"wait":"pointer",textAlign:"left"}}><span style={{color:T.green,display:"flex",flexShrink:0}}>{I.file}</span><span style={{flex:1,fontSize:13,color:T.txH,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{f.filename}</span>{f.filesize?<span style={{fontSize:11,color:T.txD,flexShrink:0}}>{fmtBytes(f.filesize)}</span>:null}<span style={{color:T.txD,display:"flex",flexShrink:0,opacity:prevLoading===f.filename?.5:1}}>{canPrev(f)?I.arr:I.dl}</span></div>)}
-            <button onClick={onClose} style={{marginTop:10,width:"100%",padding:"11px 0",borderRadius:8,border:"none",background:T.accent,color:"#fff",fontSize:14,fontWeight:600,cursor:"pointer"}}>{t("common.close")}</button>
+            <button data-sheet-x="" onClick={onClose} style={{marginTop:10,width:"100%",padding:"11px 0",borderRadius:8,border:"none",background:T.accent,color:"#fff",fontSize:14,fontWeight:600,cursor:"pointer"}}>{t("common.close")}</button>
           </div>
         ):(<>
           {/* 現在の提出状況 */}
@@ -458,7 +458,7 @@ export const AsgnView=({asgn,setAsgn,course,mob,myTasks,addTask,toggleTask,delet
         </div>
       </div>}
       <div style={{flex:1,display:"flex",overflow:"hidden"}}>
-        <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:12,minWidth:0}}>
+        <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"12px 12px calc(12px + var(--gnav-pad,0px))",minWidth:0}}>
         {!showTabs&&<>{active.map(a=>{const at=aMap()[a.type],dl=uDue(a.due),si=sMap()[a.st],p=pDone(a.subs);return(
           <div key={a.id} onClick={()=>setSel(a)} style={{padding:12,borderRadius:10,background:T.bg2,border:`1px solid ${T.bd}`,marginBottom:8,borderLeft:`3px solid ${dl.u?dl.c:T.accent}`,cursor:"pointer"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",marginBottom:4}}>

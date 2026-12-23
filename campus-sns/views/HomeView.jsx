@@ -53,7 +53,7 @@ export const HomeView = ({ asgn, setView, setCid, setCh, mob, courses = [], user
 
   return (
     <>
-      <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch" }}>
+      <div style={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", paddingBottom: "var(--gnav-pad,0px)" }}>
         <div style={{ maxWidth: mob ? undefined : 1080, margin: "0 auto", padding: mob ? "0 16px 28px" : "0 28px 36px", display: "flex", flexDirection: "column", gap: mob ? 16 : 18 }}>
           <HomeHeader now={now} mob={mob} setView={setView} weather={weather} />
           {status === "guest" && <GuestGuide setView={setView} mob={mob} hasTimetable={courses.length > 0} />}

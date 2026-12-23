@@ -242,14 +242,14 @@ const CalendarModal = ({ days, todayISO, lib, onClose, openLink }) => {
   };
 
   return createPortal(
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", animation: "libCalFade .2s ease" }}>
+    <div data-sheet-bg="" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", animation: "libCalFade .2s ease" }}>
       <style>{`@keyframes libCalFade{from{opacity:0}to{opacity:1}}@keyframes libCalSheet{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
-      <div onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "88vh", background: T.bg, borderRadius: "18px 18px 0 0", border: `1px solid ${T.bd}`, display: "flex", flexDirection: "column", boxShadow: "0 -8px 40px rgba(0,0,0,.4)", animation: "libCalSheet .3s cubic-bezier(.16,1,.3,1)" }}>
+      <div data-sheet="" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 560, maxHeight: "88vh", background: T.bg, borderRadius: "18px 18px 0 0", border: `1px solid ${T.bd}`, display: "flex", flexDirection: "column", boxShadow: "0 -8px 40px rgba(0,0,0,.4)", animation: "libCalSheet .3s cubic-bezier(.16,1,.3,1)" }}>
         <div style={{ padding: "10px 0 6px", display: "flex", justifyContent: "center" }}><div style={{ width: 38, height: 4, borderRadius: 2, background: T.bd }} /></div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 18px 12px", borderBottom: `1px solid ${T.bd}` }}>
           <span style={{ fontSize: 16, fontWeight: 800, color: T.txH }}>{t("library.calendar")}</span>
           <span style={{ fontSize: 11.5, color: T.txD, fontWeight: 600 }}>{t(campusLabelKey(lib))}</span>
-          <button onClick={onClose} style={{ marginLeft: "auto", width: 30, height: 30, borderRadius: 8, border: "none", background: T.bg3, color: T.txD, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{I.x}</button>
+          <button data-sheet-x="" onClick={onClose} style={{ marginLeft: "auto", width: 30, height: 30, borderRadius: 8, border: "none", background: T.bg3, color: T.txD, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>{I.x}</button>
         </div>
 
         <div style={{ overflowY: "auto", padding: "12px 16px 20px", WebkitOverflowScrolling: "touch" }}>

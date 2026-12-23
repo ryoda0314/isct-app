@@ -156,11 +156,11 @@ const LangCard = ({ meta, count, myRole, onOpen, onJoin }) => {
 const AddPicker = ({ counts, mine, onPick, onClose }) => {
   const available = LANG_COMMUNITIES.filter((l) => !mine[l.code]);
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div onClick={(e) => e.stopPropagation()} style={{ background: T.bg2, borderTopLeftRadius: 18, borderTopRightRadius: 18, width: "100%", maxWidth: 480, maxHeight: "80vh", display: "flex", flexDirection: "column", border: `1px solid ${T.bdL}` }}>
+    <div data-sheet-bg="" onClick={onClose} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div data-sheet="" onClick={(e) => e.stopPropagation()} style={{ background: T.bg2, borderTopLeftRadius: 18, borderTopRightRadius: 18, width: "100%", maxWidth: 480, maxHeight: "80vh", display: "flex", flexDirection: "column", border: `1px solid ${T.bdL}` }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", borderBottom: `1px solid ${T.bd}` }}>
           <span style={{ fontSize: 15, fontWeight: 700, color: T.txH }}>{t("lang.addTitle")}</span>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: T.txD, cursor: "pointer", display: "flex" }}>{I.x}</button>
+          <button data-sheet-x="" onClick={onClose} style={{ background: "none", border: "none", color: T.txD, cursor: "pointer", display: "flex" }}>{I.x}</button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: "10px 14px 20px" }}>
           {available.length === 0

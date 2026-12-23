@@ -127,7 +127,7 @@ const CredForm=({form,setForm,showPw,showTotp,setShowPw,setShowTotp,onSave,savin
 );
 
 /* ─── メイン ─── */
-export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accentPref="default",setAccentPref,langPref="ja",setLangPref,sitelenPref=false,setSitelenPref,asgn,courses=[],user={},notifEnabled,setNotifEnabled,notifSettings,setNotifSettings,onLogout,appLock,blocks=[],unblockUser,mutes=[],unmuteUser,setView,agentAccess})=>{
+export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accentPref="default",setAccentPref,langPref="ja",setLangPref,sitelenPref=false,setSitelenPref,asgn,courses=[],user={},notifEnabled,setNotifEnabled,notifSettings,setNotifSettings,onLogout,appLock,blocks=[],unblockUser,mutes=[],unmuteUser,setView,agentAccess,barPref="standard",setBarPref,feelPref="standard",setFeelPref})=>{
   const careerOn=useCareerVisible(user?.isAdmin);
   // ログイン任意化: ゲストには表示設定・所属（端末に保存）・アカウント欄（ログイン）だけを出す。
   // 接続設定・セキュリティ・データ管理・ログアウトはアカウントのときだけ。
@@ -954,6 +954,16 @@ export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accen
             label={t("profile.theme")}
             onClick={()=>setShowThemePage(true)}
             right={(()=>{const all=[...THEME_MODES.base,...THEME_MODES.brand,...THEME_MODES.soft,...THEME_MODES.season,...THEME_MODES.fun];const cur=all.find(m=>m.id===themePref);return <span style={{fontSize:13,fontWeight:600,color:cur?.col||T.accent}}>{cur?t(cur.nameKey):themePref}</span>;})()}/>
+          {/* ── 下のバー・操作感（試用。管理者と開発時だけ。すでに新しい方にしている人には、戻せるように必ず出す） ── */}
+          {mob&&setBarPref&&(user?.isAdmin||barPref==="glass"||feelPref==="smooth"||process.env.NODE_ENV==="development")&&
+          [["下のバー",barPref,setBarPref,[["standard","標準"],["glass","ガラス"]]],["操作感",feelPref,setFeelPref,[["standard","標準"],["smooth","なめらか"]]]].map(([name,cur,set,opts])=>
+          <div key={name} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderBottom:`1px solid ${T.bd}`}}>
+            <span style={{flex:1,fontSize:14,color:T.txH}}>{name}（試用）</span>
+            <div role="group" aria-label={name} style={{display:"flex",padding:3,borderRadius:10,background:T.bg4}}>
+              {opts.map(([id,l])=><button key={id} type="button" aria-pressed={cur===id} onClick={()=>set(id)}
+                style={{minWidth:72,height:38,padding:"0 6px",border:"none",borderRadius:8,background:cur===id?T.bg2:"transparent",color:T.txH,fontSize:13,fontWeight:cur===id?700:500,cursor:"pointer"}}>{l}</button>)}
+            </div>
+          </div>)}
           {/* ── アクセントカラーセクション ── */}
           <div style={{padding:"10px 14px",borderBottom:`1px solid ${T.bd}`}}>
             <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:10}}>

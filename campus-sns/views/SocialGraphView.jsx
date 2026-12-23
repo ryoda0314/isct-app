@@ -464,8 +464,8 @@ export const SocialGraphView = ({ mob, fetchGraph, userId, onStartDM, sendReques
       {/* Selected node sheet */}
       {selected && (
         <>
-          <div onClick={() => setSelected(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 100 }} />
-          <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: T.bg2, borderRadius: '16px 16px 0 0', zIndex: 101, padding: '16px', boxShadow: '0 -8px 30px rgba(0,0,0,.2)' }}>
+          <div data-sheet-bg="" onClick={() => setSelected(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 100 }} />
+          <div data-sheet="" style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: T.bg2, borderRadius: '16px 16px 0 0', zIndex: 101, padding: '16px', boxShadow: '0 -8px 30px rgba(0,0,0,.2)' }}>
             {mob && <div style={{ width: 36, height: 4, borderRadius: 2, background: T.bg4, margin: '-4px auto 12px' }} />}
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
               <Av u={{ name: selected.name, av: selected.avatar, col: selected.color }} sz={48} />

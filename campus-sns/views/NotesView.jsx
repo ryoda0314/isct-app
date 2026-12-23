@@ -793,13 +793,13 @@ export function NotesView({ mob, onExit, courses, pendingNote, onPendingConsumed
         ];
         const makeBlank = (tpl) => { setShowNew(false); createBlank(tpl); };
         return (
-          <div onClick={() => setShowNew(false)}
+          <div data-sheet-bg="" onClick={() => setShowNew(false)}
             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", display: "flex", alignItems: mob ? "flex-end" : "center", justifyContent: "center", zIndex: 3000, padding: mob ? 0 : 20 }}>
-            <div onClick={(e) => e.stopPropagation()}
+            <div data-sheet="" onClick={(e) => e.stopPropagation()}
               style={{ background: T.bg2, borderRadius: mob ? "16px 16px 0 0" : 16, border: `1px solid ${T.bd}`, padding: mob ? "18px 16px calc(env(safe-area-inset-bottom) + 18px)" : "22px 24px", width: mob ? "100%" : 440, maxWidth: "100%", boxShadow: "0 8px 32px rgba(0,0,0,.4)" }}>
               <div style={{ display: "flex", alignItems: "center", marginBottom: 16 }}>
                 <span style={{ flex: 1, fontSize: 16, fontWeight: 700, color: T.txH }}>{t("notes.newTitle")}</span>
-                <button onClick={() => setShowNew(false)} style={{ background: "none", border: "none", color: T.txD, cursor: "pointer", display: "flex", padding: 4 }}>{I.x}</button>
+                <button data-sheet-x="" onClick={() => setShowNew(false)} style={{ background: "none", border: "none", color: T.txD, cursor: "pointer", display: "flex", padding: 4 }}>{I.x}</button>
               </div>
 
               {/* 用紙サイズ */}

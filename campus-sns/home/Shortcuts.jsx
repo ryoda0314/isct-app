@@ -96,7 +96,7 @@ export function Shortcuts({ setView, careerOn, isMed, portal, mob }) {
 export function PortalError({ portal, mob }) {
   if (!portal.error) return null;
   return createPortal(
-    <div role="alert" onClick={() => portal.setError(null)} style={{ position: "fixed", bottom: mob ? 80 : 24, left: "50%", transform: "translateX(-50%)", zIndex: 9999, padding: "10px 20px", borderRadius: 12, background: T.red, color: "#fff", fontSize: 13, fontWeight: 600, boxShadow: "0 4px 16px rgba(0,0,0,.3)", cursor: "pointer", animation: "navSlideUp .25s ease-out" }}>{portal.error}</div>,
+    <div role="alert" onClick={() => portal.setError(null)} style={{ position: "fixed", bottom: mob ? "var(--gnav, 80px)" : 24, left: "50%", transform: "translateX(-50%)", zIndex: 9999, padding: "10px 20px", borderRadius: 12, background: T.red, color: "#fff", fontSize: 13, fontWeight: 600, boxShadow: "0 4px 16px rgba(0,0,0,.3)", cursor: "pointer", animation: "navSlideUp .25s ease-out" }}>{portal.error}</div>,
     document.body,
   );
 }

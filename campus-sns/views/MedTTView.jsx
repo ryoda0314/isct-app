@@ -759,13 +759,13 @@ export const MedTTView = ({ courses = [], mob, setCid, setView, setCh, demoKey, 
         const dayLabel = date ? `${date.getMonth() + 1}/${date.getDate()}（${t(DAY_KEYS_FULL[(date.getDay() + 6) % 7] || "medtt.daySun")}）` : "";
         const Ico = (name) => <span style={{ width: 20, display: "inline-flex", justifyContent: "center", color: T.txD, flexShrink: 0 }}>{React.cloneElement(I[name], { width: 17, height: 17 })}</span>;
         return (
-          <div onClick={() => setPop(null)} style={{
+          <div data-sheet-bg="" onClick={() => setPop(null)} style={{
             position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.35)",
             display: "flex", alignItems: "flex-end", justifyContent: "center",
             animation: "medttFade .15s ease",
           }}>
             <style>{`@keyframes medttFade{from{opacity:0}to{opacity:1}}@keyframes medttSheet{from{transform:translateY(100%)}to{transform:translateY(0)}}`}</style>
-            <div onClick={(e) => e.stopPropagation()} style={{
+            <div data-sheet="" onClick={(e) => e.stopPropagation()} style={{
               width: "100%", maxWidth: 460, background: T.bg, borderTopLeftRadius: 18, borderTopRightRadius: 18,
               borderTop: `4px solid ${col}`, boxShadow: "0 -8px 32px rgba(0,0,0,.25)",
               padding: "16px 18px calc(20px + env(safe-area-inset-bottom))", animation: "medttSheet .22s cubic-bezier(.4,0,.2,1)",
@@ -817,7 +817,7 @@ export const MedTTView = ({ courses = [], mob, setCid, setView, setCh, demoKey, 
                 }}>
                   {t("medtt.openCourse")}{n > 0 && <span style={{ background: "rgba(255,255,255,.25)", borderRadius: 8, padding: "1px 8px", fontSize: 12 }}>{t("medtt.tasksCount", { n })}</span>}
                 </button>
-                <button onClick={() => setPop(null)} style={{
+                <button data-sheet-x="" onClick={() => setPop(null)} style={{
                   padding: "11px 18px", borderRadius: 10, border: `1px solid ${T.bd}`, cursor: "pointer",
                   background: T.bg3, color: T.txD, fontSize: 14, fontWeight: 600,
                 }}>{t("common.close")}</button>

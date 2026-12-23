@@ -1940,9 +1940,9 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 9H9V2H7v7H5V2H3v7c0 2.12 1.66 3.84 3.75 3.97V22h2.5v-9.03C11.34 12.84 13 11.12 13 9V2h-2v7zm5-3v8h2.5v8H21V2c-2.76 0-5 2.24-5 4z"/></svg>,
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
       ];
-      return <div style={{position:"fixed",inset:0,zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center",animation:"navFadeIn .2s ease-out"}} onClick={()=>setTipsOpen(false)}>
-        <div style={{position:"absolute",inset:0,background:"rgba(0,0,0,.55)",backdropFilter:"blur(4px)"}}/>
-        <div onClick={e=>e.stopPropagation()} style={{position:"relative",width:"100%",maxWidth:480,maxHeight:"85vh",margin:mob?0:"0 16px 16px",borderRadius:mob?"20px 20px 0 0":20,background:T.bg2,border:`1px solid ${T.bd}`,boxShadow:"0 -4px 40px rgba(0,0,0,.5)",display:"flex",flexDirection:"column",animation:"navSlideUp .25s ease-out"}}>
+      return <div data-sheet-bg="" style={{position:"fixed",inset:0,zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center",animation:"navFadeIn .2s ease-out"}} onClick={()=>setTipsOpen(false)}>
+        <div data-sheet-dim="" style={{position:"absolute",inset:0,background:"rgba(0,0,0,.55)",backdropFilter:"blur(4px)"}}/>
+        <div data-sheet="" onClick={e=>e.stopPropagation()} style={{position:"relative",width:"100%",maxWidth:480,maxHeight:"85vh",margin:mob?0:"0 16px 16px",borderRadius:mob?"20px 20px 0 0":20,background:T.bg2,border:`1px solid ${T.bd}`,boxShadow:"0 -4px 40px rgba(0,0,0,.5)",display:"flex",flexDirection:"column",animation:"navSlideUp .25s ease-out"}}>
           {/* Handle bar */}
           {mob&&<div style={{display:"flex",justifyContent:"center",padding:"10px 0 0"}}><div style={{width:36,height:4,borderRadius:2,background:T.bdL}}/></div>}
           {/* Header */}
@@ -1954,7 +1954,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
               <div style={{fontSize:16,fontWeight:700,color:T.txH}}>{t("navi.firstTimeGuide")}</div>
               <div style={{fontSize:11,color:T.txD,marginTop:1}}>{t("navi.visitManners",{name:destSpotInfo.label})}</div>
             </div>
-            <button onClick={()=>setTipsOpen(false)} style={{width:32,height:32,borderRadius:"50%",border:`1px solid ${T.bd}`,background:T.bg3,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:T.txD,flexShrink:0}}>{I.x}</button>
+            <button data-sheet-x="" onClick={()=>setTipsOpen(false)} style={{width:32,height:32,borderRadius:"50%",border:`1px solid ${T.bd}`,background:T.bg3,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",color:T.txD,flexShrink:0}}>{I.x}</button>
           </div>
           {/* Scrollable body */}
           <div style={{flex:1,overflowY:"auto",padding:"12px 16px 20px",WebkitOverflowScrolling:"touch"}}>

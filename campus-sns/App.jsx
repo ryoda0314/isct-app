@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { T, updateT, ACCENT_PRESETS, isDarkMode, THEME_MODES } from "./theme.js";
 import { setLang, detectLang, t, locName, locCal } from "./i18n.js";
 import FogOverlay from "./components/FogOverlay.jsx";
@@ -30,6 +30,8 @@ import { openLmsUrl } from "./openLms.js";
 import { saveTimetableToWidget } from "./plugins/timetableWidget.js";
 import { Av, Loader, setProfileOpener } from "./shared.jsx";
 import { DSide, DChan, MNav, MoreMenu } from "./layout.jsx";
+import { GLASS_NAV_SPACE, runsUnderGlassNav } from "./components/GlassNav.jsx";
+import { remember, restore, forget, mainScroller } from "./scrollMemory.js";
 import { HomeView } from "./views/HomeView.jsx";
 import { TTView, CSelect } from "./views/TTView.jsx";
 import { AsgnView } from "./views/AsgnView.jsx";
@@ -201,6 +203,11 @@ export default function App(){
   useEffect(()=>{try{localStorage.setItem("accentPref",accentPref);}catch{}},[accentPref]);
   useEffect(()=>{try{localStorage.setItem("langPref",langPref);}catch{}try{document.documentElement.lang=langPref;}catch{}},[langPref]);
   useEffect(()=>{try{localStorage.setItem("sitelenPona",sitelenPref?"1":"0");}catch{}},[sitelenPref]);
+  // 下のバー: "standard"（今まで通り・初期値） / "glass"（ガラス・試用）。--gnav はガラスのときだけ付き、下端に浮く部品の位置に使う
+  const [barPref,setBarPref]=useState(()=>{try{return localStorage.getItem("barStyle")==="glass"?"glass":"standard";}catch{return "standard";}});
+  const glassBar=mob&&barPref==="glass";
+  useEffect(()=>{try{localStorage.setItem("barStyle",barPref);}catch{}},[barPref]);
+  useEffect(()=>{if(!glassBar)return;const s=document.documentElement.style;s.setProperty("--gnav",GLASS_NAV_SPACE);return()=>s.removeProperty("--gnav");},[glassBar]);
   useEffect(()=>{try{document.body.classList.toggle("sitelen-pona",langPref==="tp"&&sitelenPref);}catch{}},[langPref,sitelenPref]);
   const themeMode=themePref==="auto"?(sysDark?"dark":"light"):themePref;
   const dark=isDarkMode(themeMode);
@@ -250,10 +257,11 @@ export default function App(){
   const [medSessions,setMedSessions]=useState([]);
   const [view,setViewRaw]=useState(()=>{try{return localStorage.getItem("lastView")||"home";}catch{return "home";}});
   const viewHistRef=useRef([]);
+  const cameBackRef=useRef(false); // 直前の移動が「戻る」だったか（スクロール位置を戻すかどうかに使う）
   const guestSessionRef=useRef(null);
   const guestTrackModeRef=useRef(null); // ゲスト計測の mode（深いリンクの freshman/navi/reg/festival、それ以外は app）
-  const setView=useCallback((v)=>{setShowMembers(false);setViewRaw(prev=>{if(prev&&prev!==v){viewHistRef.current.push(prev);trackUsage("feature_open",v);}return v;});},[]);
-  const goBack=useCallback(()=>{const h=viewHistRef.current;const prev=h.pop()||"home";trackUsage("feature_open",prev);setViewRaw(prev);},[]);
+  const setView=useCallback((v)=>{cameBackRef.current=false;setShowMembers(false);setViewRaw(prev=>{if(prev&&prev!==v){viewHistRef.current.push(prev);trackUsage("feature_open",v);}return v;});},[]);
+  const goBack=useCallback(()=>{cameBackRef.current=true;const h=viewHistRef.current;const prev=h.pop()||"home";trackUsage("feature_open",prev);setViewRaw(prev);},[]);
 
   // Android hardware back button (native)
   useEffect(()=>{
@@ -311,6 +319,23 @@ export default function App(){
   const [pendingMat,setPendingMat]=useState(null);
   const [pendingNote,setPendingNote]=useState(null); // 教材→ノート橋渡し（作成 or 既存を開く）
   const [showMembers,setShowMembers]=useState(false);
+  // 操作感: "standard"（今まで通り・初期値） / "smooth"（試用。押した反応・引いて閉じるシート・スクロール位置を保つ）
+  const [feelPref,setFeelPref]=useState(()=>{try{return localStorage.getItem("touchFeel")==="smooth"?"smooth":"standard";}catch{return "standard";}});
+  const smooth=mob&&feelPref==="smooth";
+  useEffect(()=>{try{localStorage.setItem("touchFeel",feelPref);}catch{}},[feelPref]);
+  useEffect(()=>{if(!smooth)return;let off=null,gone=false;import("./smoothTouch.js").then(m=>{if(!gone)off=m.start();}).catch(()=>{});return()=>{gone=true;off?.();};},[smooth]);
+  const [screenEl,setScreenEl]=useState(null);
+  const scrollKey=view==="course"?`course:${cid}:${ch}`:view==="dept"?`dept:${did}:${ch}`:view;
+  useLayoutEffect(()=>{
+    // 会話（下から読む）と地図は対象外
+    if(!smooth||!screenEl||["dm","circles","support","pocket","navigation","vcampus"].includes(view)||(ch==="chat"&&(view==="course"||view==="dept")))return;
+    const tab=["home","timetable","med-tt","tasks","lookup","moreMenu"].includes(view);
+    if(!tab&&!cameBackRef.current)forget(scrollKey);
+    const stop=restore(screenEl,scrollKey),off=remember(screenEl,scrollKey);
+    return()=>{stop();off();};
+  },[smooth,screenEl,scrollKey]);
+  // いま開いているタブをもう一度押したら、一番上へ
+  const tapTab=v=>{const el=smooth&&v===view?mainScroller(screenEl):null;if(el?.scrollTop>0)el.scrollTo({top:0,behavior:"smooth"});else setView(v);};
   const [lmsLoading,setLmsLoading]=useState(false);
   const [asgn,setAsgn]=useState(ASGN0);
   const [hiddenAsgn,setHiddenAsgn]=useState(()=>{try{return JSON.parse(localStorage.getItem("hiddenAsgn"))||[];}catch{return[];}});
@@ -1067,7 +1092,7 @@ export default function App(){
   // デモを終えてゲストに戻り、ログイン画面を開く（デモの帯の［ログイン / 新規登録］）
   const exitDemo=()=>{setDemoMode(false);setScreenshotMode(false);if(refreshRef.current){clearInterval(refreshRef.current);refreshRef.current=null;}resetCurrentUserCache();loadGuestProfile();setAllCourses([]);setQDataLive(null);setAsgn(ASGN0);setMyTasks(MYTK0);setMyEvents(MYEVENTS0);setEvents(EVENTS0);setMedRawCourses([]);setMedSessions([]);setDemoMedKey(null);setCid(null);viewHistRef.current=[];setViewRaw("home");setAuth({status:"guest",portal:"ok",demo:false});openLoginSheet({});};
   const DemoBanner=()=>(!demoReady||isScreenshotMode())?null:(
-    <div style={{position:"fixed",bottom:mob?68:0,left:0,right:0,zIndex:9998,display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:"10px 16px",background:`linear-gradient(135deg,${T.accent}18,${T.accentSoft||T.accent}22)`,borderTop:`1px solid ${T.accent}30`,backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"}}>
+    <div style={{position:"fixed",bottom:mob?"var(--gnav,68px)":0,left:0,right:0,zIndex:9998,display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:"10px 16px",background:`linear-gradient(135deg,${T.accent}18,${T.accentSoft||T.accent}22)`,borderTop:`1px solid ${T.accent}30`,backdropFilter:"blur(12px)",WebkitBackdropFilter:"blur(12px)"}}>
       <span style={{fontSize:13,color:T.txH,fontWeight:500}}>デモモードで表示中</span>
       <button onClick={exitDemo} style={{padding:"7px 20px",borderRadius:8,border:"none",background:T.accent,color:"#fff",fontSize:13,fontWeight:600,cursor:"pointer",whiteSpace:"nowrap"}}>{t("app.loginSignup")}</button>
     </div>
@@ -1081,7 +1106,7 @@ export default function App(){
   // Desktop top bar
   const DTop=({title,color})=><div style={{display:"flex",alignItems:"center",gap:10,padding:"0 16px",height:44,borderBottom:`1px solid ${T.bd}`,flexShrink:0}}><h3 style={{margin:0,color:color||T.txH,fontSize:15,fontWeight:700,flex:1}}>{title}</h3><div style={{display:"flex",alignItems:"center",gap:4,padding:"3px 10px",borderRadius:6,background:T.bg3,border:`1px solid ${T.bd}`,width:180}}><span style={{color:T.txD,display:"flex"}}>{I.search}</span><input placeholder={t("app.searchPlaceholder")} style={{flex:1,border:"none",background:"transparent",color:T.txH,fontSize:12,outline:"none"}}/></div><div style={{position:"relative",cursor:"pointer",color:T.txD,display:"flex"}} onClick={()=>setView("notif")}>{I.bell}{unreadN>0&&<span style={{position:"absolute",top:-3,right:-5,minWidth:14,height:14,borderRadius:7,background:T.red,color:"#fff",fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>{unreadN}</span>}</div><div style={{cursor:"pointer",display:"flex"}} onClick={()=>openProfile(user?.moodleId||user?.id)} title={t("profile.viewTitle")}><Av u={user} sz={28} st/></div></div>;
 
-  // Mobile member panel
+  // Mobile member panel（部品としてではなく関数として呼ぶ。App が描き直すたびに作り直されて、シートの動きが途切れるのを防ぐ）
   const MemberPanel=({mList,onlineList,col,onClose})=>{
     const onIds=new Set(onlineList.map(u=>String(u.id)));
     const onl=mList.filter(m=>onIds.has(String(m.id)));
@@ -1096,11 +1121,11 @@ export default function App(){
       </div>
     );
     return <>
-      <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:998}}/>
-      <div style={{position:"fixed",bottom:0,left:0,right:0,maxHeight:"70vh",background:T.bg2,borderRadius:"16px 16px 0 0",zIndex:999,display:"flex",flexDirection:"column",paddingBottom:"env(safe-area-inset-bottom)"}}>
+      <div data-sheet-bg="" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.45)",zIndex:998}}/>
+      <div data-sheet="" style={{position:"fixed",bottom:0,left:0,right:0,maxHeight:"70vh",background:T.bg2,borderRadius:"16px 16px 0 0",zIndex:999,display:"flex",flexDirection:"column",paddingBottom:"env(safe-area-inset-bottom)"}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"14px 16px 8px"}}>
           <span style={{fontWeight:700,fontSize:15,color:T.txH}}>メンバー ({mList.length})</span>
-          <button onClick={onClose} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex"}}>{I.x}</button>
+          <button data-sheet-x="" onClick={onClose} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex"}}>{I.x}</button>
         </div>
         <div style={{flex:1,overflowY:"auto"}}>
           {onl.length>0&&<>
@@ -1352,7 +1377,7 @@ export default function App(){
   return(
     <CallProvider me={user}>
     <div ref={el=>{if(!el)return;const pwa=window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone;const u=()=>{el.style.height=pwa?screen.height+"px":"100dvh";};u();window.addEventListener("resize",u);}} style={{display:"flex",flexDirection:"column",width:"100vw",overflow:"hidden",background:T.bg,color:T.tx,fontFamily:"'Inter',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Segoe UI',sans-serif"}}>
-      <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,position:"relative"}}>
+      <div ref={smooth?setScreenEl:undefined} style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,position:"relative",...(glassBar&&(runsUnderGlassNav(view)&&!gated(view)?{"--gnav-pad":GLASS_NAV_SPACE}:{paddingBottom:GLASS_NAV_SPACE}))}}>
         {offlineBanner}{authBanner}{lmsDownBanner}
         {refreshingBanner}
         {view==="home"&&<><MHdr title="ScienceTokyo App" right={<div style={{display:"flex",alignItems:"center",gap:8}}><button onClick={()=>setView("notif")} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",position:"relative"}}>{I.bell}{unreadN>0&&<span style={{position:"absolute",top:-3,right:-5,minWidth:14,height:14,borderRadius:7,background:T.red,color:"#fff",fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>{unreadN}</span>}</button><button onClick={()=>setView("search")} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex"}}>{I.search}</button><button onClick={()=>openProfile(user?.moodleId||user?.id)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",padding:0}}><Av u={user} sz={26}/></button></div>}/><HomeView asgn={asgn} setView={setView} setCid={setCid} setCh={setCh} mob courses={coursesEff} user={user} myEvents={myEvents} hiddenSet={hiddenSet} qDataAll={qDataEff} goToBuilding={goToBuilding} medSessions={medSessions} records={attRecords} setStatus={setAttStatus}/></>}
@@ -1378,7 +1403,7 @@ export default function App(){
         {view==="bmarks"&&(gated("bmarks")?<><MHdr title={t("tool.bmarks")} back={mBack}/>{fg("bmarks")}</>:<><MHdr title={t("tool.bmarks")} back={mBack}/><BookmarkView bmarks={bmarks} mob setView={setView} setCid={setCid} setCh={setCh} courses={coursesEff}/></>)}
         {view==="attendance"&&(gated("attendance")?<><MHdr title={t("nav.attendance")} back={mBack}/>{fg("attendance")}</>:<><MHdr title={t("nav.attendance")} back={mBack}/>{renderAttendance(true)}</>)}
         {view==="search"&&(gated("search")?<><MHdr title={t("nav.search")} back={mBack}/>{fg("search")}</>:<><MHdr title={t("nav.search")} back={mBack}/><SearchView searchQ={searchQ} setSearchQ={setSearchQ} setView={setView} setCid={setCid} setCh={setCh} mob courses={coursesEff}/></>)}
-        {view==="profile"&&<><MHdr title={t("nav.profile")} back={mBack}/><ProfileView mob togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView} agentAccess={agentAccess}/></>}
+        {view==="profile"&&<><MHdr title={t("nav.profile")} back={mBack}/><ProfileView mob barPref={barPref} setBarPref={setBarPref} feelPref={feelPref} setFeelPref={setFeelPref} togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView} agentAccess={agentAccess}/></>}
         {view==="support"&&gated("support")&&<><MHdr title={t("support.title")} back={mBack}/>{fg("support")}</>}
         {view==="support"&&!gated("support")&&<SupportChat embedded mob userId={user?.moodleId||user?.id} langPref={langPref} currentView="support" onClose={mBack}/>}
         {view==="vcampus"&&<><MHdr title={t("nav.vcampus")} back={mBack}/><VirtualCampusView mob user={user}/></>}
@@ -1406,9 +1431,9 @@ export default function App(){
         {view==="festival"&&<><MHdr title={t("festival.title")} back={mBack}/><FestivalView mob loggedIn={acct} onLogin={()=>openLoginSheet({returnTo:"festival"})} goToBuilding={goToBuilding}/></>}
       </div>
       <MiniPlayer mob view={view} ch={ch} onOpen={()=>setView("music")}/>
-      <MNav view={view} setView={setView} ac={ac} unreadN={unreadN} dmUnread={dmUnread} hasMed={medPrimary} guest={auth.status==="guest"}/>
-      <div className="sa-bottom" style={{background:T.bg2,flexShrink:0}}/>
-      {showMembers&&(view==="course"&&cc?<MemberPanel mList={members} onlineList={online} col={cc.col} onClose={()=>setShowMembers(false)}/>:view==="dept"&&cd?<MemberPanel mList={deptMembers} onlineList={online} col={cd.col||T.accent} onClose={()=>setShowMembers(false)}/>:null)}
+      <MNav view={view} setView={tapTab} ac={ac} unreadN={unreadN} dmUnread={dmUnread} hasMed={medPrimary} guest={auth.status==="guest"} glass={glassBar}/>
+      {!glassBar&&<div className="sa-bottom" style={{background:T.bg2,flexShrink:0}}/>}
+      {showMembers&&(view==="course"&&cc?MemberPanel({mList:members,onlineList:online,col:cc.col,onClose:()=>setShowMembers(false)}):view==="dept"&&cd?MemberPanel({mList:deptMembers,onlineList:online,col:cd.col||T.accent,onClose:()=>setShowMembers(false)}):null)}
       {showDeptModal&&<DeptModal user={user} onClose={()=>setDeptModalDone(true)}/>}
       {appLock.locked&&<LockScreen appLock={appLock} onLogout={onLogout}/>}
       {!showDeptModal&&!appLock.locked&&<AnnouncementModal setView={setView}/>}

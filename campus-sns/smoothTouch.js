@@ -1,0 +1,247 @@
+// 操作感「なめらか」（試用）。設定がオンのときだけ App.jsx が読み込み、start() で始めて、返り値で全部やめる。
+// 画面側には目印の属性だけを付けてあり、標準のときは何も起きない。
+//   data-sheet      下から出るシートの板。値が "hold" の間は、引いても閉じない（選んだファイルなどを失わないため）
+//   data-sheet-bg   押すと閉じる背景（板の親か、すぐ隣）
+//   data-sheet-dim  暗くする層が背景と別にあるとき、その層
+//   data-sheet-x    シートを閉じるボタン
+// 閉じる処理そのものは、最後に元の背景や×の click を呼んで、画面側に任せる。
+
+const RESPONSE = 0.36; // バネの速さ（秒）。小さいほど速い
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** 今の位置と速さを持つバネ。動いている途中でも、そこから行き先を変えられる。 */
+class Spring {
+  constructor(x, apply) { this.x = x; this.v = 0; this.apply = apply; this.id = 0; }
+  stop() { cancelAnimationFrame(this.id); this.id = 0; }
+  set(x) { this.stop(); this.x = x; this.v = 0; this.apply(x); }
+  to(target, { v = this.v, damping = 1, done, end = Infinity } = {}) {
+    this.stop(); this.v = v;
+    const w = (2 * Math.PI) / RESPONSE;
+    let last = performance.now();
+    const frame = (now) => {
+      let dt = clamp((now - last) / 1000, 0, 0.064); last = now; // 描画が遅い端末でも、動きまで遅くならないように
+      for (; dt > 0; dt -= 0.002) {
+        const h = Math.min(dt, 0.002);
+        this.v += (-w * w * (this.x - target) - 2 * damping * w * this.v) * h;
+        this.x += this.v * h;
+      }
+      if (this.x >= end) { this.set(end); done?.(); return; }
+      if (Math.abs(this.x - target) < 0.4 && Math.abs(this.v) < 8) { this.set(target); done?.(); return; }
+      this.apply(this.x);
+      this.id = requestAnimationFrame(frame);
+    };
+    this.id = requestAnimationFrame(frame);
+  }
+}
+
+/** 指を離した速さから、止まる場所を見積もる（スクロールの減速と同じ式） */
+const project = (v) => (v / 1000) * 0.998 / (1 - 0.998);
+/** 端を越えた分は、だんだん重くする */
+const rubber = (over, size) => (over * size * 0.55) / (size + 0.55 * over);
+
+// ───────── 下から出るシート ─────────
+
+const sheets = new WeakMap();
+let passClick = false; // 自分で呼んだ click は止めない
+
+const canScroll = (el) => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY);
+const scrollerIn = (target, panel) => {
+  for (let el = target; el; el = el.parentElement) { if (canScroll(el)) return el; if (el === panel) return null; }
+  return null;
+};
+
+function attach(panel) {
+  const bg = panel.closest("[data-sheet-bg]") || panel.parentElement?.querySelector(":scope > [data-sheet-bg]");
+  if (!bg) return null;
+  const dim = bg.querySelector(":scope > [data-sheet-dim]") || bg;
+  const rgba = (getComputedStyle(dim).backgroundColor.match(/[\d.]+/g) || [0, 0, 0, 0]).map(Number);
+  const alpha = rgba[3] ?? 1, base = dim.style.backgroundColor;
+  // もとの出てくる動きは止める（バネと二重に動くため）
+  for (const el of new Set([panel, bg])) if (el.style.animation || el.style.animationName) el.style.animation = "none";
+  let height = panel.offsetHeight || 1, closing = null;
+  const spring = new Spring(0, (y) => {
+    panel.style.translate = y > 0 ? `0 ${y}px` : "";
+    panel.style.willChange = y ? "transform" : ""; // 動いている間だけ独立した層にして、中身を毎コマ描き直さない
+    // 上には動かさず、下端を止めたまま少し伸ばす。動かすと板の下に隙間が見える
+    panel.style.transformOrigin = y < 0 ? "50% 100%" : "";
+    panel.style.scale = y < 0 ? `1 ${1 - y / height}` : "";
+    dim.style.backgroundColor = y > 0 ? `rgba(${rgba[0]},${rgba[1]},${rgba[2]},${alpha * clamp(1 - y / height, 0, 1)})` : base;
+  });
+
+  const open = () => {
+    if (calm()) { panel.animate([{ opacity: 0 }, { opacity: 1 }], 160); return; }
+    spring.set(height); spring.to(0);
+  };
+  /** 下げきってから by（背景か×）を押したことにする。画面側が閉じなかったら、元の位置へ戻す。 */
+  const close = (by, v = 0) => {
+    if (closing) return;
+    closing = by; height = panel.offsetHeight || 1;
+    const finish = () => {
+      passClick = true; try { by.click(); } finally { passClick = false; }
+      setTimeout(() => { if (panel.isConnected && closing) { closing = null; panel.style.opacity = ""; if (spring.x) spring.to(0); } }, 60);
+    };
+    if (calm()) { panel.animate([{ opacity: 1 }, { opacity: 0 }], 140).onfinish = () => { panel.style.opacity = "0"; finish(); }; return; }
+    // 少し先を目指し、見えなくなったところで終える。最後の数pxをゆっくり進む間、後ろが押せないのを防ぐ
+    spring.to(height * 1.08, { v, end: height, done: finish });
+  };
+
+  // 指の動き。中身を読んでいる途中（スクロールが一番上でない）は、シートを動かさずスクロールに任せる
+  let g = null;
+  const start = (e) => {
+    if (e.touches.length > 1) { g = null; return; }
+    const moving = !!spring.id, p = e.touches[0];
+    if (moving) { spring.stop(); closing = null; }
+    height = panel.offsetHeight || 1;
+    const free = moving || !e.target.closest('input[type="range"],canvas,[data-no-drag]');
+    g = free ? { x: p.clientX, y: p.clientY, from: spring.x, on: moving, box: scrollerIn(e.target, panel), log: [[e.timeStamp, p.clientY]] } : null;
+  };
+  const move = (e) => {
+    if (!g) return;
+    const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 6) { g = null; return; }
+      const down = dy > 0 && (!g.box || g.box.scrollTop <= 0), up = dy < 0 && !g.box;
+      if (!down && !up) { if (Math.abs(dy) > 6) g = null; return; }
+      if (!e.cancelable) { g = null; return; }
+      e.preventDefault(); // ここで止めないと、iOSは中身のスクロールを始めてしまう
+      if (Math.abs(dy) < 8) return;
+      g.on = true; g.y += Math.sign(dy) * 8;
+    }
+    if (e.cancelable) e.preventDefault();
+    g.log.push([e.timeStamp, p.clientY]);
+    g.log = g.log.filter((h) => e.timeStamp - h[0] < 90);
+    let y = g.from + p.clientY - g.y;
+    if (y < 0) y = -rubber(-y, height) * 0.25;
+    else if (panel.dataset.sheet === "hold") y = rubber(y, height) * 0.4;
+    spring.x = y; spring.v = 0; spring.apply(y);
+  };
+  const end = (e) => {
+    const s = g; g = null;
+    if (!s?.on) return;
+    const a = s.log[0], b = s.log.at(-1);
+    const v = e.type === "touchend" && b[0] - a[0] > 8 && e.timeStamp - b[0] < 80 ? ((b[1] - a[1]) / (b[0] - a[0])) * 1000 : 0;
+    if (panel.dataset.sheet !== "hold" && spring.x + project(v) > height / 2) close(bg, v);
+    else spring.to(0, { v, damping: Math.abs(v) > 300 ? 0.8 : 1 });
+  };
+  panel.addEventListener("touchstart", start, { passive: true });
+  panel.addEventListener("touchmove", move, { passive: false });
+  panel.addEventListener("touchend", end); panel.addEventListener("touchcancel", end);
+  const detach = () => {
+    spring.stop(); sheets.delete(panel);
+    panel.removeEventListener("touchstart", start); panel.removeEventListener("touchmove", move);
+    panel.removeEventListener("touchend", end); panel.removeEventListener("touchcancel", end);
+    if (panel.isConnected) spring.set(0);
+  };
+  const api = { panel, bg, open, close, detach };
+  sheets.set(panel, api);
+  return api;
+}
+
+function startSheets(offs) {
+  let live = [];
+  const scan = (animate) => {
+    live = live.filter((s) => s.panel.isConnected || (s.detach(), false));
+    for (const panel of document.querySelectorAll("[data-sheet]")) {
+      if (sheets.has(panel)) continue;
+      const s = attach(panel);
+      if (s) { live.push(s); if (animate) s.open(); }
+    }
+  };
+  // 描画の前に呼ばれるので、出てくる前の姿は見えない
+  const mo = new MutationObserver(() => scan(true));
+  scan(false);
+  mo.observe(document.body, { childList: true, subtree: true });
+  let pressed = null; // 指が最初に触れたもの
+  const onDown = (e) => { pressed = e.target; };
+  const onClick = (e) => {
+    if (passClick || !(e.target instanceof Element)) return;
+    const x = e.target.closest("[data-sheet-x]");
+    const s = x ? sheets.get(x.closest("[data-sheet]"))
+      : live.find((s) => e.target === s.bg || (e.target.hasAttribute("data-sheet-dim") && e.target.parentElement === s.bg));
+    if (!s) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    // 長押しなどで出たシートは、指を離したときの click が背景に当たる。背景から押し始めたときだけ閉じる
+    if (!x && e.isTrusted && pressed !== e.target) return;
+    s.close(x || s.bg);
+  };
+  document.addEventListener("pointerdown", onDown, true);
+  document.addEventListener("click", onClick, true);
+  offs.push(() => { mo.disconnect(); document.removeEventListener("pointerdown", onDown, true); document.removeEventListener("click", onClick, true); for (const s of live) s.detach(); });
+}
+
+// ───────── 押した反応 ─────────
+
+const NATIVE = 'button,a[href],[role="button"],[role="tab"],[role="switch"],[role="radio"],summary';
+// 自分で反応するもの（ガラスのバー、地図、音楽の操作など）と、文字を入れるところには手を出さない
+const SKIP = '[data-glass-host],[data-no-press],input,textarea,select,canvas,.leaflet-container,.maplibregl-map,.cb3-full,.callBtn,.mv-act,[class*="takiPlaza"]';
+let ease = "cubic-bezier(.2,.9,.25,1)";
+
+function pressable(target) {
+  if (!(target instanceof Element) || target.closest(SKIP)) return null;
+  let el = target.closest(NATIVE);
+  if (!el) {
+    // onClick だけの箱は、カーソルの形で見分ける。同じ形が続く一番外側が、押せる範囲
+    if (getComputedStyle(target).cursor !== "pointer") return null;
+    for (el = target; el.parentElement && getComputedStyle(el.parentElement).cursor === "pointer"; ) el = el.parentElement;
+  }
+  if (el.disabled || el.getAttribute("aria-disabled") === "true" || el.hasAttribute("data-sheet-bg")) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && r.height < innerHeight * 0.5 ? { el, r } : null;
+}
+
+function press(el, r) {
+  const wide = r.width > innerWidth * 0.6;
+  // 角の丸くない横いっぱいの行は、縮めると左右に隙間が出る。色だけ付ける
+  const row = calm() || (wide && parseFloat(getComputedStyle(el).borderTopLeftRadius) < 6);
+  const prop = row ? "boxShadow" : "scale";
+  const rest = row ? "inset 0 0 0 100vmax rgba(127,140,155,0)" : "1";
+  const down = row ? "inset 0 0 0 100vmax rgba(127,140,155,.18)" : wide ? ".975" : ".94";
+  const at = () => { const v = getComputedStyle(el)[prop]; return v === "none" ? rest : v; };
+  let anim = el.animate([{ [prop]: at() }, { [prop]: down }], { duration: 90, easing: "ease-out", fill: "forwards" });
+  const t0 = performance.now();
+  return () => setTimeout(() => {
+    const now = at(); anim.cancel();
+    anim = el.animate([{ [prop]: now }, { [prop]: rest }], { duration: row ? 260 : 340, easing: row ? "ease-out" : ease });
+  }, Math.max(0, 80 - (performance.now() - t0)));
+}
+
+function startPress(offs) {
+  // 行きすぎず止まるバネを、CSSの linear() に直したもの
+  const pts = Array.from({ length: 25 }, (_, i) => { const x = (i / 24) * 7; return (1 - (1 + x) * Math.exp(-x)).toFixed(4); });
+  pts[24] = "1";
+  if (CSS.supports("transition-timing-function", `linear(${pts})`)) ease = `linear(${pts})`;
+  let cur = null;
+  const down = (e) => {
+    if (e.button || !e.isPrimary) return;
+    up();
+    const hit = pressable(e.target);
+    if (!hit) return;
+    const c = (cur = { x: e.clientX, y: e.clientY, r: hit.r, go: null, off: null, timer: 0 });
+    c.go = () => { clearTimeout(c.timer); c.timer = 0; if (!c.off && hit.el.isConnected) c.off = press(hit.el, hit.r); };
+    // 大きなカードは、スクロールのために触れただけのことが多い。少しだけ待つ
+    if (hit.r.width > innerWidth * 0.6) c.timer = setTimeout(c.go, 55); else c.go();
+  };
+  const up = (e) => {
+    const c = cur; cur = null;
+    if (!c) return;
+    if (c.timer && e?.type === "pointerup") c.go(); // すばやいタップにも反応を返す
+    clearTimeout(c.timer); c.off?.();
+  };
+  const move = (e) => {
+    if (!cur || !e.isPrimary) return;
+    const { r } = cur, out = e.clientX < r.left - 10 || e.clientX > r.right + 10 || e.clientY < r.top - 10 || e.clientY > r.bottom + 10;
+    if (out || (cur.timer && Math.hypot(e.clientX - cur.x, e.clientY - cur.y) > 6)) up(e);
+  };
+  const o = { capture: true, passive: true };
+  const on = { pointerdown: down, pointermove: move, pointerup: up, pointercancel: up };
+  for (const k in on) document.addEventListener(k, on[k], o);
+  offs.push(() => { up(); for (const k in on) document.removeEventListener(k, on[k], o); });
+}
+
+export function start() {
+  const offs = [];
+  startSheets(offs);
+  startPress(offs);
+  return () => offs.forEach((f) => f());
+}

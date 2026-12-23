@@ -263,12 +263,12 @@ function Sheet({ open, onClose, mob, title, children, footer, width = 520 }) {
   }, [open, onClose]);
   if (!open || typeof document === "undefined") return null;
   return createPortal(
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(8,10,20,.48)", display: "flex", alignItems: mob ? "flex-end" : "center", justifyContent: "center", animation: "crFade .15s ease" }}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ width: mob ? "100%" : width, maxWidth: "100%", maxHeight: mob ? "90vh" : "86vh", display: "flex", flexDirection: "column", background: T.bg, borderRadius: mob ? "22px 22px 0 0" : 20, boxShadow: "0 24px 64px rgba(0,0,0,.3)", animation: "crUp .24s cubic-bezier(.2,.8,.2,1)" }}>
+    <div data-sheet-bg="" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(8,10,20,.48)", display: "flex", alignItems: mob ? "flex-end" : "center", justifyContent: "center", animation: "crFade .15s ease" }}>
+      <div data-sheet="" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ width: mob ? "100%" : width, maxWidth: "100%", maxHeight: mob ? "90vh" : "86vh", display: "flex", flexDirection: "column", background: T.bg, borderRadius: mob ? "22px 22px 0 0" : 20, boxShadow: "0 24px 64px rgba(0,0,0,.3)", animation: "crUp .24s cubic-bezier(.2,.8,.2,1)" }}>
         {mob && <div style={{ width: 40, height: 5, borderRadius: 3, background: T.bdL, margin: "8px auto 2px" }} />}
         <div style={{ display: "flex", alignItems: "center", padding: mob ? "8px 18px 10px" : "18px 22px 10px" }}>
           <div style={{ flex: 1, fontSize: 18, fontWeight: 800, color: T.txH }}>{title}</div>
-          <button type="button" onClick={onClose} aria-label={t("common.close")} style={{ width: 32, height: 32, border: "none", borderRadius: "50%", background: T.bg3, color: T.tx, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Icon n="x" s={16} /></button>
+          <button type="button" data-sheet-x="" onClick={onClose} aria-label={t("common.close")} style={{ width: 32, height: 32, border: "none", borderRadius: "50%", background: T.bg3, color: T.tx, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Icon n="x" s={16} /></button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: mob ? "2px 18px 18px" : "2px 22px 20px" }}>{children}</div>
         {footer && <div style={{ display: "flex", gap: 8, padding: mob ? "10px 16px calc(12px + env(safe-area-inset-bottom))" : "12px 22px 18px", borderTop: `1px solid ${T.bd}` }}>{footer}</div>}

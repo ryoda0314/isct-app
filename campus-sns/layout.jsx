@@ -8,6 +8,7 @@ import { openInSystemBrowser } from "./openMaterial.js";
 import { openPastExams } from "./pastExams.js";
 import { openLmsPage } from "./plugins/portalWebView.js";
 import { useCareerVisible } from "./careerAccess.js";
+import { GlassNav } from "./components/GlassNav.jsx";
 // ============================================================
 
 const SideItem=({icon,label,on,click,badge,compact})=>(
@@ -248,13 +249,14 @@ const DChan=({course,dept,ch,setCh,online=[],members=[],compact=false})=>{
 // ============================================================
 
 // guest: ログインしていない人。課題・DM（ログイン前提）の代わりに「しらべる」を出す（ログインした人は今のまま）
-const MNav=({view,setView,ac,unreadN,dmUnread,hasMed=false,guest=false})=>{
+const MNav=({view,setView,ac,unreadN,dmUnread,hasMed=false,guest=false,glass=false})=>{
   const moreViews=["lookup","career","tasks","dm","friends","notif","calendar","grades","pomo","events","reviews","bmarks","search","profile","courseSelect","course","dept","circles","languages","admin","acadCal","exams","freeroom","freshman","festival","reg","ttbuild","med-tt","timetable","pocket","vcampus","takiplaza","gym","tsubame","train","library","pdftools","notes","music","grading","qr","attendance","textbooks","lecrec"];
   const ttId=hasMed?"med-tt":"timetable";
   const tabs=guest
     ?[{id:"home",i:I.home,l:t("nav.home")},{id:ttId,i:I.cal,l:t("nav.timetable")},{id:"lookup",i:I.search,l:t("nav.lookup")},{id:"navigation",i:I.map,l:t("nav.map")},{id:"moreMenu",i:I.more,l:t("nav.more")}]
     :[{id:"home",i:I.home,l:t("nav.home")},{id:ttId,i:I.cal,l:t("nav.timetable")},{id:"tasks",i:I.tasks,l:t("nav.tasks"),b:ac},{id:"navigation",i:I.map,l:t("nav.map")},{id:"dm",i:I.mail,l:"DM",b:dmUnread},{id:"moreMenu",i:I.more,l:t("nav.more"),b:unreadN}];
   const isMore=moreViews.includes(view)&&!tabs.some(n=>n.id===view);
+  if(glass)return <GlassNav tabs={tabs} view={view} isMore={isMore} setView={setView}/>;
   return(
   <nav className="mnav" style={{display:"flex",background:T.bg2,borderTop:`1px solid ${T.bd}`,flexShrink:0}}>
     {tabs.map(n=>{
@@ -387,7 +389,7 @@ const MoreMenu=({setView,unreadN,pendingFriendCount=0,dmUnread=0,isAdmin=false,g
     </button>
   );
   return(
-    <div style={{flex:1,overflowY:"auto",padding:12}}>
+    <div style={{flex:1,overflowY:"auto",padding:"12px 12px calc(12px + var(--gnav-pad,0px))"}}>
       <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",marginBottom:14,borderRadius:10,background:T.bg2,border:`1px solid ${T.bd}`}}>
         <span style={{color:T.txD,display:"flex"}} aria-hidden="true">{I.search}</span>
         <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={t("more.searchPh")} aria-label={t("more.searchPh")}

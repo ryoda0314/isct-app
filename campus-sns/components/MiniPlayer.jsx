@@ -52,7 +52,7 @@ export function MiniPlayer({ mob = false, view, ch, onOpen }) {
   const pct = dur > 0 ? Math.min(100, (currentTime / dur) * 100) : 0;
 
   // モバイル: 下部ナビ(高さ ~56) + セーフエリアの上に少し浮かせて配置
-  const bottom = mob ? "calc(56px + env(safe-area-inset-bottom, 0px) + 6px)" : 10;
+  const bottom = mob ? "var(--gnav, calc(56px + env(safe-area-inset-bottom, 0px) + 6px))" : 10;
 
   // スワイプ進捗 0→1。これに連動して幅・角丸・不透明度を変化させ、ピル(最小表示)へ連続的に変形させる
   const swipeP = Math.min(1, Math.abs(dragX) / 180);

@@ -115,8 +115,8 @@ function RoomScheduleModal({ sel, occ, quarter, year, mob, nowDay, nowSlot, nowA
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.45)", display: "flex", alignItems: mob ? "flex-end" : "center", justifyContent: "center", padding: mob ? 0 : 24 }}>
-      <div role="dialog" aria-modal="true" aria-label={room} onClick={(e) => e.stopPropagation()} style={{
+    <div data-sheet-bg="" onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.45)", display: "flex", alignItems: mob ? "flex-end" : "center", justifyContent: "center", padding: mob ? 0 : 24 }}>
+      <div data-sheet="" role="dialog" aria-modal="true" aria-label={room} onClick={(e) => e.stopPropagation()} style={{
         width: "100%", maxWidth: 520, maxHeight: mob ? "88%" : "90%", overflowY: "auto", background: T.bg2,
         borderRadius: mob ? "16px 16px 0 0" : 16, boxShadow: "0 24px 60px rgba(0,0,0,.35)", paddingBottom: mob ? "env(safe-area-inset-bottom)" : 0,
       }}>
@@ -129,7 +129,7 @@ function RoomScheduleModal({ sel, occ, quarter, year, mob, nowDay, nowSlot, nowA
               {bName}{fl !== "階不明" ? ` ・ ${fl}` : ""} ・ {t("freeroom.modalSubtitle", { year, quarter, free: freeN })}
             </div>
           </div>
-          <button onClick={onClose} aria-label="close" style={{ width: 32, height: 32, borderRadius: 16, background: T.bg3, border: "none", color: T.tx, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{I.x}</button>
+          <button data-sheet-x="" onClick={onClose} aria-label="close" style={{ width: 32, height: 32, borderRadius: 16, background: T.bg3, border: "none", color: T.tx, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{I.x}</button>
         </div>
 
         {/* 週間の表 */}

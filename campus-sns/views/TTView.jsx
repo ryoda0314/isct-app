@@ -171,7 +171,7 @@ export const TTView=(_p)=>{
           <EditBtn/><MergeBtn/><RefreshBtn/>
         </div>
       </header>
-      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:8}}>
+      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"8px 8px calc(8px + var(--gnav-pad,0px))"}}>
         <PastBanner/><BuildCta/>
         {isPast&&pastTTLoading&&!pastData?null:<><div style={{display:"grid",gridTemplateColumns:"32px repeat(5,1fr)",gridTemplateRows:"auto repeat(5,1fr)",gap:2}}>
           <div/>

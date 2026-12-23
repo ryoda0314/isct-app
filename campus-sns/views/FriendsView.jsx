@@ -135,8 +135,8 @@ export const FriendsView=({mob,setView,friends,pending,sent,loading,pendingCount
 
   const ModalWrap=({children,onClose})=>(
     <>
-      <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:100,animation:"fdIn .15s ease"}}/>
-      <div style={{position:"fixed",bottom:0,left:0,right:0,maxHeight:"75vh",background:T.bg2,borderRadius:"16px 16px 0 0",zIndex:101,display:"flex",flexDirection:"column",animation:"slideUp .25s ease",
+      <div data-sheet-bg="" onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.5)",zIndex:100,animation:"fdIn .15s ease"}}/>
+      <div data-sheet="" style={{position:"fixed",bottom:0,left:0,right:0,maxHeight:"75vh",background:T.bg2,borderRadius:"16px 16px 0 0",zIndex:101,display:"flex",flexDirection:"column",animation:"slideUp .25s ease",
         ...(mob?{}:{left:"50%",right:"auto",bottom:"auto",top:"50%",transform:"translate(-50%,-50%)",width:420,maxHeight:"70vh",borderRadius:16})}}>
         <style>{`@keyframes fdIn{from{opacity:0}to{opacity:1}}@keyframes slideUp{from{transform:${mob?"translateY(100%)":"translate(-50%,-40%)"};opacity:${mob?1:0}}to{transform:${mob?"translateY(0)":"translate(-50%,-50%)"};opacity:1}}`}</style>
         {mob&&<div style={{width:36,height:4,borderRadius:2,background:T.bg4,margin:"12px auto 0"}}/>}
@@ -149,7 +149,7 @@ export const FriendsView=({mob,setView,friends,pending,sent,loading,pendingCount
       <div style={{padding:"12px 16px 0",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
           <span style={{fontSize:16,fontWeight:700,color:T.txH}}>{t("friends.addFriend")}</span>
-          <button onClick={()=>{setAddOpen(false);setScanning(false);}} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:4}}>{I.x}</button>
+          <button data-sheet-x="" onClick={()=>{setAddOpen(false);setScanning(false);}} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:4}}>{I.x}</button>
         </div>
         <div style={{display:"flex",gap:0,borderBottom:`1px solid ${T.bd}`}}>
           {addTabs.map(t=>{const active=addTab===t.id;return <button key={t.id} onClick={()=>setAddTab(t.id)} style={{flex:1,padding:"8px 0",border:"none",background:"transparent",cursor:"pointer",borderBottom:active?`2px solid ${T.accent}`:"2px solid transparent",display:"flex",alignItems:"center",justifyContent:"center",gap:4}}>
@@ -259,7 +259,7 @@ export const FriendsView=({mob,setView,friends,pending,sent,loading,pendingCount
       <div style={{padding:"12px 16px 0",flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
           <span style={{fontSize:16,fontWeight:700,color:T.txH}}>{t("friends.createGroup")}</span>
-          <button onClick={()=>setGrpOpen(false)} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:4}}>{I.x}</button>
+          <button data-sheet-x="" onClick={()=>setGrpOpen(false)} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:4}}>{I.x}</button>
         </div>
         <input value={grpName} onChange={e=>setGrpName(e.target.value)} placeholder={t("friends.groupName")} autoFocus
           style={{width:"100%",padding:"10px 12px",borderRadius:10,border:`1.5px solid ${T.bd}`,background:T.bg3,color:T.txH,fontSize:14,outline:"none",fontFamily:"inherit",marginBottom:12,boxSizing:"border-box"}}/>
