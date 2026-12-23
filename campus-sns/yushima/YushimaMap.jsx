@@ -8,12 +8,13 @@ import { byId, campusBounds, defaultStart, exteriorView, network, overviewStops,
 
 const pathData=ring=>"M"+ring.map(p=>p.join(" ")).join("L");
 const contextPlan=<g aria-hidden="true">
-  <path d={blocks.map(b=>pathData(b[3])+"Z").join("")} fill="#cdcfcb" stroke="#b7bcb7" strokeWidth=".45"/>
-  <path d={streets.map(s=>pathData(s[2])).join("")} fill="none" stroke="#faf8f2" strokeWidth="4"/>
+  <path className="plan-blocks" d={blocks.map(b=>pathData(b[3])+"Z").join("")} fill="#cdcfcb" stroke="#b7bcb7" strokeWidth=".45"/>
+  <path className="plan-streets" d={streets.map(s=>pathData(s[2])).join("")} fill="none" stroke="#faf8f2" strokeWidth="4"/>
 </g>;
 const {PlanMap,WalkMinimap}=createPlanMaps({
   name:"湯島キャンパス",buildings,areas,paths,campusBounds,places,contextPlan,groundColor:"#e5e3d9",labelZoom:200,
   district:Object.fromEntries(buildings.map(b=>[b.district,/病院|医科|歯科/.test(b.district)?"#a0b5c2":"#b8b1a4"])),
+  areaOf:d=>/病院/.test(d)?"west":/医科/.test(d)?"south":/歯科/.test(d)?"ishikawa":"central",
 });
 const campus={
   name:"湯島キャンパス",mapTitle:"湯島キャンパス",places,byId,defaultStart,exteriorView,network,overviewStops,searchPlaces,
@@ -29,4 +30,4 @@ const campus={
     ["国土地理院 標高タイル","https://maps.gsi.go.jp/development/ichiran.html#dem"],
   ],
 };
-export default function YushimaMap() {return <CampusExplorer campus={campus}/>;}
+export default function YushimaMap(props) {return <CampusExplorer campus={campus} {...props}/>;}

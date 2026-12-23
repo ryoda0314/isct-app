@@ -2,6 +2,7 @@
 // ベクターで描く（データ: campusBasemapData.js = OSM 由来 + アプリの通路グラフ WAYPOINTS/EDGES）。
 // Leaflet の地図インスタンスに重ねて使う。leaflet-rotate の回転にも追従する。
 import { CAMPUS_BOUNDARY, ENTRANCES, SPOTS, WAYPOINTS, EDGES } from "./hooks/useLocationSharing.js";
+import { drawGround, drawCutting } from "./campusGround2d.js";
 
 // 3D表示（campusMap3d.js）でも同じ配色・線幅を使う
 export const PALETTES = {
@@ -21,6 +22,33 @@ export const PALETTES = {
     bld: "#262c35", bldMuted: "#1f242b", bldStroke: "#3b4450", bldShadow: "rgba(0,0,0,0.4)",
     label: "#b3bfcc", labelMuted: "#6c7886", halo: "#171b20", station: "#e6ebf1", stationBg: "#262c35",
   },
+};
+
+// 新しいデザイン（試用）の2D地図の配色。3D表示は上の PALETTES のまま。
+// 地面・緑・水をはっきり分け、建物は地区ごとに淡く色を付ける。塗りは淡く、名前は同じ色みの濃い色にして読みやすくする
+const VIVID = {
+  light: {
+    ...PALETTES.light,
+    outside: "#e4eaf0", campus: "#faf6ec", campusEdge: "#dccfae",
+    park: "#c9e8b5", pitch: "#aedd98", track: "#eac0a0", wood: "#a9d698", water: "#a8d5f5",
+    streetCase: "#cbd5df", majorCase: "#e6cd8c", major: "#fff0c4", walkCase: "#e3d8c0", walk: "#ffffff",
+    rail: "#8d9aa9", platform: "#b9c4d0", bldMuted: "#eef0f2", bldShadow: "rgba(60,50,30,0.16)", labelMuted: "#7d8b99",
+  },
+  dark: {
+    ...PALETTES.dark,
+    outside: "#12161b", campus: "#1e1f1f", campusEdge: "#3a372c",
+    park: "#22402a", pitch: "#2a4d30", track: "#4d372a", wood: "#1f3a27", water: "#1d3a55",
+    majorCase: "#16130c", major: "#4a4229", walk: "#3a3f45", labelMuted: "#8794a2",
+  },
+};
+export const AREA = { central: "#d49a2a", west: "#3b82f0", south: "#8763e6", eastnorth: "#22a3c4", midori: "#4ba64a", ishikawa: "#159a82", facility: "#f0803a", rose: "#dc5f8c" };
+/** 地区の色から、建物の面・縁・名前の色を作る */
+export const areaPaint = (cat, dark, pal = VIVID[dark ? "dark" : "light"]) => {
+  const c = AREA[cat];
+  if (!c) return { fill: pal.bld, edge: pal.bldStroke, text: null };
+  return dark
+    ? { fill: mixHex(c, pal.bld, 0.3), edge: mixHex(c, pal.bld, 0.62), text: mixHex(c, "#ffffff", 0.38) }
+    : { fill: mixHex(c, "#ffffff", 0.24), edge: mixHex(c, "#ffffff", 0.62), text: mixHex(c, "#101a28", 0.42) };
 };
 
 // 実際の幅(m)。ズームに応じて px に直す（最小幅は確保）
@@ -92,12 +120,13 @@ export function isDarkColor(hex) {
 /**
  * @param L       window.L
  * @param map     L.Map
- * @param data    BASEMAP（campusBasemapData.js）
- * @param opts    { dark, accent, onSpotClick(spotId) }
+ * @param data    BASEMAP（campusBasemapData.js）。vivid のとき ground（campusGround2dData.js の GROUND）があれば、3Dの地面も描く
+ * @param opts    { dark, accent, vivid（地区ごとに色を付ける）, onSpotClick(spotId) }
  */
-export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c868", onSpotClick } = {}) {
+export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c868", vivid = false, onSpotClick } = {}) {
   ensureCss();
-  const pal = dark ? PALETTES.dark : PALETTES.light;
+  const pal = (vivid ? VIVID : PALETTES)[dark ? "dark" : "light"];
+  const paint = (id) => (vivid ? areaPaint(spotById[id]?.cat, dark, pal) : { fill: pal.bld, edge: pal.bldStroke, text: null });
   const container = map.getContainer();
   const prevBg = container.style.background;
   container.style.background = pal.outside;
@@ -146,15 +175,19 @@ export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c
   const fillLayers = {};
   const lineOpt = { ...base, lineCap: "round", lineJoin: "round", fill: false };
   lineKinds.forEach(([k, list]) => {
-    caseLayers[k] = add(L.polyline(list, { ...lineOpt, color: k === "walk" ? pal.walkCase : pal.streetCase, opacity: 1 }));
+    caseLayers[k] = add(L.polyline(list, { ...lineOpt, color: k === "walk" ? pal.walkCase : (k === "major" && pal.majorCase) || pal.streetCase, opacity: 1 }));
   });
   lineKinds.forEach(([k, list]) => {
-    fillLayers[k] = add(L.polyline(list, { ...lineOpt, color: k === "walk" ? pal.walk : pal.street, opacity: 1 }));
+    fillLayers[k] = add(L.polyline(list, { ...lineOpt, color: k === "walk" ? pal.walk : (k === "major" && pal.major) || pal.street, opacity: 1 }));
   });
 
-  // 線路（地下区間は控えめな破線）
-  if (data.rail.tunnel.length) add(L.polyline(data.rail.tunnel, { ...lineOpt, color: pal.rail, weight: 2.5, opacity: 0.55, dashArray: "4 6" }));
-  if (data.platforms.length) add(L.polygon(data.platforms.map((p) => [p]), { ...base, stroke: false, fillColor: pal.platform, fillOpacity: 1 }));
+  // 3Dマップの舗装・デッキ・植え込みなど。掘割の底 → 地面 → 線路 → 橋 の順に重ねる
+  if (vivid && data.ground) drawCutting(L, data.ground, { dark, renderer: rBase, add });
+  const ground = vivid && data.ground ? drawGround(L, map, data.ground, { dark, renderer: rBase, add }) : null;
+
+  // 線路（地下区間は控えめな破線）。新しいデザインでは、地面の下の線路とホームは描かない（2026-12-23 ユーザーの希望）
+  if (!vivid && data.rail.tunnel.length) add(L.polyline(data.rail.tunnel, { ...lineOpt, color: pal.rail, weight: 2.5, opacity: 0.55, dashArray: "4 6" }));
+  if (!vivid && data.platforms.length) add(L.polygon(data.platforms.map((p) => [p]), { ...base, stroke: false, fillColor: pal.platform, fillOpacity: 1 }));
   let railCase = null;
   let railDash = null;
   if (data.rail.surface.length) {
@@ -162,17 +195,20 @@ export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c
     railDash = add(L.polyline(data.rail.surface, { ...lineOpt, color: pal.railDash, weight: 1.6, opacity: 1, dashArray: "7 7", lineCap: "butt" }));
   }
 
+  ground?.over(); // 線路をまたぐ橋
+
   // 建物：影（南東へ少しずらした面）→ 本体
   const SH = [-0.0000085, 0.0000065];
-  const shadowRings = data.buildings.map((b) => [b.p.map(([a, c]) => [a + SH[0], c + SH[1]])]);
+  // 色を付けるときは中庭をくり抜く（影の色で濁らないように）
+  const shadowRings = data.buildings.map((b) => [b.p, ...(vivid ? b.h || [] : [])].map((ring) => ring.map(([a, c]) => [a + SH[0], c + SH[1]])));
   add(L.polygon(shadowRings, { renderer: rBuild, interactive: false, stroke: false, fillColor: pal.bldShadow, fillOpacity: 1 }));
 
   const bySpot = new Map(); // spotId -> [polygon]
   data.buildings.forEach((b) => {
-    const mapped = !!b.s;
+    const mapped = !!b.s, c = paint(b.s);
     const poly = add(L.polygon([b.p, ...(b.h || [])], {
       renderer: rBuild, interactive: mapped, bubblingMouseEvents: false, className: mapped ? `cb-bld cb-spot-${b.s}` : "cb-bld",
-      color: pal.bldStroke, weight: 1, fillColor: mapped ? pal.bld : pal.bldMuted, fillOpacity: 1,
+      color: mapped ? c.edge : pal.bldStroke, weight: 1, fillColor: mapped ? c.fill : pal.bldMuted, fillOpacity: 1,
     }));
     if (mapped) {
       [b.s, ...(b.o || [])].forEach((id) => {
@@ -191,7 +227,8 @@ export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c
     if (!full) return;
     const short = s ? s.short : "";
     const cls = ["cb-lbl", s ? "" : "cb-un", b.r < 5 ? "cb-sm" : ""].filter(Boolean).join(" ");
-    const html = `<div class="${cls}" data-spot="${esc(b.s || "")}">${short ? `<span class="cb-s">${esc(short)}</span>` : ""}<span class="cb-f">${esc(full)}</span></div>`;
+    const ink = s && paint(b.s).text;
+    const html = `<div class="${cls}" data-spot="${esc(b.s || "")}"${ink ? ` style="--cb-label:${ink}"` : ""}>${short ? `<span class="cb-s">${esc(short)}</span>` : ""}<span class="cb-f">${esc(full)}</span></div>`;
     const m = add(L.marker(b.c, { pane: "cbLabel", interactive: false, keyboard: false, icon: L.divIcon({ className: "", html, iconSize: [0, 0] }) }));
     if (b.s) labelEls.set(b.s, m);
   });
@@ -208,6 +245,7 @@ export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c
       fillLayers[k].setStyle({ weight: w });
       caseLayers[k].setStyle({ weight: w + (k === "walk" ? 1.6 : 2) });
     });
+    ground?.zoom(mpp, z);
     const rw = Math.max(3, Math.min(9, 3 / mpp));
     railCase?.setStyle({ weight: rw });
     railDash?.setStyle({ weight: Math.max(1.2, rw * 0.32) });
@@ -226,7 +264,8 @@ export function createCampusBasemap(L, map, data, { dark = false, accent = "#28c
     setHighlight(id) {
       if (highlighted === id) return;
       if (highlighted) {
-        (bySpot.get(highlighted) || []).forEach((p) => p.setStyle({ fillColor: pal.bld, color: pal.bldStroke, weight: 1 }));
+        const c = paint(highlighted);
+        (bySpot.get(highlighted) || []).forEach((p) => p.setStyle({ fillColor: c.fill, color: c.edge, weight: 1 }));
         labelEls.get(highlighted)?.getElement()?.querySelector(".cb-lbl")?.classList.remove("cb-hl");
       }
       highlighted = id && bySpot.has(id) ? id : null;

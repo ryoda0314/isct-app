@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { TimetableLook } from "./TimetableLook.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 export const TTView=(_p)=>{
@@ -162,6 +163,10 @@ export const TTView=(_p)=>{
     </div>;
     return null;
   };
+  if(mob&&LK)return <TimetableLook days={days} pdLabel={pdLabel} pdTimes={pdTimes} cells={cellEntries} todayIdx={todayIdx} courses={curC} count={cnt}
+    open={co=>{setCid(co.id);setCh("materials");setView("course");}} go={goToBuilding} quarter={quarter} setQuarter={setQuarter} year={_yr} years={_yrOpts}
+    setYear={y=>{_setYr(y);try{localStorage.setItem("tty",String(y));}catch{}}} merged={merged} toggleMerged={toggleMerged} onRefresh={onRefresh} refresh={handleRefresh} refreshing={refreshing}
+    onEdit={onEdit} banner={<><PastBanner/><BuildCta/></>} hideGrid={isPast&&pastTTLoading&&!pastData}/>;
   /* --- mobile: grid (rows=periods, cols=days) with vertical scroll --- */
   if(mob){
     return(<>

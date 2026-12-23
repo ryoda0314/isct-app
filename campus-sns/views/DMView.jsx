@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
+import { pushInside, popInside } from "../screenNav.js";
+import { MHdr } from '../components/ScreenHeader.jsx';
+import { Card, Row, Round } from '../components/LookKit.jsx';
 import { t } from "../i18n.js";
 import { I } from '../icons.jsx';
 import { Av, Tx, Loader, msgPreview } from '../shared.jsx';
@@ -172,6 +175,7 @@ export const DMView=({mob,setView,friends=[],groups=[],leaveGroup,markDMSeen,cre
   const uid=user?.moodleId||user?.id;
 
   /* ── Chat view (DM or Group) ── */
+  const lk=LK&&mob;
   if(sel){
     const isGroup=sel.type==='group';
     const convData=conversations.find(c=>c.id===sel.id)||sel;
@@ -185,7 +189,10 @@ export const DMView=({mob,setView,friends=[],groups=[],leaveGroup,markDMSeen,cre
 
     return(
       <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
-        <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",borderBottom:`1px solid ${T.bd}`,background:T.bg2}}>
+        {lk&&<MHdr title={headerName} sub={isGroup?t("dm.memberCount",{n:sel.memberCount}):null} icon={<Av u={headerAv} sz={32} st={!isGroup} uid={!isGroup?convData.withId:undefined}/>} back={()=>popInside(()=>setSel(null))} right={<>
+          {!isGroup&&convData.withId&&<Round label={t("call.start")} onClick={()=>startCall({id:convData.withId,name:headerName,av:convData.withAvatar,col:convData.withColor})}><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.3 1l-2.2 2.2z"/></svg></Round>}
+          {isGroup&&leaveGroup&&<button onClick={async()=>{await leaveGroup(sel.id);setSel(null);}} style={{border:"none",background:"none",color:T.red,fontSize:16,padding:"8px 4px",cursor:"pointer"}}>{t("dm.leave")}</button>}</>}/>}
+        <div style={{display:lk?"none":"flex",alignItems:"center",gap:8,padding:"8px 12px",borderBottom:`1px solid ${T.bd}`,background:T.bg2}}>
           <button onClick={()=>setSel(null)} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex"}}>{I.back}</button>
           <Av u={headerAv} sz={28} st={!isGroup} uid={!isGroup?convData.withId:undefined}/>
           <div style={{flex:1,minWidth:0}}>
@@ -286,8 +293,8 @@ export const DMView=({mob,setView,friends=[],groups=[],leaveGroup,markDMSeen,cre
             </div>
           ))}
         </div>}
-        <div style={{padding:"8px 10px",borderTop:`1px solid ${T.bd}`,background:T.bg2}}>
-          <div style={{display:"flex",gap:6,alignItems:"center",padding:"3px 3px 3px 6px",borderRadius:20,background:T.bg3,border:`1px solid ${T.bd}`}}>
+        <div style={{padding:"8px 10px",borderTop:lk?"none":`1px solid ${T.bd}`,background:lk?T.bg:T.bg2}}>
+          <div style={{display:"flex",gap:6,alignItems:"center",padding:"3px 3px 3px 6px",borderRadius:20,background:lk?T.bg2:T.bg3,border:`1px solid ${T.bd}`}}>
             {!isGroup&&<button onClick={()=>setShowStamps(s=>!s)} title={t("dm.stamps")} style={{width:32,height:32,borderRadius:"50%",border:"none",background:showStamps?`${T.accent}22`:"transparent",color:showStamps?T.accent:T.txD,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",flexShrink:0}}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10"/><path d="M21 15l-6 6"/><path d="M21 15h-4a2 2 0 0 0-2 2v4"/></svg>
             </button>}
@@ -364,6 +371,26 @@ export const DMView=({mob,setView,friends=[],groups=[],leaveGroup,markDMSeen,cre
     ...groups.map(g=>({kind:'group',ts:tsOf(g.lastMessage?.ts),g})),
     ...conversations.map(conv=>{const last=conv.msgs[conv.msgs.length-1];return {kind:'dm',ts:tsOf(last?.ts),conv,last};}),
   ].sort((a,b)=>b.ts-a.ts);
+
+  if(lk)return(<>
+    <MHdr large title="DM" right={<Round label={t("dm.friendList")} onClick={()=>setView("friends")}>{I.users}</Round>}/>
+    <div style={{flex:1,overflowY:"auto",padding:"4px 16px 24px"}}>
+      {loading&&<Loader msg={t("dm.loadingDM")} size="sm"/>}
+      <Card>{convItems.map((it,i)=>{
+        const g=it.kind==='group'?it.g:null,conv=it.conv,last=it.last;
+        const when=x=><span style={{alignSelf:"flex-start",paddingTop:4,fontSize:14,color:T.txD,whiteSpace:"nowrap"}}>{x?fT(new Date(x)):""}</span>;
+        return g?<Row key={`g_${g.id}`} first={i===0} strong style={{minHeight:74}} title={g.name} trail={when(g.lastMessage?.ts)}
+            sub={g.lastMessage?`${g.lastMessage.senderName}: ${msgPreview(g.lastMessage.text)}`:t("dm.memberGroup",{n:g.memberCount})}
+            lead={<span style={{width:48,height:48,borderRadius:24,background:g.color||T.accent,color:"#fff",fontSize:19,fontWeight:600,display:"flex",alignItems:"center",justifyContent:"center"}}>{g.avatar||g.name?.[0]||'G'}</span>}
+            onClick={()=>pushInside(()=>setSel({type:'group',id:g.id,name:g.name,avatar:g.avatar,color:g.color,memberCount:g.memberCount,members:g.members}))}/>
+          :<Row key={conv.id} first={i===0} strong style={{minHeight:74}} title={conv.withName||'?'} trail={when(last?.ts)}
+            sub={last?.call_meta?callLogView(last.call_meta,last.uid===uid).label:last?.stamp_id?t("dm.stampPreview"):msgPreview(last?.text)}
+            lead={<Av u={{name:conv.withName||'?',av:conv.withAvatar||'?',col:conv.withColor||'#888'}} sz={48} st/>}
+            onClick={()=>{pushInside(()=>setSel({type:'dm',...conv}));markDMSeen?.(conv.id);markRead(conv.id);}}/>;
+      })}</Card>
+      {!loading&&convItems.length===0&&<div style={{textAlign:"center",padding:"56px 20px",color:T.txD,fontSize:16}}>{t("dm.empty")}</div>}
+    </div>
+  </>);
 
   return(
     <div style={{flex:1,overflowY:"auto",padding:12}}>

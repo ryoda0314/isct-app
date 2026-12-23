@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import { lookColors } from "./look.js";
 
 // ── ベーステーマ ──────────────────────────────────
 
@@ -254,13 +255,15 @@ const ThemeCtx = createContext();
 const useTheme = () => useContext(ThemeCtx);
 
 export let T = TSUBAME;
+/** 新しいデザイン（試用）を使っているか。スマホの画面だけが見る */
+export let LK = false;
 
 let _accentId = "default";
 
 // ブランド・季節テーマはアクセントカラー固定（テーマ自体がカラーを持つ）
 const FIXED_ACCENT_MODES = new Set(["titech","tmdu","scitokyo","tsubame","sakura","shinryoku","koyo","yuki","lavender","mint","sky","peach","lemon","coral","mizukumori"]);
 
-export const updateT = (mode, accentId) => {
+export const updateT = (mode, accentId, look = false) => {
   if (accentId !== undefined) _accentId = accentId;
   const base = { ...(BASES[mode] || DARK) };
 
@@ -274,7 +277,8 @@ export const updateT = (mode, accentId) => {
       base.accentSoft = accentSoft;
     }
   }
-  T = base;
+  LK = look;
+  T = look ? lookColors(base) : base;
 };
 
 // light系テーマの判定

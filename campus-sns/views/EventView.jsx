@@ -1,4 +1,4 @@
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
 import { t } from "../i18n.js";
 import { Tag, Tx } from '../shared.jsx';
 import { evCat } from '../data.js';
@@ -16,7 +16,7 @@ export const EventView=({events,mob,rsvps={},onRsvp})=>{
   const multiDay=(s,e)=>e&&(s.getFullYear()!==e.getFullYear()||s.getMonth()!==e.getMonth()||s.getDate()!==e.getDate());
   return(
     <div style={{flex:1,overflowY:"auto",padding:12}}>
-      <div style={{fontWeight:700,color:T.txH,fontSize:14,marginBottom:10}}>{t("event.title")}</div>
+      {!LK&&<div style={{fontWeight:700,color:T.txH,fontSize:14,marginBottom:10}}>{t("event.title")}</div>}
       {sorted.map(ev=>{const ec=evCat[ev.cat];const myRsvp=rsvps[ev.id];const md=multiDay(ev.date,ev.end);return(
         <div key={ev.id} style={{padding:12,borderRadius:10,background:T.bg2,border:`1px solid ${T.bd}`,marginBottom:8,borderLeft:`3px solid ${ec?.c||T.accent}`}}>
           <div style={{display:"flex",justifyContent:"space-between",marginBottom:4}}><Tag color={ec?.c}>{ec?.l}</Tag><span style={{fontSize:12,color:T.txD}}>{fDS(ev.date)}{md&&`〜${fDS(ev.end)}`}</span></div>

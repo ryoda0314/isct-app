@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
 import { t, locCal } from "../i18n.js";
 import { getAcademicInfo } from "../academicCalendar.js";
 
@@ -56,8 +56,8 @@ export const AcademicCalendarView=({mob})=>{
     <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:mob?"0 0 20px":0}}>
       <div style={{maxWidth:640,margin:"0 auto",padding:"0 16px"}}>
         {/* Sticky Header */}
-        <div style={{position:"sticky",top:0,zIndex:10,background:T.bg,paddingTop:mob?"env(safe-area-inset-top)":0}}>
-          <div style={{padding:"12px 0 6px",display:"flex",alignItems:"center",gap:10}}>
+        <div style={{position:"sticky",top:0,zIndex:10,background:T.bg,paddingTop:mob&&!LK?"env(safe-area-inset-top)":0}}>
+          <div style={{padding:"12px 0 6px",display:LK?"none":"flex",alignItems:"center",gap:10}}>
             <div style={{width:36,height:36,borderRadius:10,background:`${T.accent}15`,display:"flex",alignItems:"center",justifyContent:"center"}}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={T.accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
             </div>

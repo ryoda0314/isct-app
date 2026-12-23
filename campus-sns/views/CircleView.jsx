@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
+import { MHdr } from "../components/ScreenHeader.jsx";
+import { Seg } from "../components/LookKit.jsx";
 import { t } from '../i18n.js';
 import { I } from '../icons.jsx';
 import { Av, Tx } from '../shared.jsx';
@@ -8,7 +10,7 @@ import { useCurrentUser } from '../hooks/useCurrentUser.js';
 import { useTyping } from '../hooks/useTyping.js';
 
 /* ── Mobile Header ── */
-const Hdr = ({ title, back, right }) => (
+const Hdr = ({ title, back, right }) => LK ? <MHdr title={title} back={back} right={right} /> : (
   <header style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 'env(safe-area-inset-top) 12px 0', minHeight: 46, borderBottom: `1px solid ${T.bd}`, flexShrink: 0, background: T.bg2 }}>
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', height: 46 }}>
       {back && <button onClick={back} style={{ background: 'none', border: 'none', color: T.txD, cursor: 'pointer', display: 'flex', padding: 4, flexShrink: 0 }}>{I.back}</button>}
@@ -1670,7 +1672,8 @@ export const CircleView = ({ mob, circles = [], messages = {}, discover = [], se
         {/* ── Panel 0: Circle list ── */}
         <Panel show={true} active={level === 0} direction="left">
           <Hdr title={t('nav.circles')} back={onBack} />
-          <div style={{ display: 'flex', borderBottom: `1px solid ${T.bd}`, background: T.bg2, flexShrink: 0 }}>
+          {LK && <div style={{ padding: '4px 16px 10px', flexShrink: 0 }}><Seg value={tab} onChange={setTab} label={t('nav.circles')} items={[{ id: 'my', l: t('circle.tabJoined') }, { id: 'discover', l: t('circle.tabDiscover') }, { id: 'create', l: t('circle.tabCreate') }]} /></div>}
+          <div style={{ display: LK ? 'none' : 'flex', borderBottom: `1px solid ${T.bd}`, background: T.bg2, flexShrink: 0 }}>
             {[{ id: 'my', l: t('circle.tabJoined') }, { id: 'discover', l: t('circle.tabDiscover') }, { id: 'create', l: t('circle.tabCreate') }].map(tb => (
               <button key={tb.id} onClick={() => setTab(tb.id)} style={{ flex: 1, padding: '10px 0', border: 'none', borderBottom: tab === tb.id ? `2px solid ${T.accent}` : '2px solid transparent', background: 'transparent', color: tab === tb.id ? T.txH : T.txD, fontSize: 13, fontWeight: tab === tb.id ? 600 : 400, cursor: 'pointer' }}>{tb.l}</button>
             ))}

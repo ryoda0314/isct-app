@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { MHdr } from "../components/ScreenHeader.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { isNative } from "../capacitor.js";
@@ -560,7 +561,8 @@ export function NotesView({ mob, onExit, courses, pendingNote, onPendingConsumed
 
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-      {mob && (
+      {mob && LK && <MHdr title={t("nav.notes")} back={onExit} />}
+      {mob && !LK && (
         <header style={{ display: "flex", alignItems: "center", gap: 8, padding: "env(safe-area-inset-top) 14px 0", minHeight: 54, borderBottom: `1px solid ${T.bd}`, flexShrink: 0, background: T.bg2 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", height: 54 }}>
             {onExit && <button onClick={onExit} style={{ background: "none", border: "none", color: T.txD, cursor: "pointer", display: "flex", padding: 4 }}>{I.back}</button>}

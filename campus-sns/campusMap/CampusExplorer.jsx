@@ -47,7 +47,8 @@ function Joystick({onMove,rot}) {
   </div>;
 }
 
-export default function CampusExplorer({campus}) {
+/** campusMenu: 新しいデザインのとき、検索欄の右に置くキャンパスの選択 */
+export default function CampusExplorer({campus,campusMenu=null}) {
   const {name, places, byId, defaultStart, exteriorView, network, overviewStops, searchPlaces,
     PlanMap, WalkMinimap, loadScene, defaultView, searchHint, sources, credit, buildingNotes, toLocal} = campus;
   const groups=useMemo(()=>[...new Set(places.map(p=>p.group))],[places]);
@@ -298,8 +299,9 @@ export default function CampusExplorer({campus}) {
     <div style={{position:"absolute",inset:0,visibility:mode==="2D"?"visible":"hidden"}}><PlanMap ref={plan} selected={selected} route={route} onPick={pick}/></div>
     {!ready && mode==="3D" && <div role="status" className={styles.loading}>{name}を描画中…</div>}
     {!walking && <>
-      {!picker && <button type="button" className={styles.searchBar} onClick={()=>openPicker("search")}><Icon name="search"/><span>{t("navi.searchAny")}</span></button>}
-      {picker && <div className={styles.picker} role="dialog" aria-label={picker==="search"?"施設検索":picker==="origin"?"出発地の選択":"目的地の選択"}>
+      {!picker && campusMenu}
+      {!picker && <button type="button" className={styles.searchBar+" mapg"} onClick={()=>openPicker("search")}><Icon name="search"/><span>{t(campusMenu?"look.mapSearch":"navi.searchAny")}</span></button>}
+      {picker && <div className={styles.picker+" mapg"} role="dialog" aria-label={picker==="search"?"施設検索":picker==="origin"?"出発地の選択":"目的地の選択"}>
         <div className={styles.row}><b>{picker==="search"?"施設を探す":picker==="origin"?"出発地を選ぶ":"目的地を選ぶ"}</b><IconButton name="close" label="検索を閉じる" onClick={()=>setPicker(null)}/></div>
         <input ref={searchInput} aria-label="棟番号・施設名" placeholder={searchHint} value={query} onChange={e=>setQuery(e.target.value)}
           onKeyDown={e=>{if(e.key==="Escape")setPicker(null);if(e.key==="Enter"&&list[0])picker==="search"?(setPlanning(false),select(list[0])):assign(list[0],picker);}}/>
@@ -309,7 +311,7 @@ export default function CampusExplorer({campus}) {
           {!list.length&&<p>一致する施設がありません。</p>}</div>
       </div>}
       {mapPicking && <div className={styles.notice}>{mapPicking==="origin"?"出発地":"目的地"}にする建物か通路をタップ<button onClick={()=>setMapPicking(null)}>取消</button></div>}
-      {!picker && !mapPicking && !info && <div ref={cardRef} className={styles.card}>
+      {!picker && !mapPicking && !info && <div ref={cardRef} className={styles.card+" mapg"}>
         {planning ? <>
           <div className={styles.row}><h3>徒歩ルート</h3><IconButton name="close" label="ルートを閉じる" onClick={()=>{setPlanning(false);setGuide(null);}}/></div>
           <button className={styles.endpoint} onClick={()=>openPicker("origin")}><small>出発地</small>{origin?.name||"選択"}</button>
@@ -334,11 +336,11 @@ export default function CampusExplorer({campus}) {
       </div>}
       {/* 右下のボタン（大岡山と同じ：名前つきのカード・歩いて見る・＋−。北がずれているときだけ方位） */}
       {!picker && <div className={styles.side}>
-        {rotated && mode==="3D" && <button type="button" className={styles.compass} title={t("navi.northUp")} aria-label={t("navi.northUp")} onClick={()=>scene.current?.northUp()}>
+        {rotated && mode==="3D" && <button type="button" className={styles.compass+" mapg"} title={t("navi.northUp")} aria-label={t("navi.northUp")} onClick={()=>scene.current?.northUp()}>
           <svg viewBox="0 0 16 22" width="16" height="22" aria-hidden="true" style={{transform:"rotate(var(--north,0rad))"}}><polygon points="8,1 13,11 3,11" fill="#e5534b"/><polygon points="8,21 13,11 3,11" fill="#8a97a3"/></svg>
         </button>}
-        {toLocal && <div className={styles.tileCard}><button type="button" className={styles.tile} aria-pressed={!!gps} title={t("navi.locateMe")} onClick={locate}><Icon name="locate" size={20}/><span>{t("navi.tileLocate")}</span></button></div>}
-        <div className={styles.tileCard}>
+        {toLocal && <div className={styles.tileCard+" mapg-tile"}><button type="button" className={styles.tile} aria-pressed={!!gps} title={t("navi.locateMe")} onClick={locate}><Icon name="locate" size={20}/><span>{t("navi.tileLocate")}</span></button></div>}
+        <div className={styles.tileCard+" mapg-tile"}>
           {!unavailable && <button type="button" className={styles.tile} aria-pressed={mode==="3D"} title={t("navi.view3d")} onClick={toggleMode}><Icon name="cube" size={20}/><span>3D</span></button>}
           <button type="button" className={styles.tile} title="キャンパス全景" onClick={reset}><Icon name="fit" size={20}/><span>{t("cx.tileFit")}</span></button>
         </div>
@@ -384,10 +386,10 @@ export default function CampusExplorer({campus}) {
         onRename={nm=>updateInv(x=>{x.name=nm;})} miniMap={<WalkMinimap pose={pose} route={route}/>}/>
     </div>}
     {message && !walking && !picker && <div className={styles.notice} role="status">{message}<button aria-label="通知を閉じる" onClick={()=>setMessage("")}>×</button></div>}
-    {info&&<div className={styles.info} role="dialog" aria-label="地図の出典"><div className={styles.row}><h3>地図の出典</h3><IconButton name="close" label="出典を閉じる" onClick={()=>setInfo(false)}/></div>
+    {info&&<div className={styles.info+" mapg"} role="dialog" aria-label="地図の出典"><div className={styles.row}><h3>地図の出典</h3><IconButton name="close" label="出典を閉じる" onClick={()=>setInfo(false)}/></div>
       <p>{campus.sourceNote||"建物の配置・外観は大学資料と公開地図を照合しています。窓割りの一部、植栽、入口付近の細部には推定が含まれます。"}</p>
       {sources.map(([label,url])=><a key={url} href={url} target="_blank" rel="noreferrer">{label}</a>)}
     </div>}
-    <div className={styles.credit}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · {credit} <button onClick={()=>setInfo(v=>!v)}>出典</button></div>
+    <div className={styles.credit+" map-credit"}><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · {credit} <button onClick={()=>setInfo(v=>!v)}>出典</button></div>
   </section>;
 }

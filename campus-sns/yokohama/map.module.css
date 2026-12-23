@@ -24,7 +24,7 @@
 .searchBar span { color:var(--cx-txd); flex:1; }
 
 /* 右下：ボタンの列（名前つきのカード・歩いて見る・＋−）。スマホでは下のカードの上に（--cx-side-bottom） */
-.side { position:absolute; z-index:5; right:10px; bottom:var(--cx-side-bottom,24px); display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+.side { position:absolute; z-index:5; right:var(--map-side,10px); bottom:calc(var(--cx-side-bottom,24px) + var(--map-foot,0px)); display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
 .tileCard { display:flex; flex-direction:column; width:56px; background:var(--cx-bg); border:1px solid var(--cx-bd); border-radius:14px; box-shadow:0 6px 16px -6px rgba(0,0,0,.35); overflow:hidden; flex:none; }
 .tile { position:relative; width:100%; height:52px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; padding:0; border:0; background:transparent; color:var(--cx-txh); }
 .tile+.tile { border-top:1px solid var(--cx-bd); }
@@ -66,7 +66,7 @@
 .info a { display:block; width:fit-content; margin-top:6px; color:var(--cx-accent); font-size:12px; }
 .info p { margin:6px 0; }
 .sourceLink { display:inline-block; margin:4px 0; color:var(--cx-accent); font-size:11.5px; }
-.credit { position:absolute; z-index:3; bottom:0; right:0; border-radius:5px 0 0 0; display:flex; align-items:center; gap:4px; background:#ffffffdc; padding:1px 6px; font-size:9px; color:#3b5148; }
+.credit { position:absolute; z-index:3; bottom:var(--map-foot,0px); right:0; border-radius:5px 0 0 0; display:flex; align-items:center; gap:4px; background:#ffffffdc; padding:1px 6px; font-size:9px; color:#3b5148; }
 .credit a,.credit button { color:inherit; }
 .credit button { border:0; min-height:17px; background:none; padding:0 2px; border-radius:0; font-size:10px; text-decoration:underline; }
 .loading,.notice { z-index:6; top:76px; left:14px; border-radius:12px; padding:8px 12px; font-size:12.5px; }
@@ -120,10 +120,12 @@
 
 /* 幅のせまい画面（スマホ）：検索は横いっぱい、下のカードも横いっぱい。ボタンの列はカードの上 */
 @container (max-width:540px) {
-  .searchBar,.picker { left:10px; right:10px; top:10px; width:auto; }
-  .card,.info { left:10px; right:10px; bottom:10px; width:auto; padding:12px 14px; }
+  /* --map-* は新しいデザイン（mapLook.js）のときだけ付く。上下の帯のぶん内側へ寄せる */
+  .searchBar,.picker { left:var(--map-side,10px); right:var(--map-side,10px); top:calc(10px + var(--map-head,0px)); width:auto; }
+  .searchBar { right:calc(var(--map-side,10px) + var(--map-pick,0px)); }
+  .card,.info { left:var(--map-side,10px); right:var(--map-side,10px); bottom:calc(10px + var(--map-foot,0px)); width:auto; padding:12px 14px; }
   .card h3 { font-size:15.5px; }
-  .loading,.notice { left:10px; top:70px; }
+  .loading,.notice { left:var(--map-side,10px); top:calc(70px + var(--map-head,0px)); }
   .walkHint { font-size:11.5px; padding:6px 12px; top:60px; }
   .guideTag { top:60px; }
   .walkHint ~ .guideTag { top:112px; }

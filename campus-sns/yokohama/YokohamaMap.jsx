@@ -17,4 +17,4 @@ const campus = {
     ["国土地理院 標高タイル","https://maps.gsi.go.jp/development/ichiran.html"],
   ],
 };
-export default function YokohamaMap() { return <CampusExplorer campus={campus}/>; }
+export default function YokohamaMap(props) { return <CampusExplorer campus={campus} {...props}/>; }

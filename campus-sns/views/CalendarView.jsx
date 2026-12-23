@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { Seg } from "../components/LookKit.jsx";
 import { I } from "../icons.jsx";
 import { NOW, fDS, fDF, fTs, uDue, aMap, sMap } from "../utils.jsx";
 import { Tag } from "../shared.jsx";
@@ -278,7 +279,8 @@ export const CalendarView=({myEvents,addEvent,addEvents,updateEvent,deleteEvent:
 
   // ── HEADER (shared) ──
   const Header=()=>(
-    <div style={{display:"flex",flexDirection:"column",borderBottom:`1px solid ${T.bd}`,background:T.bg2,flexShrink:0}}>
+    <div style={{display:"flex",flexDirection:"column",borderBottom:`1px solid ${LK?"transparent":T.bd}`,background:LK?T.bg:T.bg2,flexShrink:0}}>
+      {LK&&<div style={{padding:"4px 16px 4px"}}><Seg value={viewMode} onChange={setViewMode} label={t("nav.calendar")} items={[{id:"month",l:t("cal.viewMonth")},{id:"week",l:t("cal.viewWeek")},{id:"timeline",l:t("asgn.viewTimeline")}]}/></div>}
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"8px 12px"}}>
         <div style={{display:"flex",alignItems:"center",gap:6}}>
           {viewMode==="month"?<>
@@ -290,10 +292,10 @@ export const CalendarView=({myEvents,addEvent,addEvents,updateEvent,deleteEvent:
             <span style={{fontSize:14,fontWeight:700,color:T.txH,minWidth:120,textAlign:"center"}}>{weekStart.getMonth()+1}/{weekStart.getDate()}〜{(()=>{const e=new Date(weekStart);e.setDate(e.getDate()+6);return `${e.getMonth()+1}/${e.getDate()}`;})()}{viewMode==="timeline"?" TL":""}</span>
             <button onClick={nextW} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:4}}>{I.arr}</button>
           </>}
-          <button onClick={goToday} style={{padding:"3px 8px",borderRadius:6,border:`1px solid ${T.bd}`,background:"transparent",color:T.txD,fontSize:11,cursor:"pointer",marginLeft:2}}>{t("cal.today")}</button>
+          <button onClick={goToday} style={{padding:"3px 8px",borderRadius:6,border:`1px solid ${T.bd}`,background:"transparent",color:T.txD,fontSize:11,cursor:"pointer",marginLeft:2,whiteSpace:"nowrap"}}>{t("cal.today")}</button>
         </div>
         <div style={{display:"flex",gap:4,alignItems:"center"}}>
-          {[{id:"month",l:t("cal.viewMonth")},{id:"week",l:t("cal.viewWeek")},{id:"timeline",l:"TL"}].map(v=><button key={v.id} onClick={()=>setViewMode(v.id)} style={{padding:"4px 10px",borderRadius:6,border:`1px solid ${viewMode===v.id?T.accent:T.bd}`,background:viewMode===v.id?`${T.accent}16`:"transparent",color:viewMode===v.id?T.accent:T.txD,fontSize:11,fontWeight:viewMode===v.id?600:400,cursor:"pointer"}}>{v.l}</button>)}
+          {!LK&&[{id:"month",l:t("cal.viewMonth")},{id:"week",l:t("cal.viewWeek")},{id:"timeline",l:"TL"}].map(v=><button key={v.id} onClick={()=>setViewMode(v.id)} style={{padding:"4px 10px",borderRadius:6,border:`1px solid ${viewMode===v.id?T.accent:T.bd}`,background:viewMode===v.id?`${T.accent}16`:"transparent",color:viewMode===v.id?T.accent:T.txD,fontSize:11,fontWeight:viewMode===v.id?600:400,cursor:"pointer"}}>{v.l}</button>)}
           <div style={{width:1,height:16,background:T.bd,margin:"0 2px"}}/>
           <button onClick={()=>openAdd(selDay)} style={{display:"flex",alignItems:"center",gap:3,padding:"4px 10px",borderRadius:6,border:"none",background:T.accent,color:"#fff",fontSize:12,fontWeight:600,cursor:"pointer"}}>{I.plus}</button>
         </div>

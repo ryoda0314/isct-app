@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { Seg } from "../components/LookKit.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { openMaterial } from "../openMaterial.js";
@@ -172,7 +173,7 @@ const LibrarySearchPanel = ({ mob, openLink, hoursSlot }) => {
 };
 
 // 小さなインライン館切替（4キャンパス・折返し可）
-const LibSwitch = ({ value, onChange }) => (
+const LibSwitch = ({ value, onChange }) => LK ? <Seg style={{ flex: "none", width: "calc(100% - 44px)" }} value={value} onChange={onChange} label={t("nav.library")} items={HOURS_LIBS.map((l) => ({ id: l.id, l: t(l.labelKey) }))} /> : (
   <div style={{ display: "inline-flex", flexWrap: "wrap", justifyContent: "center", gap: 4, padding: 3, borderRadius: 16, background: T.bg2, border: `1px solid ${T.bd}` }}>
     {HOURS_LIBS.map((l) => {
       const on = value === l.id;

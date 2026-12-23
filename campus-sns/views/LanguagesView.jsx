@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { MHdr } from "../components/ScreenHeader.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { Av, Loader } from "../shared.jsx";
@@ -8,7 +9,7 @@ import { useLanguages, useLanguageMembers } from "../hooks/useLanguages.js";
 import { LANG_COMMUNITIES, roomIdForLang } from "../languages.js";
 
 // 内製の簡易ヘッダーバー（App の MHdr は非公開なので独自定義）
-const Bar = ({ title, sub, onBack, right }) => (
+const Bar = ({ title, sub, onBack, right }) => LK ? <MHdr title={title} sub={sub} back={onBack} right={right} /> : (
   <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", borderBottom: `1px solid ${T.bd}`, background: T.bg2, flexShrink: 0 }}>
     {onBack && <button onClick={onBack} style={{ background: "none", border: "none", color: T.txD, cursor: "pointer", display: "flex", padding: 0 }}>{I.back}</button>}
     <div style={{ flex: 1, minWidth: 0 }}>

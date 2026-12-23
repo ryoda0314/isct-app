@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
 import { t, getLang } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { useTrainRoutes } from "../hooks/useTrainRoutes.js";
@@ -285,7 +285,7 @@ export const TrainView = ({ mob }) => {
   return (
     <div style={{ flex: 1, overflowY: "auto", padding: mob ? 14 : 24, maxWidth: 720, margin: "0 auto", width: "100%", boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 4 }}>
-        <h2 style={{ color: T.txH, fontSize: 20, fontWeight: 800, margin: 0 }}>{t("nav.train")}</h2>
+        <h2 style={{ color: T.txH, fontSize: 20, fontWeight: 800, margin: 0, ...(LK ? { visibility: "hidden" } : null) }}>{t("nav.train")}</h2>
         <button onClick={() => setAdding(true)} style={{ display: "flex", alignItems: "center", gap: 6, padding: "8px 14px", borderRadius: 10, border: "none", background: T.accent, color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
           {I.plus}<span>{t("train.add")}</span>
         </button>

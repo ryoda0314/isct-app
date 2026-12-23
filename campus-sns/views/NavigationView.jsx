@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { mapFace } from "../mapLook.js";
+import { BackButton } from "../components/ScreenHeader.jsx";
 import { getLang, t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { useLeaflet, useMapLibre, Loader } from "../shared.jsx";
@@ -70,13 +72,24 @@ const followTo=(map,latlng,zoom)=>{
   if(map._rotate&&typeof map.setBearing==="function")map.setBearing(map.getBearing());
 };
 
+// 新しいデザイン（mapLook.js）では、上はステータスバー、下はガラスのバーのぶん内側へ寄せる。標準では n のまま
+const fromTop=n=>LK?`calc(${n}px + var(--map-head,0px))`:n;
+const fromLow=n=>LK?`calc(${n}px + var(--map-foot,0px))`:n;
+/** 上下に足した高さ（px）。経路を画面に収める計算に使う */
+const extraPads=el=>{
+  if(!LK||!el)return {top:0,low:0};
+  const d=document.createElement("div");d.style.cssText="position:absolute;visibility:hidden;width:0;top:var(--map-head,0px);height:var(--map-foot,0px)";
+  el.append(d);const out={top:d.offsetTop,low:d.offsetHeight};d.remove();return out;
+};
+
 // With leaflet-rotate, ordinary fitBounds offsets refer to unrotated map
 // axes. Fit the projected route in screen space, also when returning from 3D.
 function frameRoute(map,line,mob,avoid,gps){
   const {x:w,y:h}=map.getSize();
   const left=mob?26:Math.min(474,w*.55),right=mob?26:78;
-  const top=mob?(avoid?253:210):65;
-  const bottom=mob?Math.max(50,Math.min(gps?290:219,h-top-76)):58;
+  const pad=extraPads(map.getContainer().parentElement);
+  const top=(mob?(avoid?253:210):65)+pad.top;
+  const bottom=(mob?Math.max(50,Math.min(gps?290:219,h-top-pad.low-76)):58)+pad.low;
   const rad=(map.getBearing?.()||0)*Math.PI/180;
   const sn=Math.sin(rad),cs=Math.cos(rad);
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
@@ -367,7 +380,7 @@ const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,o
 
   return <>
     <div onClick={onClose} style={{position:"absolute",inset:0,zIndex:1000,background:mob?"rgba(10,20,30,.2)":"transparent"}}/>
-    <div onMouseDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()} onKeyUp={e=>e.stopPropagation()} style={{position:"absolute",top:mob?10:14,left:mob?10:14,right:mob?10:"auto",bottom:mob?10:"auto",width:mob?"auto":440,maxHeight:mob?undefined:"calc(100% - 28px)",zIndex:1001,display:"flex",flexDirection:"column",background:T.bg2,borderRadius:22,border:`1px solid ${T.bdL}`,boxShadow:"0 28px 60px -24px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.12)",overflow:"hidden",animation:"navPickerIn .18s ease-out"}}>
+    <div onMouseDown={e=>e.stopPropagation()} onDoubleClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()} onKeyUp={e=>e.stopPropagation()} className={LK?"lk mapg":undefined} style={{...(LK?{"--map-face":`${T.bg2}f2`}:null),position:"absolute",top:mob?fromTop(10):14,left:mob?(LK?12:10):14,right:mob?(LK?12:10):"auto",bottom:mob?fromLow(LK?12:10):"auto",width:mob?"auto":440,maxHeight:mob?undefined:"calc(100% - 28px)",zIndex:1001,display:"flex",flexDirection:"column",background:T.bg2,borderRadius:22,border:`1px solid ${T.bdL}`,boxShadow:"0 28px 60px -24px rgba(0,0,0,.55), 0 2px 8px rgba(0,0,0,.12)",overflow:"hidden",animation:"navPickerIn .18s ease-out"}}>
       <div style={{display:"flex",alignItems:"center",gap:4,padding:"10px 12px 10px 6px",borderBottom:`1px solid ${T.bd}`,flexShrink:0}}>
         <button onClick={onClose} aria-label={t("common.back")} style={{width:38,height:38,borderRadius:19,border:"none",background:"transparent",color:T.tx,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",flexShrink:0}}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -381,7 +394,7 @@ const SpotPicker=({mode,value,mob,gpsPos,refPos,nextCls,nextClsSpot,gpsLoading,o
                 :I.search}
           </span>
           <input ref={inputRef} autoFocus value={q} onChange={e=>{setQ(e.target.value);if(openCat)setOpenCat(null);}} onKeyDown={onKey} placeholder={placeholder} enterKeyHint="search" autoComplete="off" spellCheck={false}
-            style={{width:"100%",padding:"11px 38px 11px 38px",borderRadius:14,border:`1.5px solid ${accent}`,background:T.bg3,color:T.txH,fontSize:mob?16:15,outline:"none",boxSizing:"border-box"}}/>
+            style={{width:"100%",padding:"11px 38px 11px 38px",borderRadius:LK?22:14,border:LK?"none":`1.5px solid ${accent}`,background:T.bg3,color:T.txH,fontSize:mob?16:15,outline:"none",boxSizing:"border-box"}}/>
           {q&&<button onClick={()=>{setQ("");inputRef.current?.focus();}} aria-label={t("navi.clearSelection")} style={{position:"absolute",right:7,top:"50%",transform:"translateY(-50%)",width:26,height:26,borderRadius:13,border:"none",background:T.bg4,color:T.tx,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",padding:0}}>
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>}
@@ -428,7 +441,7 @@ const drawRouteIn=(map,lines)=>{
 };
 
 /* ── NavigationView ── */
-export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=>{
+export const NavigationView=({mob,campusMenu=null,back=null,initialDest,initialOrig,onDestUsed,qDataAll})=>{
   const leafletReady=useLeaflet();
   const mapRef=useRef(null);
   const mapInst=useRef(null);
@@ -1007,7 +1020,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   useEffect(()=>{
     if((basemap!=="illust"&&!view3d)||bmData)return;
     let alive=true;
-    import("../campusBasemapData.js").then(m=>{if(alive)setBmData(m.BASEMAP);}).catch(()=>{if(alive){setBasemap("photo");setView3d(false);}});
+    Promise.all([import("../campusBasemapData.js"),LK?import("../campusGround2dData.js").catch(()=>null):null]).then(([m,g])=>{if(alive)setBmData(g?{...m.BASEMAP,ground:g.GROUND}:m.BASEMAP);}).catch(()=>{if(alive){setBasemap("photo");setView3d(false);}});
     return()=>{alive=false;};
   },[basemap,bmData,view3d]);
   // 3D表示の構造物（public/map-3d/features.json、/editor/3d で編集）は 3D を開いたときだけ読む。読めなければ無しで描く
@@ -1061,7 +1074,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     map.setMinZoom(15);map.setMaxZoom(21);
     photoLayersRef.current.forEach(l=>{if(map.hasLayer(l))map.removeLayer(l);});
     if(!bmData)return;
-    const ctl=createCampusBasemap(window.L,map,bmData,{dark:isDarkColor(T.bg),accent:T.accent,onSpotClick:id=>spotTapRef.current?.(id)});
+    const ctl=createCampusBasemap(window.L,map,bmData,{dark:isDarkColor(T.bg),accent:T.accent,vivid:LK,onSpotClick:id=>spotTapRef.current?.(id)});
     basemapRef.current=ctl;
     setBmVersion(v=>v+1);
     const onMove=()=>setOutOfRegion(!ctl.regionBounds.contains(map.getCenter()));
@@ -1402,12 +1415,21 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
 
   /* ── Floating search card ── */
   const cardW=mob?"auto":440;
-  const cardBase={position:"absolute",top:mob?10:14,left:mob?10:14,right:mob?10:"auto",width:cardW,zIndex:1000,background:T.bg2,borderRadius:16,boxShadow:"0 4px 24px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.2)",border:`1px solid ${T.bdL}`,overflow:"visible"};
+  const pads=extraPads(mapRef.current?.parentElement); // 3Dの地図が経路を収めるときの上下の余白
+  const edge=LK?12:10;
+  const cardBase={position:"absolute",top:mob?fromTop(10):14,left:mob?edge:14,right:mob?edge:"auto",width:cardW,zIndex:1000,background:T.bg2,borderRadius:16,boxShadow:"0 4px 24px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.2)",border:`1px solid ${T.bdL}`,overflow:"visible"};
 
   const groupInfo=spotGroup?SPOT_GROUPS.find(g=>g.prefix===spotGroup):null;
   const groupSpots=spotGroup?NAV_SPOTS.filter(s=>s.id.startsWith(spotGroup+"_")):[];
   const searchCard=navPhase==="search"&&searchMin?
-    <button type="button" onClick={()=>setSearchMin(false)} style={{position:"absolute",top:mob?10:14,left:mob?10:14,right:mob?10:"auto",width:cardW,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"13px 18px",background:T.bg2,borderRadius:26,border:`1px solid ${T.bdL}`,boxShadow:"0 10px 30px -10px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.15)",cursor:"pointer",transition:"box-shadow .15s",boxSizing:"border-box",textAlign:"left",font:"inherit"}}>
+    LK&&mob?<>
+      {back&&<BackButton onClick={back} className="mapg" style={{position:"absolute",top:fromTop(10),left:12,zIndex:1000,width:48,height:48}}/>}
+      <button type="button" className="mapg" onClick={()=>setSearchMin(false)} style={{position:"absolute",top:fromTop(10),left:back?68:12,right:"calc(12px + var(--map-pick,0px))",height:48,zIndex:1000,display:"flex",alignItems:"center",gap:9,padding:"0 16px",border:"none",cursor:"pointer",textAlign:"left",font:"inherit"}}>
+        <span style={{display:"flex",color:T.txD,flexShrink:0}}>{I.search}</span>
+        <span style={{fontSize:16,color:T.txD,flex:1,minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t("look.mapSearch")}</span>
+      </button>
+      {campusMenu}
+    </>:<button type="button" onClick={()=>setSearchMin(false)} style={{position:"absolute",top:mob?10:14,left:mob?10:14,right:mob?10:"auto",width:cardW,zIndex:1000,display:"flex",alignItems:"center",gap:10,padding:"13px 18px",background:T.bg2,borderRadius:26,border:`1px solid ${T.bdL}`,boxShadow:"0 10px 30px -10px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.15)",cursor:"pointer",transition:"box-shadow .15s",boxSizing:"border-box",textAlign:"left",font:"inherit"}}>
       <span style={{display:"flex",color:T.tx}}>{I.search}</span>
       <span style={{fontSize:14.5,color:T.txD,flex:1}}>{t("navi.searchAny")}</span>
     </button>
@@ -1426,7 +1448,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       onClose={()=>setSearchMin(true)}/>
   :navPhase==="group"?
     /* ── Phase 1.5: Group pins on map ── */
-    <div style={cardBase}>
+    <div className={LK?"lk mapg":undefined} style={cardBase}>
       <div style={{padding:14}}>
         <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:8}}>
           <div style={{width:36,height:36,borderRadius:10,background:`${groupInfo?.col||T.txD}30`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
@@ -1443,7 +1465,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     </div>
   :navPhase==="detail"?
     /* ── Phase 2: Spot detail + navigate button ── */
-    <div data-campus-place={destination} style={{...cardBase,top:"auto",bottom:mob?10:14}}>
+    <div data-campus-place={destination} className={LK?"lk mapg":undefined} style={{...cardBase,top:"auto",bottom:mob?fromLow(LK?12:10):14}}>
       <div style={{padding:14}}>
         {destSpotInfo&&<>
           <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:destSpotInfo.meta?8:12}}>
@@ -1491,7 +1513,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
             </div>}
           </div>}
           <div style={{display:"flex",gap:8}}>
-          <button onClick={()=>navigateTo()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:1.18,minHeight:44,padding:"8px 3px",borderRadius:12,border:"none",background:"#0a725d",cursor:"pointer",transition:"opacity .15s"}} onMouseEnter={e=>e.currentTarget.style.opacity=".85"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
+          <button className="mapg-go" onClick={()=>navigateTo()} style={{display:"flex",alignItems:"center",justifyContent:"center",gap:6,flex:1.18,minHeight:44,padding:"8px 3px",borderRadius:12,border:"none",background:"#0a725d",cursor:"pointer",transition:"opacity .15s"}} onMouseEnter={e=>e.currentTarget.style.opacity=".85"} onMouseLeave={e=>e.currentTarget.style.opacity="1"}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
             <span style={{fontSize:14,fontWeight:700,color:"#fff"}}>{t("navi.navigateHere")}</span>
           </button>
@@ -1529,7 +1551,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
           setPickerFor(null);
         }}
         onClose={()=>setPickerFor(null)}/>
-    :<div style={cardBase}>
+    :<div className={LK?"lk mapg":undefined} style={cardBase}>
       <div style={{display:"flex",alignItems:"stretch",padding:"6px 8px 6px 4px"}}>
         <button className="cr-close" type="button" title={t("common.close")} aria-label={t("common.close")} onClick={exitRoute}
           style={{display:"grid",placeItems:"center",background:"none",border:0,color:T.txH,cursor:"pointer",width:36,flexShrink:0,padding:0}}>
@@ -1570,10 +1592,10 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     </div>;
 
   /* ── Floating route info card (bottom) ── */
-  const routeCard=hasRoute&&!panelMin&&<div className="cr-summary" style={{
-    maxHeight:guiding?"78%":`max(122px,calc(100% - ${avoidStairs?238:183}px))`,overflowY:"auto",overscrollBehavior:"contain",
+  const routeCard=hasRoute&&!panelMin&&<div className={LK?"cr-summary lk mapg":"cr-summary"} style={{
+    maxHeight:guiding?"78%":LK?`max(122px,calc(100% - ${avoidStairs?238:183}px - var(--map-head,0px) - var(--map-foot,0px)))`:`max(122px,calc(100% - ${avoidStairs?238:183}px))`,overflowY:"auto",overscrollBehavior:"contain",
     position:"absolute",
-    bottom:mob?12:20,
+    bottom:mob?fromLow(12):20,
     left:mob?12:14,
     right:mob?12:"auto",
     width:cardW,
@@ -1633,7 +1655,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   /* ── Minimized route pill ── */
   const routePill=hasRoute&&panelMin&&!arrived&&<button onClick={()=>setPanelMin(false)} style={{
     position:"absolute",
-    bottom:mob?12:20,
+    bottom:mob?fromLow(12):20,
     left:mob?12:14,
     zIndex:1000,
     display:"flex",alignItems:"center",gap:8,
@@ -1651,9 +1673,9 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   </button>;
 
   /* ── No route error ── */
-  const noRouteCard=noRoute&&<div style={{
+  const noRouteCard=noRoute&&<div className={LK?"lk mapg":undefined} style={{
     position:"absolute",
-    bottom:mob?12:20,
+    bottom:mob?fromLow(12):20,
     left:mob?12:14,
     right:mob?12:"auto",
     width:cardW,
@@ -1681,7 +1703,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const bottomCardShown=(hasRoute&&!panelMin)||noRoute||navPhase==="detail"||locPromptShown;
   const pickerOpen=!!pickerFor||(navPhase==="search"&&!searchMin);
   const showMapToggle=!guiding&&!(mob&&bottomCardShown)&&!(mob&&pickerOpen);
-  const nextClsCard=!guiding&&navPhase==="search"&&searchMin&&nextCls&&nextClsSpot&&<button onClick={()=>navigateTo(nextClsSpot.id)} style={{position:"absolute",top:(mob?10:14)+58,left:mob?10:14,right:mob?10:"auto",width:cardW,zIndex:999,display:"flex",alignItems:"center",gap:12,padding:"10px 14px",background:T.bg2,borderRadius:16,border:`1px solid ${T.bdL}`,boxShadow:"0 10px 26px -14px rgba(0,0,0,.45)",cursor:"pointer",textAlign:"left",boxSizing:"border-box",animation:"navSlideUp .25s ease-out"}}>
+  const nextClsCard=!guiding&&navPhase==="search"&&searchMin&&nextCls&&nextClsSpot&&<button className={LK?"lk mapg":undefined} onClick={()=>navigateTo(nextClsSpot.id)} style={{position:"absolute",top:mob?fromTop(68):72,left:mob?edge:14,right:mob?edge:"auto",width:cardW,zIndex:999,display:"flex",alignItems:"center",gap:12,padding:"10px 14px",background:T.bg2,borderRadius:16,border:`1px solid ${T.bdL}`,boxShadow:"0 10px 26px -14px rgba(0,0,0,.45)",cursor:"pointer",textAlign:"left",boxSizing:"border-box",animation:"navSlideUp .25s ease-out"}}>
     <div style={{width:36,height:36,borderRadius:11,background:`${T.accent}1f`,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={T.accent} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
     </div>
@@ -1697,7 +1719,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   // 右下のボタン列。スマホで下からカードが出ている間は隠す（案内中は方位ボタンだけ出す）
   const sideBtn={width:44,height:44,borderRadius:22,display:"flex",alignItems:"center",justifyContent:"center",background:T.bg2,border:`1px solid ${T.bdL}`,boxShadow:"0 6px 16px -6px rgba(0,0,0,.4)",cursor:"pointer",color:T.txH,padding:0};
   const btnStack=[];
-  if(showMapToggle&&!view3d)btnStack.push(<button key="bm" onClick={()=>setBasemap(b=>b==="illust"?"photo":"illust")} style={{...sideBtn,width:"auto",height:36,borderRadius:18,padding:"0 12px",gap:6,fontSize:12,fontWeight:700}}>
+  if(showMapToggle&&!view3d&&!LK)btnStack.push(<button key="bm" onClick={()=>setBasemap(b=>b==="illust"?"photo":"illust")} style={{...sideBtn,width:"auto",height:36,borderRadius:18,padding:"0 12px",gap:6,fontSize:12,fontWeight:700}}>
     {basemap==="illust"
       ?<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
       :<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>}
@@ -1711,14 +1733,26 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
   const tileCard={display:"flex",flexDirection:"column",width:TILE_W,background:T.bg2,border:`1px solid ${T.bdL}`,borderRadius:14,boxShadow:"0 6px 16px -6px rgba(0,0,0,.35)",overflow:"hidden",flex:"none"};
   const tileBtn=(on)=>({position:"relative",width:"100%",height:52,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,padding:0,border:"none",background:on?`${T.accent}1f`:"transparent",color:on?T.accent:T.txH,cursor:"pointer",font:"inherit"});
   const tileName={fontSize:10.5,fontWeight:800,lineHeight:1,whiteSpace:"nowrap"};
-  const tileSep=<div style={{height:1,background:T.bdL,flex:"none"}}/>;
+  const tileSep=<div style={{height:LK?.5:1,background:T.bdL,flex:"none"}}/>;
   // 歩いて見る（目の高さで。歩いているあいだは 3D の地図が画面の上に出る）：いちばん下に、色のついた文字のボタン
   if(view3d&&!loading3d&&(showMapToggle||guiding)&&!pickerOpen)btnStack.push(<button key="walk" onClick={walkFromMap} title={t("navi.stroll")} aria-label={t("navi.stroll")} style={{height:44,padding:"0 16px 0 12px",borderRadius:22,display:"flex",alignItems:"center",gap:6,border:"none",background:T.accent,color:"#fff",fontSize:13.5,fontWeight:800,boxShadow:"0 6px 16px -6px rgba(0,0,0,.45)",cursor:"pointer",whiteSpace:"nowrap",flex:"none"}}>{WALK_ICON}{t("navi.stroll")}</button>);
+  const locateTile=<button title={t("navi.locateMe")} aria-label={t("navi.locateMe")} onClick={()=>{
+    if(gpsPos&&view3d&&map3dRef.current){map3dRef.current.flyTo(gpsPos.lat,gpsPos.lng,17.5);return;}
+    const map=mapInst.current;
+    if(gpsPos&&map){
+      if(mapRotated)followTo(map,[gpsPos.lat,gpsPos.lng],Math.max(map.getZoom(),17.5));
+      else map.flyTo([gpsPos.lat,gpsPos.lng],Math.max(map.getZoom(),17.5),{duration:0.5});
+    }else requestLocation();
+  }} style={{...tileBtn(false),color:gpsPos?ROUTE_COL:T.txH}}>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="3.2" fill={gpsPos?"currentColor":"none"}/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3m0 15v3M1.5 12h3m15 0h3"/></svg>
+    <span style={tileName}>{t("navi.tileLocate")}</span>
+  </button>;
   // 見せ方のカード：3D／建物の中（階のある建物があるときだけ。階を選ぶボタンはカードの左に出る）／表示（見え方・タイムスリップ。
   // 押すと左に選ぶ枠。アイコンはいまの見え方で、時刻に合わせるときは小さく A、過去にいるあいだは年の下 2 けた）
   if((showMapToggle||guiding)&&!pickerOpen){
     const showDetail=view3d&&!loading3d&&features3d?.some(f=>f.type==="floor");
-    btnStack.push(<div key="view" style={tileCard}>
+    btnStack.push(<div key="view" className="mapg-tile" style={tileCard}>
+      {LK&&showMapToggle&&<>{locateTile}{tileSep}</>}
       <button onClick={toggle3d} title={t("navi.view3d")} aria-label={t("navi.view3d")} aria-pressed={view3d} style={{...tileBtn(view3d),animation:loading3d?"nav3dLoad 1s ease-in-out infinite":"none"}}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>
         <span style={tileName}>3D</span>
@@ -1736,37 +1770,31 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
         </span>
         <span style={tileName}>{t("navi.tileView")}</span>
       </button>}
+      {LK&&!view3d&&showMapToggle&&<>{tileSep}<button type="button" aria-pressed={basemap!=="illust"} onClick={()=>setBasemap(b=>b==="illust"?"photo":"illust")} style={tileBtn(basemap!=="illust")}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span style={tileName}>{t("navi.mapPhoto")}</span>
+      </button></>}
     </div>);
   }
-  // 現在地（カード 1 枚。名前つき）
-  if(showMapToggle&&!pickerOpen)btnStack.push(<div key="loc" style={tileCard}><button title={t("navi.locateMe")} aria-label={t("navi.locateMe")} onClick={()=>{
-    if(gpsPos&&view3d&&map3dRef.current){map3dRef.current.flyTo(gpsPos.lat,gpsPos.lng,17.5);return;}
-    const map=mapInst.current;
-    if(gpsPos&&map){
-      if(mapRotated)followTo(map,[gpsPos.lat,gpsPos.lng],Math.max(map.getZoom(),17.5));
-      else map.flyTo([gpsPos.lat,gpsPos.lng],Math.max(map.getZoom(),17.5),{duration:0.5});
-    }else requestLocation();
-  }} style={{...tileBtn(false),color:gpsPos?ROUTE_COL:T.txH}}>
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="12" cy="12" r="3.2" fill={gpsPos?"currentColor":"none"}/><circle cx="12" cy="12" r="8"/><path d="M12 1.5v3m0 15v3M1.5 12h3m15 0h3"/></svg>
-    <span style={tileName}>{t("navi.tileLocate")}</span>
-  </button></div>);
+  // 現在地（カード 1 枚。名前つき。新しいデザインでは上のカードに入っている）
+  if(showMapToggle&&!pickerOpen&&!LK)btnStack.push(<div key="loc" style={tileCard}>{locateTile}</div>);
   if((mapRotated||guiding)&&!(mob&&bottomCardShown&&!guiding)&&!pickerOpen)btnStack.push(<button key="compass" title={guiding?(northUp?t("navi.headingUp"):t("navi.northUp")):t("navi.northUp")} aria-label={t("navi.northUp")} onClick={()=>{
     if(guiding){setNorthUp(v=>!v);setFollowing(true);}
     else if(view3d&&map3dRef.current)map3dRef.current.resetNorth();
     else mapInst.current?.setBearing?.(0);
-  }} style={{...sideBtn,border:`1.5px solid ${guiding&&northUp?T.accent:T.bdL}`}}>
+  }} className={LK?"mapg":undefined} style={{...sideBtn,border:`1.5px solid ${guiding&&northUp?T.accent:T.bdL}`}}>
     <div ref={compassNeedleRef} style={{width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",transform:`rotate(${view3d&&map3dRef.current?-map3dRef.current.getBearing():mapInst.current?.getBearing?.()||0}deg)`}}>
       <svg width="16" height="22" viewBox="0 0 16 22"><polygon points="8,1 13,11 3,11" fill="#e5534b"/><polygon points="8,21 13,11 3,11" fill={T.txD}/></svg>
     </div>
   </button>);
-  if(guiding&&!following)btnStack.push(<button key="recenter" onClick={reCenter} style={{...sideBtn,width:"auto",height:40,borderRadius:20,padding:"0 14px",gap:6,color:ROUTE_COL,fontSize:13,fontWeight:700,animation:"navSlideUp .2s ease-out"}}>
+  if(guiding&&!following)btnStack.push(<button key="recenter" onClick={reCenter} className={LK?"mapg":undefined} style={{...sideBtn,width:"auto",height:40,borderRadius:20,padding:"0 14px",gap:6,color:ROUTE_COL,fontSize:13,fontWeight:700,animation:"navSlideUp .2s ease-out"}}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4m-10-10h4m12 0h4"/></svg>
     {t("navi.recenter")}
   </button>);
   // wrap-reverse で横の向きが入れかわるので、flex-start が右端（幅のちがうカードと「歩いて見る」を右端でそろえる）
-  const mapButtons=btnStack.length>0&&<div className="nav-map-tools" style={{position:"absolute",right:10,bottom:mob?118:122,zIndex:999,display:"flex",flexDirection:"column-reverse",flexWrap:"wrap-reverse",alignItems:"flex-start",alignContent:"flex-start",gap:10,maxHeight:`calc(100% - ${(mob?118:122)+(mob?120:14)}px)`,minHeight:44}}>{btnStack}</div>;
-  const outOfRegionChip=basemap==="illust"&&!view3d&&(outOfRegion||(gpsPos&&!inCampusArea(gpsPos.lat,gpsPos.lng)))&&!guiding&&!bottomCardShown&&!pickerOpen&&<div style={{position:"absolute",left:mob?10:0,right:mob?64:0,bottom:mob?18:24,zIndex:999,display:"flex",justifyContent:mob?"flex-start":"center",pointerEvents:"none"}}>
-    <div style={{display:"flex",alignItems:"center",gap:10,padding:"8px 8px 8px 14px",borderRadius:20,background:T.bg2,border:`1px solid ${T.bdL}`,boxShadow:"0 6px 16px -6px rgba(0,0,0,.4)",whiteSpace:"nowrap",animation:"navSlideUp .2s ease-out",pointerEvents:"auto"}}>
+  const mapButtons=btnStack.length>0&&<div className="nav-map-tools" style={{position:"absolute",right:LK?12:10,bottom:LK?fromLow(12):mob?118:122,zIndex:999,display:"flex",flexDirection:"column-reverse",flexWrap:"wrap-reverse",alignItems:"flex-start",alignContent:"flex-start",gap:10,maxHeight:LK?"calc(100% - var(--map-foot,0px) - var(--map-head,0px) - 90px)":`calc(100% - ${(mob?118:122)+(mob?120:14)}px)`,minHeight:44}}>{btnStack}</div>;
+  const outOfRegionChip=basemap==="illust"&&!view3d&&(outOfRegion||(gpsPos&&!inCampusArea(gpsPos.lat,gpsPos.lng)))&&!guiding&&!bottomCardShown&&!pickerOpen&&<div style={{position:"absolute",left:mob?edge:0,right:mob?(LK?80:64):0,bottom:mob?fromLow(18):24,zIndex:999,display:"flex",justifyContent:mob?"flex-start":"center",pointerEvents:"none"}}>
+    <div className={LK?"mapg":undefined} style={{display:"flex",alignItems:"center",gap:10,padding:"8px 8px 8px 14px",borderRadius:20,background:T.bg2,border:`1px solid ${T.bdL}`,boxShadow:"0 6px 16px -6px rgba(0,0,0,.4)",whiteSpace:"nowrap",animation:"navSlideUp .2s ease-out",pointerEvents:"auto"}}>
       <span style={{fontSize:12,color:T.tx}}>{t("navi.illustAreaOnly")}</span>
       <button onClick={()=>setBasemap("photo")} style={{padding:"5px 10px",borderRadius:14,border:"none",background:T.accent,color:"#fff",fontSize:11.5,fontWeight:800,cursor:"pointer"}}>{t("navi.mapPhoto")}</button>
     </div>
@@ -1774,14 +1802,14 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
 
   // 位置の誤差が大きいとき（屋内・おおよその位置しか取れない）。1km 以上なら「正確な位置情報」の設定を案内する
   const gpsAcc=gpsPos?.accuracy||0;
-  const accChip=gpsAcc>100&&!pickerOpen&&<div style={{position:"absolute",top:(mob?10:14)+(guiding&&rerouteMsg?110:66),left:mob?10:0,right:mob?10:0,zIndex:999,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
-    <div role="status" style={{maxWidth:340,padding:"8px 14px",borderRadius:14,background:T.bg2,border:`1px solid ${T.bdL}`,boxShadow:"0 6px 16px -6px rgba(0,0,0,.4)",animation:"navSlideUp .2s ease-out"}}>
+  const accChip=gpsAcc>100&&!pickerOpen&&<div style={{position:"absolute",top:fromTop((mob?10:14)+(guiding&&rerouteMsg?110:66)),left:mob?10:0,right:mob?10:0,zIndex:999,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
+    <div role="status" className={LK?"mapg":undefined} style={{maxWidth:340,padding:"8px 14px",borderRadius:14,background:T.bg2,border:`1px solid ${T.bdL}`,boxShadow:"0 6px 16px -6px rgba(0,0,0,.4)",animation:"navSlideUp .2s ease-out"}}>
       <div style={{fontSize:12.5,fontWeight:700,color:T.txH}}>{t(gpsAcc>=1000?"navi.accApprox":"navi.accLow",{d:fmtDist(gpsAcc)})}</div>
       {gpsAcc>=1000&&<div style={{fontSize:11.5,color:T.txD,marginTop:2,lineHeight:1.45}}>{t("navi.accApproxHint")}</div>}
     </div>
   </div>;
 
-  return <div className={guiding?"nav-guiding":""} style={{flex:1,position:"relative",overflow:"hidden"}}>
+  return <div className={guiding?"nav-guiding":""} style={{flex:1,position:"relative",overflow:"hidden",...(LK&&mob?mapFace(view3d):null)}}>
     <style>{tipStyle}{`
 @keyframes navSlideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes navPinPop{0%{opacity:0;transform:scale(.3) translateY(8px)}60%{opacity:1;transform:scale(1.08) translateY(-1px)}100%{opacity:1;transform:scale(1) translateY(0)}}
@@ -1841,7 +1869,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       follow={following}
       northUp={northUp}
       group={navPhase==="group"&&spotGroup?{prefix:spotGroup,col:SPOT_GROUPS.find(g=>g.prefix===spotGroup)?.col}:null}
-      fitPad={{top:mob?(avoidStairs?223:179):40,bottom:mob?(originFromGps?297:218):60,left:mob?24:466,right:mob?24:76}}
+      fitPad={{top:(mob?(avoidStairs?223:179):40)+pads.top,bottom:(mob?(originFromGps?297:218):60)+pads.low,left:mob?24:466,right:mob?24:76}}
       onSpotTap={(id)=>spotTapRef.current?.(id)}
       onGroupTap={(id)=>{setDestination(id);setSpotGroup(null);setNavPhase("detail");}}
       onMapClick={()=>{if(navPhaseRef.current==="search")setSearchMin(true);}}
@@ -1853,7 +1881,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       weather={weather3d} onWeather={setWeather3d}
       onLookPhase={setLookPhase3d}
       detail={detail3d}
-      floorsStyle={{right:74,bottom:(mob?118:122)+54,maxHeight:`calc(100% - ${(mob?118:122)+54+(mob?120:20)}px)`,overflowY:"auto",padding:"2px 2px 2px 0"}}
+      floorsStyle={{right:LK?80:74,bottom:LK?fromLow(66):(mob?118:122)+54,maxHeight:LK?"calc(100% - var(--map-foot,0px) - var(--map-head,0px) - 150px)":`calc(100% - ${(mob?118:122)+54+(mob?120:20)}px)`,overflowY:"auto",padding:"2px 2px 2px 0"}}
       zoomWidth={56}
     />}
     {view3d&&!walking3d&&!guiding&&!pickerOpen&&!bottomCardShown&&!slipOpen&&navPhase==="search"&&
@@ -1868,13 +1896,13 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       names={nameMode} pickNames={pickNames} pickLook={pickLook3d}
       xray={trainXray} pickXray={pickXray}
       slipDay={slip3d} pickEra={pickSlip} eras={!loading3d&&(hasEras3d||!!slip3d)} />}
-    {slipNote&&view3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?18:24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
+    {slipNote&&view3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?fromLow(18):24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
       <div style={{padding:"8px 14px",borderRadius:16,background:"rgba(14,32,48,.88)",color:"#fff",fontSize:12.5,fontWeight:700,boxShadow:"0 6px 16px -6px rgba(0,0,0,.5)",animation:"navSlideUp .2s ease-out"}}>{slipNote==="now"?t("navi.slipBackNote"):t("navi.slipToNote",{era:t(SLIP_ERAS.find(e=>e.id===slipNote)?.label||"navi.slip")})}</div>
     </div>}
-    {lookNote&&view3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?18:24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
+    {lookNote&&view3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?fromLow(18):24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
       <div style={{padding:"8px 14px",borderRadius:16,background:"rgba(14,32,48,.88)",color:"#fff",fontSize:12.5,fontWeight:700,boxShadow:"0 6px 16px -6px rgba(0,0,0,.5)",animation:"navSlideUp .2s ease-out"}}>{t("navi.look").replace(/（.*$|\s*\(.*$/,"")}：{lookNote==="auto"?`${t("navi.lookAuto")}（${t(LOOK_LABEL[lookPhase3d])}）`:t(LOOK_LABEL[lookNote])}</div>
     </div>}
-    {notice3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?18:24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
+    {notice3d&&<div style={{position:"absolute",left:0,right:0,bottom:mob?fromLow(18):24,zIndex:1001,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
       <div style={{padding:"8px 14px",borderRadius:16,background:"rgba(14,32,48,.88)",color:"#fff",fontSize:12.5,fontWeight:700,boxShadow:"0 6px 16px -6px rgba(0,0,0,.5)",animation:"navSlideUp .2s ease-out"}}>{t("navi.view3dUnsupported")}</div>
     </div>}
     {/* Floating UI */}
@@ -1886,7 +1914,7 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
     {routePill}
     {noRouteCard}
     {/* 位置情報: 事前説明（未同意時のみ・検索画面のとき） / 拒否時の案内 */}
-    {locPromptShown&&<div role="dialog" aria-live="polite" style={{position:"absolute",left:mob?10:14,right:mob?10:"auto",bottom:mob?16:20,width:mob?"auto":cardW,zIndex:1000,padding:"12px 14px",background:T.bg2,borderRadius:14,boxShadow:"0 4px 20px rgba(0,0,0,.35)",border:`1px solid ${T.bd}`}}>
+    {locPromptShown&&<div role="dialog" aria-live="polite" className={LK?"lk mapg":undefined} style={{position:"absolute",left:mob?edge:14,right:mob?edge:"auto",bottom:mob?(LK?fromLow(12):16):20,width:mob?"auto":cardW,zIndex:1000,padding:"12px 14px",background:T.bg2,borderRadius:14,boxShadow:"0 4px 20px rgba(0,0,0,.35)",border:`1px solid ${T.bd}`}}>
       {locDeniedMsg?<>
         <div style={{fontSize:13,fontWeight:700,color:T.txH}}>{t("navi.locDeniedTitle")}</div>
         <div style={{fontSize:12,color:T.txD,marginTop:4,lineHeight:1.5}}>{t("navi.locDeniedBody")}</div>
@@ -1896,15 +1924,15 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       </>:<>
         <div style={{fontSize:13,fontWeight:700,color:T.txH}}>{t("navi.locPromptTitle")}</div>
         <div style={{fontSize:12,color:T.txD,marginTop:4,lineHeight:1.5}}>{t("navi.locPromptBody")}</div>
-        <div style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:10}}>
+        <div className={LK?"map-two":undefined} style={{display:"flex",gap:8,justifyContent:"flex-end",marginTop:10}}>
           <button onClick={()=>saveLocConsent("declined")} style={{padding:"6px 14px",borderRadius:8,border:`1px solid ${T.bd}`,background:"transparent",cursor:"pointer",fontSize:12,fontWeight:600,color:T.txD}}>{t("navi.locNotNow")}</button>
-          <button onClick={requestLocation} style={{padding:"6px 14px",borderRadius:8,border:"none",background:"#4285f4",cursor:"pointer",fontSize:12,fontWeight:700,color:"#fff"}}>{t("navi.locAllow")}</button>
+          <button className="mapg-go" onClick={requestLocation} style={{padding:"6px 14px",borderRadius:8,border:"none",background:"#4285f4",cursor:"pointer",fontSize:12,fontWeight:700,color:"#fff"}}>{t("navi.locAllow")}</button>
         </div>
       </>}
     </div>}
     {/* 案内中: 終了ボタン（searchCardが非表示のため） */}
-    {guiding&&<div style={{position:"absolute",top:mob?10:14,left:mob?10:14,right:mob?10:"auto",width:cardW,zIndex:1000}}>
-      <div style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",background:T.bg2,borderRadius:14,boxShadow:"0 4px 20px rgba(0,0,0,.4)",border:`1px solid #4de8b060`}}>
+    {guiding&&<div className={LK?"lk":undefined} style={{position:"absolute",top:mob?fromTop(10):14,left:mob?edge:14,right:mob?edge:"auto",width:cardW,zIndex:1000}}>
+      <div className={LK?"mapg":undefined} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",background:T.bg2,borderRadius:14,boxShadow:"0 4px 20px rgba(0,0,0,.4)",border:`1px solid #4de8b060`}}>
         <div style={{width:8,height:8,borderRadius:"50%",background:following?"#4de8b0":"#888",animation:following?"locPulse 1.5s infinite":"none",flexShrink:0}}/>
         <div style={{flex:1,minWidth:0}}>
           <div style={{fontSize:11.5,fontWeight:700,color:following?"#2fbf86":"#888",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{following?t("navi.guiding"):t("navi.freeControl")}{destSpotInfo?` ・ ${destSpotInfo.label}`:""}</div>
@@ -1914,11 +1942,11 @@ export const NavigationView=({mob,initialDest,initialOrig,onDestUsed,qDataAll})=
       </div>
     </div>}
     {/* ルートを再検索したとき */}
-    {guiding&&rerouteMsg&&<div style={{position:"absolute",top:(mob?10:14)+66,left:0,right:0,zIndex:1000,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
+    {guiding&&rerouteMsg&&<div style={{position:"absolute",top:fromTop((mob?10:14)+66),left:0,right:0,zIndex:1000,display:"flex",justifyContent:"center",pointerEvents:"none"}}>
       <div style={{padding:"7px 14px",borderRadius:16,background:"rgba(14,32,48,.88)",color:"#fff",fontSize:12.5,fontWeight:700,boxShadow:"0 6px 16px -6px rgba(0,0,0,.5)",animation:"navSlideUp .2s ease-out"}}>{t("navi.rerouted")}</div>
     </div>}
     {/* 到着 */}
-    {arrived&&<div style={{position:"absolute",bottom:mob?12:20,left:mob?12:14,right:mob?12:"auto",width:cardW,zIndex:1001,display:"flex",alignItems:"center",gap:12,padding:"14px 14px 14px 16px",background:T.bg2,borderRadius:20,border:`1px solid ${T.accent}55`,boxShadow:"0 18px 40px -18px rgba(0,0,0,.5)",boxSizing:"border-box",animation:"navSlideUp .25s ease-out"}}>
+    {arrived&&<div className={LK?"lk mapg":undefined} style={{position:"absolute",bottom:mob?fromLow(12):20,left:mob?12:14,right:mob?12:"auto",width:cardW,zIndex:1001,display:"flex",alignItems:"center",gap:12,padding:"14px 14px 14px 16px",background:T.bg2,borderRadius:20,border:`1px solid ${T.accent}55`,boxShadow:"0 18px 40px -18px rgba(0,0,0,.5)",boxSizing:"border-box",animation:"navSlideUp .25s ease-out"}}>
       <div style={{width:44,height:44,borderRadius:22,background:T.accent,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       </div>

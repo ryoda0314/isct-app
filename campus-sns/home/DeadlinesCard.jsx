@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { Card, Row, Chev } from "../components/LookKit.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { examStart, ymd } from "./todayPlan.js";
@@ -47,6 +48,28 @@ export function DeadlinesCard({ asgn, hiddenSet, courses, exams, now, mob, setVi
   }, [asgn, hiddenSet, courses, exams, now, mob]);
   if (!groups.length) return null;
   const open = (x) => setView(x.kind === "exam" ? "exams" : "tasks");
+
+  // 日付の言い方が長い言語（Tomorrow など）では、左の列を広げる
+  const leadW = LK && groups.some((g) => dayWord(g.at, now).length > 5) ? 70 : 46;
+  if (LK && mob) return (
+    <section>
+      <SectionHead title={exams.length ? t("home.dueExamTitle") : t("home.dueTitle")} action={t("home.viewAll")} onAction={() => setView("tasks")} />
+      <Card>
+        {groups.flatMap((g) => g.items.map((x, i) => ({ g, x, i }))).map(({ g, x, i }, n) => {
+          const d = daysBetween(g.at, now), left = x.kind === "exam" ? null : leftText(x.at, now);
+          return (
+            <Row key={keyOf(x)} first={n === 0} strong title={titleOf(x)} onClick={() => open(x)} style={{ minHeight: 64 }}
+              sub={<><span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: 4, background: colOf(x), marginRight: 7, verticalAlign: "1px" }} />{courseOf(x)}</>}
+              lead={<span style={{ width: leadW, lineHeight: 1.3 }}>
+                <span style={{ display: "block", fontSize: 15, fontWeight: 600, whiteSpace: "nowrap", color: d === 0 ? T.red : d <= 2 ? T.orange : T.txH, visibility: i ? "hidden" : "visible" }}>{dayWord(g.at, now)}</span>
+                <span style={{ display: "block", fontSize: 13, color: T.txD, fontVariantNumeric: "tabular-nums" }}>{x.kind === "exam" ? t("home.periodLabel", { p: x.ex.period }) : clock(x.at)}</span>
+              </span>}
+              trail={left ? <span style={{ flexShrink: 0, fontSize: 15, fontWeight: 600, color: T.red, whiteSpace: "nowrap" }}>{left}</span> : <Chev />} />
+          );
+        })}
+      </Card>
+    </section>
+  );
 
   return (
     <section>

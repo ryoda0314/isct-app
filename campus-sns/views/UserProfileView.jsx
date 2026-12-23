@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
+import { MHdr } from "../components/ScreenHeader.jsx";
 import { t } from '../i18n.js';
 import { I } from '../icons.jsx';
 import { Av, Loader } from '../shared.jsx';
@@ -93,7 +94,7 @@ export const UserProfileView = ({ mob, userId, user, lookupById, onStartDM, send
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', background: T.bg }}>
-      <Header />
+      {LK ? <MHdr title={t('profile.viewTitle')} back={goBack} /> : <Header />}
       <div style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
         {loading && <Loader msg={t('common.loading')} size="sm" />}
 

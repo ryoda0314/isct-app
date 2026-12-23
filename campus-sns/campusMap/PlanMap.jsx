@@ -1,13 +1,17 @@
 import { forwardRef,useImperativeHandle,useRef,useState } from "react";
 import { boundsOf } from "../yokohama/navigation.js";
+import { LK, T } from "../theme.js";
+import { areaPaint, isDarkColor } from "../campusBasemap.js";
 
 const fill={wood:"#b4c9ab",water:"#91bdc9",pitch:"#c6c6a6",parking:"#d0d2c8",plaza:"#ddd4c5",lawn:"#cbd8b8",garden:"#b7cda2"};
 const points=ring=>ring.map(p=>p.join(",")).join(" ");
-export function createPlanMaps({name,buildings,areas,paths,campusBounds,places,district,contextPlan,groundColor="#e2e6d8",labelZoom=360}) {
+export function createPlanMaps({name,buildings,areas,paths,campusBounds,places,district,contextPlan,groundColor="#e2e6d8",labelZoom=360,areaOf=null}) {
+  // 新しいデザイン（試用）では、建物を地区ごとに淡く色付けする（大岡山の2D地図と同じ決まり）。地面や道の色は mapLook.js の CSS
+  const paint=b=>{if(!LK||!areaOf)return null;const c=areaPaint(areaOf(b.district),isDarkColor(T.bg));return {fill:c.fill,stroke:c.edge};};
   const home={center:campusBounds.center,span:Math.max(campusBounds.width,campusBounds.depth)*1.15};
   const planBuildings=buildings.map(b=><polygon key={b.id} points={points(b.footprint)} fill={district[b.district]||"#a9b6a4"} stroke="#89988a" strokeWidth="1"/>);
   const planPaths=paths.filter(p=>p.walkable!==false).map(p=><polyline key={p.id} points={points(p.points)} fill="none" stroke="#f9f4e8" strokeWidth={p.width+1}/>);
-  const planAreas=areas.map(a=><polygon key={a.id} points={points(a.polygon)} fill={fill[a.kind]||"#d3ddc5"}/>);
+  const planAreas=areas.map(a=><polygon key={a.id} points={points(a.polygon)} fill={fill[a.kind]||"#d3ddc5"} className={"plan-"+a.kind}/>);
   function WalkMinimap({pose,route}) {
     if(!pose)return null;
     const [x,z,yaw]=pose;
@@ -45,15 +49,15 @@ export function createPlanMaps({name,buildings,areas,paths,campusBounds,places,d
         setView(v=>({...v,center:[d.center[0]-dx/d.scale,d.center[1]-dy/d.scale]}));
       }} onPointerCancel={()=>{drag.current=null;suppress.current=true;}} onPointerUp={()=>{drag.current=null;}}
       onClick={e=>{if(suppress.current)return;const id=e.target.closest("[data-place]")?.dataset.place;onPick(id?{id}:{point:coordinates(e)});}}>
-      <rect x="-4000" y="-4000" width="8000" height="8000" fill={groundColor}/>
+      <rect className="plan-ground" x="-4000" y="-4000" width="8000" height="8000" fill={groundColor}/>
       {contextPlan}
       {planAreas}
-      {paths.map(p=><polyline key={p.id} points={points(p.points)} fill="none" stroke={p.kind==="road"?"#f8f6ed":p.kind==="stairs"?"#b29c84":"#f3ecdc"} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round"/>)}
-      {buildings.map(b=><polygon key={b.id} data-place={b.id} points={points(b.footprint)} fill={selected?.id===b.id?"#db965e":district[b.district]||"#bfbfb2"} stroke="#747e77" strokeWidth=".8"/>)}
+      {paths.map(p=><polyline key={p.id} className={"plan-path plan-"+p.kind} points={points(p.points)} fill="none" stroke={p.kind==="road"?"#f8f6ed":p.kind==="stairs"?"#b29c84":"#f3ecdc"} strokeWidth={p.width} strokeLinecap="round" strokeLinejoin="round"/>)}
+      {buildings.map(b=><polygon key={b.id} data-place={b.id} style={selected?.id===b.id?(LK?{fill:T.accent,stroke:T.accent}:null):paint(b)} points={points(b.footprint)} fill={selected?.id===b.id?"#db965e":district[b.district]||"#bfbfb2"} stroke="#747e77" strokeWidth=".8"/>)}
       {route?.points.length>1 && <polyline points={points(route.points)} fill="none" stroke="#117baa" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round"/>}
       {places.filter(p=>p.featured || p.id===selected?.id || view.span<labelZoom).map(p=><g key={p.id} data-place={p.id} transform={`translate(${p.point.join(" ")})`} style={{cursor:"pointer"}}>
         {!p.district&&<circle r="3.8" fill="#386451" stroke="white"/>}
-        <text y={p.district?1:-7} textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize={Math.max(3,view.span/64)} style={{paintOrder:"stroke",stroke:"#f5f5ec",strokeWidth:2,fill:"#344e47"}}>{p.mapLabel}</text>
+        <text y={p.district?1:-7} textAnchor="middle" dominantBaseline="middle" fontWeight="700" fontSize={Math.max(3,view.span/(LK?36:64))} className="plan-label" style={{paintOrder:"stroke",stroke:"#f5f5ec",strokeWidth:2,fill:"#344e47"}}>{p.mapLabel}</text>
       </g>)}
       {selected?.id==="map-point" && <circle cx={selected.point[0]} cy={selected.point[1]} r="4" fill="#e27740" stroke="white"/>}
     </svg>;

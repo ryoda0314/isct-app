@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { T, ACCENT_PRESETS, THEME_MODES } from '../theme.js';
+import { T, LK, ACCENT_PRESETS, THEME_MODES } from '../theme.js';
+import { Card, Head, Tile, Chev, Switch, Seg } from '../components/LookKit.jsx';
 import { t, LANGUAGES, locName } from '../i18n.js';
 import { I } from '../icons.jsx';
 import { Av } from '../shared.jsx';
@@ -61,21 +62,33 @@ const PRESETS=[
 /* ─── 共通パーツ ─── */
 const Toggle=({on,onTog})=>{
   const h=e=>{e.stopPropagation();onTog();};
+  if(LK)return <Switch on={on} onChange={h}/>;
   return <div onClick={h} style={{width:42,height:24,borderRadius:12,background:on?T.green:T.bg4,cursor:"pointer",padding:2,transition:"background .2s",flexShrink:0}}>
     <div style={{width:20,height:20,borderRadius:10,background:"#fff",transform:on?"translateX(18px)":"translateX(0)",transition:"transform .2s",boxShadow:"0 1px 4px rgba(0,0,0,.25)"}}/>
   </div>;
 };
 
-const GHead=({children})=>(
+const GHead=({children})=>LK?<Head big={false} style={{paddingTop:24}}>{children}</Head>:(
   <div style={{fontSize:12,fontWeight:600,color:T.txD,textTransform:"uppercase",letterSpacing:.5,padding:"16px 4px 6px"}}>{children}</div>
 );
 
 // グループカード — iOS設定風に複数行をまとめる
-const GCard=({children})=>(
+const GCard=({children})=>LK?<Card>{children}</Card>:(
   <div style={{borderRadius:12,background:T.bg2,border:`1px solid ${T.bd}`,overflow:"hidden"}}>{children}</div>
 );
 
-const GRow=({icon,label,sub,right,onClick,last,danger})=>(
+const GRow=({icon,label,sub,right,onClick,last,danger})=>LK?(
+  <div role={onClick?"button":undefined} tabIndex={onClick?0:undefined} onClick={onClick} style={{display:"flex",alignItems:"stretch",minHeight:sub?62:52,paddingLeft:16,cursor:onClick?"pointer":"default"}}>
+    {icon&&<span style={{display:"flex",alignItems:"center",paddingRight:14}}><Tile color={danger?T.red:undefined}>{icon}</Tile></span>}
+    <div style={{flex:1,minWidth:0,display:"flex",alignItems:"center",gap:10,padding:"9px 16px 9px 0",borderBottom:last?"none":`.5px solid ${T.bdL}`}}>
+      <div style={{flex:1,minWidth:0}}>
+        <div style={{fontSize:17,lineHeight:1.35,letterSpacing:"-.01em",color:danger?T.red:T.txH}}>{label}</div>
+        {sub&&<div style={{fontSize:13.5,lineHeight:1.4,color:T.txD,marginTop:1}}>{sub}</div>}
+      </div>
+      {right}{onClick&&!right&&<Chev/>}
+    </div>
+  </div>
+):(
   <div onClick={onClick}
     style={{display:"flex",alignItems:"center",gap:10,padding:"11px 14px",cursor:onClick?"pointer":"default",transition:"background .1s",...(!last?{borderBottom:`1px solid ${T.bd}`}:{})}}
     onMouseEnter={e=>{if(onClick)e.currentTarget.style.background=T.hover;}}
@@ -127,7 +140,7 @@ const CredForm=({form,setForm,showPw,showTotp,setShowPw,setShowTotp,onSave,savin
 );
 
 /* ─── メイン ─── */
-export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accentPref="default",setAccentPref,langPref="ja",setLangPref,sitelenPref=false,setSitelenPref,asgn,courses=[],user={},notifEnabled,setNotifEnabled,notifSettings,setNotifSettings,onLogout,appLock,blocks=[],unblockUser,mutes=[],unmuteUser,setView,agentAccess,barPref="standard",setBarPref,feelPref="standard",setFeelPref})=>{
+export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accentPref="default",setAccentPref,langPref="ja",setLangPref,sitelenPref=false,setSitelenPref,asgn,courses=[],user={},notifEnabled,setNotifEnabled,notifSettings,setNotifSettings,onLogout,appLock,blocks=[],unblockUser,mutes=[],unmuteUser,setView,agentAccess,barPref="standard",setBarPref,feelPref="standard",setFeelPref,lookPref="standard",setLookPref})=>{
   const careerOn=useCareerVisible(user?.isAdmin);
   // ログイン任意化: ゲストには表示設定・所属（端末に保存）・アカウント欄（ログイン）だけを出す。
   // 接続設定・セキュリティ・データ管理・ログアウトはアカウントのときだけ。
@@ -954,9 +967,10 @@ export const ProfileView=({mob,togTheme,dark,themePref="dark",setThemePref,accen
             label={t("profile.theme")}
             onClick={()=>setShowThemePage(true)}
             right={(()=>{const all=[...THEME_MODES.base,...THEME_MODES.brand,...THEME_MODES.soft,...THEME_MODES.season,...THEME_MODES.fun];const cur=all.find(m=>m.id===themePref);return <span style={{fontSize:13,fontWeight:600,color:cur?.col||T.accent}}>{cur?t(cur.nameKey):themePref}</span>;})()}/>
-          {/* ── 下のバー・操作感（試用。管理者と開発時だけ。すでに新しい方にしている人には、戻せるように必ず出す） ── */}
-          {mob&&setBarPref&&(user?.isAdmin||barPref==="glass"||feelPref==="smooth"||process.env.NODE_ENV==="development")&&
-          [["下のバー",barPref,setBarPref,[["standard","標準"],["glass","ガラス"]]],["操作感",feelPref,setFeelPref,[["standard","標準"],["smooth","なめらか"]]]].map(([name,cur,set,opts])=>
+          {/* ── デザイン・下のバー・操作感（試用。管理者と開発時だけ。すでに新しい方にしている人には、戻せるように必ず出す） ── */}
+          {mob&&setBarPref&&(user?.isAdmin||barPref==="glass"||feelPref==="smooth"||lookPref==="new"||process.env.NODE_ENV==="development")&&
+          [["デザイン",lookPref,setLookPref,[["standard","標準"],["new","新しい"]]],["下のバー",barPref,setBarPref,[["standard","標準"],["glass","ガラス"]]],["操作感",feelPref,setFeelPref,[["standard","標準"],["smooth","なめらか"]]]].map(([name,cur,set,opts])=>
+          LK?<GRow key={name} label={`${name}（試用）`} right={<Seg label={name} value={cur} onChange={set} items={opts.map(([id,l])=>({id,l}))} style={{width:186}}/>}/>:
           <div key={name} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 14px",borderBottom:`1px solid ${T.bd}`}}>
             <span style={{flex:1,fontSize:14,color:T.txH}}>{name}（試用）</span>
             <div role="group" aria-label={name} style={{display:"flex",padding:3,borderRadius:10,background:T.bg4}}>

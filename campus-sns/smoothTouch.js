@@ -4,7 +4,10 @@
 //   data-sheet-bg   押すと閉じる背景（板の親か、すぐ隣）
 //   data-sheet-dim  暗くする層が背景と別にあるとき、その層
 //   data-sheet-x    シートを閉じるボタン
+//   data-back       戻るボタン。画面の左端から右へ引くと、これを押したことになる
 // 閉じる処理そのものは、最後に元の背景や×の click を呼んで、画面側に任せる。
+
+import { setMotion } from "./screenNav.js";
 
 const RESPONSE = 0.36; // バネの速さ（秒）。小さいほど速い
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -239,9 +242,141 @@ function startPress(offs) {
   offs.push(() => { up(); for (const k in on) document.removeEventListener(k, on[k], o); });
 }
 
-export function start() {
+// ───────── 画面の移り変わりと、左端から引いて戻る操作 ─────────
+
+const CURVE = "cubic-bezier(.32,.72,0,1)", MS = 460, BACK = 0.3; // 下の画面は、上の画面の3割だけ動く
+
+/** いまの画面の見た目だけの写し。スクロール位置も写す。操作はできない */
+function snapshot(screen) {
+  const copy = screen.cloneNode(true), at = [];
+  const a = screen.querySelectorAll("*"), b = copy.querySelectorAll("*");
+  for (let i = 0; i < a.length; i++) {
+    if (a[i].scrollTop > 0 || a[i].scrollLeft > 0) at.push([b[i], a[i].scrollLeft, a[i].scrollTop]);
+    if (a[i].tagName === "CANVAS") try { b[i].getContext("2d").drawImage(a[i], 0, 0); } catch { /* 写せない絵は空のまま */ }
+  }
+  copy.querySelectorAll("[data-sheet-bg],[data-sheet],iframe,video,audio,script").forEach((e) => e.remove());
+  copy.querySelectorAll("[data-back]").forEach((e) => e.removeAttribute("data-back"));
+  copy.removeAttribute("data-screen"); copy.setAttribute("aria-hidden", "true"); copy.inert = true;
+  Object.assign(copy.style, { position: "absolute", top: `${screen.offsetTop}px`, left: "0", right: "0", height: `${screen.offsetHeight}px`, background: getComputedStyle(screen.parentElement).backgroundColor, pointerEvents: "none" });
+  const dim = copy.appendChild(document.createElement("div"));
+  dim.style.cssText = "position:absolute;inset:0;background:#000;opacity:0;z-index:99";
+  return { copy, dim, put(parent, before) { parent.insertBefore(copy, before); for (const [e, x, y] of at) { e.scrollLeft = x; e.scrollTop = y; } } };
+}
+
+function startScreens(offs, { screen, still }) {
+  let wait = null, run = null, quiet = false;
+  let stack = []; // 戻った先の画面の写し（新しい順に4枚まで）
+  const root = () => screen()?.parentElement;
+  const skip = () => still() || !screen();
+  const shade = (el, on) => { el.style.boxShadow = on ? "0 0 28px rgba(0,0,0,.16)" : ""; };
+  const settle = () => { const r = run; run = null; r?.(); };
+
+  const leave = (kind) => {
+    if (quiet) { if (kind === "back") stack.pop(); return; } // 指で引いて戻ったとき。動きはもう終わっている
+    if (wait) { wait.kind = kind; return; }
+    settle();
+    if (kind === "tab") { stack = []; return; }
+    if (kind === "back") { stack.pop(); if (skip()) return; wait = { kind, shot: snapshot(screen()) }; }
+    else { if (skip()) { stack = []; return; } wait = { kind, shot: snapshot(screen()) }; }
+    const w = wait; setTimeout(() => { if (wait === w) wait = null; }, 400); // 画面が変わらなかったとき
+  };
+  const enter = () => {
+    const w = wait; wait = null;
+    if (!w) return;
+    if (skip()) { stack = []; return; }
+    const el = screen(), host = root(), { shot } = w;
+    if (w.kind === "push") { stack.push(shot); if (stack.length > 4) stack.shift(); }
+    if (calm()) { el.animate([{ opacity: 0 }, { opacity: 1 }], 160); return; }
+    const push = w.kind === "push", o = { duration: MS, easing: CURVE, fill: "both" };
+    host.style.position = "relative";
+    shot.put(host, el); shot.copy.style.zIndex = push ? "" : "1";
+    const top = push ? el : shot.copy, low = push ? shot.copy : el;
+    if (push) el.style.background = shot.copy.style.background;
+    shade(top, true);
+    const list = [
+      top.animate([{ translate: push ? "100% 0" : "0 0" }, { translate: push ? "0 0" : "100% 0" }], o),
+      low.animate([{ translate: push ? "0 0" : `${-BACK * 100}% 0` }, { translate: push ? `${-BACK * 100}% 0` : "0 0" }], o),
+    ];
+    if (push) list.push(shot.dim.animate([{ opacity: 0 }, { opacity: 0.08 }], o));
+    run = () => { list.forEach((a) => a.cancel()); shot.copy.remove(); shot.copy.style.zIndex = ""; shade(top, false); el.style.background = ""; };
+    const mine = run;
+    list[0].onfinish = () => { if (run === mine) settle(); };
+  };
+
+  // 左端から引いて戻る
+  let g = null;
+  const button = () => [...(screen()?.querySelectorAll("[data-back]") || [])].filter((b) => b.getClientRects().length).at(-1);
+  const down = (e) => {
+    if (g?.free) return; // 離した後の動きの途中
+    const p = e.touches[0], el = screen();
+    g = null;
+    if (e.touches.length > 1 || p.clientX > 26 || skip() || !el.contains(e.target) || document.querySelector("[data-sheet]") || e.target.closest("canvas,input[type=range],[data-no-edge]")) return;
+    const btn = button(); if (!btn) return;
+    // ブラウザで開いているときは、ブラウザ自身の「前のページへ」と取り合わないようにする
+    if (p.clientX < 14 && e.cancelable && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches) e.preventDefault();
+    g = { x: p.clientX, y: p.clientY, on: false, btn, log: [[e.timeStamp, p.clientX]] };
+  };
+  const place = (x) => {
+    const w = g.w; g.at = x;
+    g.el.style.translate = `${x}px 0`;
+    g.shot.copy.style.translate = `${-BACK * (w - x)}px 0`; g.shot.dim.style.opacity = String(0.08 * (1 - x / w));
+  };
+  const move = (e) => {
+    if (!g || g.free) return;
+    const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y;
+    if (!g.on) {
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) { g = null; return; }
+      if (dx < 8) { if (dx < -8) g = null; return; }
+      settle();
+      const el = screen(), host = root();
+      let shot = stack.at(-1);
+      if (!shot) { const copy = document.createElement("div"), dim = document.createElement("div"); copy.append(dim); copy.style.cssText = `position:absolute;top:${el.offsetTop}px;left:0;right:0;height:${el.offsetHeight}px;background:${getComputedStyle(host).backgroundColor}`; dim.style.cssText = "position:absolute;inset:0;background:#000"; shot = { copy, dim, put: (q, b) => q.insertBefore(copy, b) }; }
+      Object.assign(g, { on: true, x: g.x + 8, el, host, shot, w: el.offsetWidth });
+      host.style.position = "relative"; el.style.background = getComputedStyle(host).backgroundColor; el.style.willChange = "transform";
+      shot.put(host, el); shot.copy.style.zIndex = ""; shade(el, true);
+    }
+    if (e.cancelable) e.preventDefault();
+    g.log.push([e.timeStamp, p.clientX]); g.log = g.log.filter((h) => e.timeStamp - h[0] < 90);
+    place(clamp(p.clientX - g.x, 0, g.w));
+  };
+  const up = (e) => {
+    const s = g;
+    if (s?.free) return;
+    if (!s?.on) { g = null; return; }
+    s.free = true;
+    const a = s.log[0], z = s.log.at(-1);
+    const v = e.type === "touchend" && z[0] - a[0] > 8 && e.timeStamp - z[0] < 80 ? ((z[1] - a[1]) / (z[0] - a[0])) * 1000 : 0;
+    const go = s.at + project(v) > s.w / 2;
+    const clean = () => { s.el.style.translate = s.el.style.background = s.el.style.willChange = ""; shade(s.el, false); s.shot.copy.style.translate = ""; s.shot.dim.style.opacity = "0"; };
+    const spring = new Spring(s.at, (x) => { if (g === s) place(clamp(x, 0, s.w)); });
+    run = () => { spring.stop(); if (g === s) g = null; clean(); s.shot.copy.remove(); };
+    const mine = run;
+    if (!go) { spring.to(0, { v, done: () => { if (run === mine) settle(); } }); return; }
+    spring.to(s.w * 1.06, { v, end: s.w, done: () => {
+      // 写しを上にかぶせたまま本物の画面に切り替え、落ち着いてから外す
+      if (run !== mine) return;
+      s.shot.copy.style.translate = ""; s.shot.dim.style.opacity = "0"; s.shot.copy.style.zIndex = "1";
+      s.el.style.translate = s.el.style.willChange = ""; shade(s.el, false); g = null;
+      quiet = true; try { s.btn.isConnected ? s.btn.click() : null; } finally { setTimeout(() => { quiet = false; }, 60); }
+      setTimeout(() => { if (run === mine) settle(); }, 180);
+    } });
+  };
+  const o1 = { capture: true, passive: false }, o2 = { capture: true, passive: true };
+  document.addEventListener("touchstart", down, o1); document.addEventListener("touchmove", move, o1);
+  document.addEventListener("touchend", up, o2); document.addEventListener("touchcancel", up, o2);
+  setMotion({ leave, enter });
+  offs.push(() => {
+    setMotion(null); settle(); stack = []; wait = null;
+    document.removeEventListener("touchstart", down, o1); document.removeEventListener("touchmove", move, o1);
+    document.removeEventListener("touchend", up, o2); document.removeEventListener("touchcancel", up, o2);
+  });
+}
+
+/** screens: { screen(): 画面の要素, still(): 画面の動きを付けないとき（3D地図など）true } */
+export function start(screens) {
   const offs = [];
   startSheets(offs);
   startPress(offs);
+  if (screens) startScreens(offs, screens);
   return () => offs.forEach((f) => f());
 }

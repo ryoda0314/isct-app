@@ -1,5 +1,9 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { MHdr } from "../components/ScreenHeader.jsx";
+import { Seg, Round, Pull } from "../components/LookKit.jsx";
+import { TasksLook } from "./TasksLook.jsx";
+import { pushInside, popInside } from "../screenNav.js";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { NOW, uDue, pDone, tMap, aMap, sMap, pCol, fT, fDS, fDF } from "../utils.jsx";
@@ -390,19 +394,22 @@ export const AsgnView=({asgn,setAsgn,course,mob,myTasks,addTask,toggleTask,delet
     </div>
   );
 
+  // 新しいデザインでは、見出し（戻る・表示の切り替え）もこの画面が出す。科目の中の課題タブでは今まで通り
+  const lk=LK&&mob&&showTabs;
   // Detail (mobile: full page)
   if(sel&&mob){
     const a=asgn.find(x=>x.id===sel.id)||sel,co=courses.find(x=>x.id===a.cid),at=aMap()[a.type],dl=uDue(a.due),si=sMap()[a.st],p=pDone(a.subs);
-    return(
-      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:mob?14:20}}>
-        <button onClick={()=>setSel(null)} style={{display:"flex",alignItems:"center",gap:4,background:"none",border:"none",color:T.txD,fontSize:13,cursor:"pointer",marginBottom:12,padding:0}}>{I.back} {t("common.back")}</button>
+    return(<>
+      {lk&&<MHdr title={t("nav.tasks")} back={()=>popInside(()=>setSel(null))}/>}
+      <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:mob?14:20,...(lk?{padding:"8px 16px calc(24px + var(--gnav-pad,0px))"}:null)}}>
+        <button data-back="" onClick={()=>setSel(null)} style={{display:"flex",alignItems:"center",gap:4,background:"none",border:"none",color:T.txD,fontSize:13,cursor:"pointer",marginBottom:12,padding:0,...(lk?{display:"none"}:null)}}>{I.back} {t("common.back")}</button>
         <div style={{display:"flex",gap:4,flexWrap:"wrap",marginBottom:6}}><Tag color={co?.col}>{co?.code}</Tag><Tag color={at?.c}>{at?.l}</Tag><Tag color={si.c}>{si.l}</Tag><span style={{width:7,height:7,borderRadius:4,background:pCol()[a.pri],alignSelf:"center"}}/></div>
         <h2 style={{color:T.txH,margin:"0 0 4px",fontSize:mob?18:20,fontWeight:700}}>{a.title}</h2>
         <div style={{color:T.tx,fontSize:13,lineHeight:1.6,margin:"0 0 14px"}}><Tx>{a.desc}</Tx></div>
         {renderAtts(a)}
         <div style={{display:"grid",gridTemplateColumns:mob?"1fr 1fr":"repeat(3,1fr)",gap:8,marginBottom:14}}>
           <div style={{padding:10,borderRadius:8,background:T.bg2,border:`1px solid ${T.bd}`}}><div style={{fontSize:10,color:T.txD}}>{t("asgn.deadline")}</div><div style={{fontSize:15,fontWeight:700,color:dl.c}}>{fDF(a.due)}</div><div style={{fontSize:11,color:dl.c}}>{dl.t}</div></div>
-          <div style={{padding:10,borderRadius:8,background:T.bg2,border:`1px solid ${T.bd}`}}><div style={{fontSize:10,color:T.txD}}>{t("asgn.pointsProgress")}</div><div style={{fontSize:15,fontWeight:700,color:T.accent}}>{t("asgn.points",{n:a.pts})} · {p}%</div></div>
+          <div style={{padding:10,borderRadius:8,background:T.bg2,border:`1px solid ${T.bd}`}}><div style={{fontSize:10,color:T.txD}}>{t("asgn.pointsProgress")}</div><div style={{fontSize:15,fontWeight:700,color:T.accent}}>{LK&&a.pts==null?"":`${t("asgn.points",{n:a.pts})} · `}{p}%</div></div>
         </div>
         <div style={{display:"flex",gap:6,marginBottom:14,flexWrap:"wrap"}}>
           {[{s:"not_started",l:t("asgn.statusNotStarted")},{s:"in_progress",l:t("asgn.statusInProgress")},{s:"completed",l:t("asgn.statusSubmitted")}].map(x=><button key={x.s} onClick={()=>chSt(a.id,x.s)} style={{padding:"8px 14px",borderRadius:8,border:"none",fontSize:13,fontWeight:600,cursor:"pointer",background:a.st===x.s?`${sMap()[x.s].c}22`:T.bg3,color:a.st===x.s?sMap()[x.s].c:T.txD}}>{x.s==="completed"&&<span style={{display:"inline-flex",marginRight:3,verticalAlign:"middle"}}>{I.chk}</span>}{x.l}</button>)}
@@ -423,13 +430,17 @@ export const AsgnView=({asgn,setAsgn,course,mob,myTasks,addTask,toggleTask,delet
         {attOverlay}
         {submitFor&&<SubmitSheet a={submitFor} mob={mob} onClose={()=>setSubmitFor(null)} onSubmitted={()=>chSt(submitFor.id,"completed")} onRemoved={()=>chSt(submitFor.id,"not_started")}/>}
       </div>
-    );
+    </>);
   }
 
   // List
-  return(
-    <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden"}}>
-      {showTabs&&<div style={{display:"flex",flexDirection:"column",borderBottom:`1px solid ${T.bd}`,background:T.bg2,flexShrink:0}}>
+  return(<>
+    {lk&&<MHdr large title={t("nav.tasks")} right={<div style={{display:"flex",gap:8}}>
+      {quarter&&setQuarter&&<Pull align="right" label={`${quarter}Q`} title={t("look.quarter")} value={quarter} onChange={setQuarter} options={[1,2,3,4].map(q=>({id:q,l:`${q}Q`}))}/>}
+      {tab!=="mytasks"&&<Round label={t("asgn.viewMonth")} on={calMode==="month"} onClick={()=>setCalMode(calMode==="month"?"timeline":"month")}>{I.cal}</Round>}
+    </div>}/>}
+    <div style={{flex:1,display:lk?"contents":"flex",flexDirection:"column",overflow:"hidden"}}>
+      {showTabs&&!lk&&<div style={{display:"flex",flexDirection:"column",borderBottom:`1px solid ${T.bd}`,background:T.bg2,flexShrink:0}}>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"10px 14px 0"}}>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
             {quarter&&setQuarter&&<div style={{position:"relative",display:"inline-block"}}>
@@ -457,8 +468,9 @@ export const AsgnView=({asgn,setAsgn,course,mob,myTasks,addTask,toggleTask,delet
           </button>
         </div>
       </div>}
-      <div style={{flex:1,display:"flex",overflow:"hidden"}}>
-        <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"12px 12px calc(12px + var(--gnav-pad,0px))",minWidth:0}}>
+      <div style={{flex:1,display:lk?"contents":"flex",overflow:"hidden"}}>
+        <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:lk?"0 16px calc(24px + var(--gnav-pad,0px))":"12px 12px calc(12px + var(--gnav-pad,0px))",minWidth:0}}>
+        {lk&&<Seg style={{margin:"2px 0 22px"}} value={tab} onChange={setTab} label={t("nav.tasks")} items={[{id:"active",l:t("asgn.tabActive"),n:active.length},{id:"mytasks",l:t("asgn.tabMyTasks")},{id:"done",l:t("asgn.statusSubmitted"),n:done.length}]}/>}
         {!showTabs&&<>{active.map(a=>{const at=aMap()[a.type],dl=uDue(a.due),si=sMap()[a.st],p=pDone(a.subs);return(
           <div key={a.id} onClick={()=>setSel(a)} style={{padding:12,borderRadius:10,background:T.bg2,border:`1px solid ${T.bd}`,marginBottom:8,borderLeft:`3px solid ${dl.u?dl.c:T.accent}`,cursor:"pointer"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"start",marginBottom:4}}>
@@ -557,7 +569,9 @@ export const AsgnView=({asgn,setAsgn,course,mob,myTasks,addTask,toggleTask,delet
             </div>}
           </>;
         })()}
-        {showTabs&&(tab==="active"||tab==="done")&&calMode==="timeline"&&(()=>{
+        {lk&&(tab==="active"||tab==="done")&&calMode==="timeline"&&<TasksLook key={tab} list={tab==="done"?done:active} done={tab==="done"} courses={courses} open={a=>pushInside(()=>setSel(a))} setStatus={chSt}
+          hide={saveHidden?id=>saveHidden([...(hiddenAsgn||[]),id]):null} unhide={id=>saveHidden([...(hiddenAsgn||[])].filter(x=>x!==id))}/>}
+        {!lk&&showTabs&&(tab==="active"||tab==="done")&&calMode==="timeline"&&(()=>{
           const calItems=tab==="done"?done:active;
           const withDue=calItems.filter(a=>a.due);
           const noDue=calItems.filter(a=>!a.due);
@@ -771,5 +785,5 @@ export const AsgnView=({asgn,setAsgn,course,mob,myTasks,addTask,toggleTask,delet
       {attOverlay}
       {submitFor&&<SubmitSheet a={submitFor} mob={mob} onClose={()=>setSubmitFor(null)} onSubmitted={()=>chSt(submitFor.id,"completed")} onRemoved={()=>chSt(submitFor.id,"not_started")}/>}
     </div>
-  );
+  </>);
 };

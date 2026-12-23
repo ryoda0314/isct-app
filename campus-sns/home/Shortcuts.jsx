@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { Tile } from "../components/LookKit.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { isNative } from "../capacitor.js";
@@ -76,6 +77,20 @@ export function Shortcuts({ setView, careerOn, isMed, portal, mob }) {
     // 医歯学の人には TiTech ポータルを出さない
     .filter((q) => !isPortalId(q.id) || (portalOk && !(isMed && q.id === "portal")));
   if (!items.length) return null;
+  if (LK && mob) return (
+    <div data-lk-raw="" style={{ display: "grid", gridTemplateColumns: `repeat(${items.length < 4 ? Math.min(items.length, 2) : 4}, minmax(0, 1fr))`, gap: 10 }}>
+      {items.map((q) => {
+        const busy = portal.busy === q.id, wide = items.length < 4;
+        return (
+          <button key={q.id} type="button" onClick={() => (isPortalId(q.id) ? portal.open(q.id) : setView(q.id))} disabled={busy}
+            style={{ display: "flex", flexDirection: wide ? "row" : "column", alignItems: "center", justifyContent: wide ? "flex-start" : "center", gap: wide ? 12 : 7, minWidth: 0, minHeight: wide ? 58 : 84, padding: wide ? "0 14px" : "8px 4px", borderRadius: 20, border: "none", background: T.bg2, cursor: busy ? "wait" : "pointer", opacity: busy ? 0.6 : 1, font: "inherit" }}>
+            <Tile>{q.icon || PORTAL_ICONS[q.id]}</Tile>
+            <span style={{ maxWidth: "100%", fontSize: wide ? "min(16px, 4.1vw)" : 13, fontWeight: wide ? 600 : 500, color: T.txH, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{busy ? t("home.loadingShort") : t(q.labelKey)}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
   return (
     <div style={{ display: "grid", gridTemplateColumns: mob ? "repeat(4, minmax(0, 1fr))" : "repeat(4, minmax(0, 120px))", gap: 8 }}>
       {items.map((q) => {

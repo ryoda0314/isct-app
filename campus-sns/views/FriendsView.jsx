@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
+import { Card, Row } from '../components/LookKit.jsx';
 import { t } from "../i18n.js";
 import { I } from '../icons.jsx';
 import { Av, Loader, useQRCode, msgPreview } from '../shared.jsx';
@@ -335,7 +336,7 @@ export const FriendsView=({mob,setView,friends,pending,sent,loading,pendingCount
   return(
     <div style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",background:T.bg}}>
       {/* ── Top bar ── */}
-      <div style={{display:"flex",alignItems:"center",gap:6,padding:"8px 12px",flexShrink:0,borderBottom:`1px solid ${T.bd}`,background:T.bg2}}>
+      <div style={{display:"flex",alignItems:"center",gap:6,padding:LK?"4px 16px 10px":"8px 12px",flexShrink:0,borderBottom:LK?"none":`1px solid ${T.bd}`,background:LK?T.bg:T.bg2}}>
         {/* List / Graph toggle */}
         <div style={{display:"flex",alignItems:"center",gap:2,padding:2,borderRadius:8,background:T.bg3,height:34,flexShrink:0}}>
           {[{id:'list',label:t("friends.viewList"),icon:<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>},
@@ -411,7 +412,8 @@ export const FriendsView=({mob,setView,friends,pending,sent,loading,pendingCount
         {/* Groups */}
         {filteredGroups.length>0&&<>
           <div style={{padding:"10px 16px 4px"}}><span style={{fontSize:11,fontWeight:600,color:T.txD,letterSpacing:.5}}>{t("friends.groupsHeader",{n:filteredGroups.length})}</span></div>
-          {filteredGroups.map((g,i)=>(
+          {LK?<Card style={{margin:"0 16px 24px"}}>{filteredGroups.map((g,i)=><Row key={g.id} first={i===0} strong title={g.name} style={{minHeight:70}} lead={<GroupAv g={g} sz={46}/>} chevron
+            sub={`${t("friends.memberCount",{n:g.memberCount})}${g.lastMessage?`・${g.lastMessage.senderName}: ${msgPreview(g.lastMessage.text)}`:""}`} onClick={()=>onOpenGroup&&onOpenGroup(g)}/>)}</Card>:filteredGroups.map((g,i)=>(
             <div key={g.id} onClick={()=>onOpenGroup&&onOpenGroup(g)}
               style={{display:"flex",alignItems:"center",gap:12,padding:"10px 16px",cursor:"pointer",borderBottom:i<filteredGroups.length-1||filtered.length>0?`1px solid ${T.bd}`:"none",transition:"background .12s"}}
               onMouseEnter={e=>{e.currentTarget.style.background=T.hover;}} onMouseLeave={e=>{e.currentTarget.style.background="transparent";}}>
@@ -429,7 +431,15 @@ export const FriendsView=({mob,setView,friends,pending,sent,loading,pendingCount
         {filtered.length>0&&<div style={{padding:"10px 16px 4px"}}><span style={{fontSize:11,fontWeight:600,color:T.txD,letterSpacing:.5}}>{t("friends.friendsHeader",{n:filtered.length})}</span></div>}
         {!loading&&friends.length>0&&filtered.length===0&&filteredGroups.length===0&&filter&&<div style={{textAlign:"center",padding:"40px 20px",color:T.txD,fontSize:13}}>{t("friends.noFilterMatch",{q:filter})}</div>}
 
-        {filtered.map((f,i)=>{
+        {LK&&filtered.length>0&&<Card style={{margin:"0 16px 24px"}}>{filtered.map((f,i)=><div key={f.id} style={{position:"relative"}}>
+          <Row first={i===0} strong title={f.name} sub={f.dept||null} style={{minHeight:70}} lead={<Av u={{name:f.name,av:f.avatar,col:f.color}} sz={46} st uid={f.friendId}/>} trail={<span style={{width:84}}/>}
+            onClick={()=>openProfile?openProfile(f.friendId):onStartDM&&onStartDM(f.friendId,f.name,f.avatar,f.color)}/>
+          <div style={{position:"absolute",right:8,top:0,bottom:0,display:"flex",alignItems:"center"}}>
+            {onStartDM&&<button type="button" aria-label={t("common.dm")} onClick={()=>onStartDM(f.friendId,f.name,f.avatar,f.color)} style={{width:44,height:44,border:"none",background:"none",color:T.ink,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 01-9 8.3 9.6 9.6 0 01-3.6-.7L3.5 20.5l1.4-4.2A8 8 0 013 11.5 8.7 8.7 0 0112 3a8.7 8.7 0 019 8.5z"/></svg></button>}
+            <button type="button" aria-label={t("friends.manageFriend")} onClick={()=>setActionFor(f)} style={{width:40,height:44,border:"none",background:"none",color:T.txD,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+          </div>
+        </div>)}</Card>}
+        {!LK&&filtered.map((f,i)=>{
           const u={name:f.name,av:f.avatar,col:f.color};
           return <div key={f.id}
             style={{display:"flex",alignItems:"center",gap:12,padding:"10px 16px",cursor:"pointer",borderBottom:i<filtered.length-1?`1px solid ${T.bd}`:"none",transition:"background .12s"}}

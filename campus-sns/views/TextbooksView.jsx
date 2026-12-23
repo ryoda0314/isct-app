@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
+import { Seg } from "../components/LookKit.jsx";
 import { t } from '../i18n.js';
 import { I } from '../icons.jsx';
 import { Loader, Tag } from '../shared.jsx';
@@ -714,11 +715,12 @@ export const TextbooksView = ({ courses = [], academicYear, setAcademicYear }) =
         padding: '12px 14px 0',
         borderBottom: `1px solid ${T.bd}`, background: T.bg,
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, ...(LK ? { display: 'none' } : null) }}>
           <span style={{ color: T.accent, display: 'flex' }}>{I.book}</span>
           <span style={{ fontSize: 17, fontWeight: 800, color: T.txH, letterSpacing: 0.3 }}>{t('nav.textbooks')}</span>
         </div>
-        <div style={{ display: 'flex', gap: 4 }}>
+        {LK && <Seg style={{ marginBottom: 12 }} value={tab} onChange={setTab} label={t('nav.textbooks')} items={[{ id: 'my', l: t('textbook.tabMy') }, { id: 'search', l: t('textbook.tabSearch') }]} />}
+        <div style={{ display: LK ? 'none' : 'flex', gap: 4 }}>
           {[
             { id: 'my', labelKey: 'textbook.tabMy' },
             { id: 'search', labelKey: 'textbook.tabSearch' },

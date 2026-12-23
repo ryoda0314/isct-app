@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { Card, Chev, Row as KitRow } from "../components/LookKit.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { getSciSessions } from "../attendanceUtils.js";
@@ -143,6 +144,37 @@ function Row({ it, items, now, checkIn, goToBuilding, open, showMat, account, op
   );
 }
 
+/** 予定の 1 行（新しいデザイン）。1枚の面の中に並べ、いまの授業だけ科目の色で淡く塗る */
+function LookRow({ it, first, items, now, checkIn, goToBuilding, open, showMat, account, openMaterials }) {
+  const col = colorOf(it), done = it.st === "done", act = it.st === "now";
+  const co = it.type === "class" ? it.co : null, matCo = it.type === "class" || it.type === "ewc" ? it.co : null;
+  const prev = items.slice(0, items.indexOf(it)).filter((x) => x.type === "class" && x.co?.building).pop();
+  const links = !done && (co?.building || (showMat && matCo && account));
+  return (
+    <div role="button" tabIndex={0} onClick={() => open(it)} onKeyDown={(e) => { if (e.key === "Enter") open(it); }}
+      style={{ display: "flex", gap: 12, padding: "0 16px", background: act ? `${col}14` : "none", cursor: "pointer", outline: "none" }}>
+      <div style={{ width: 46, flexShrink: 0, padding: "11px 0", lineHeight: 1.3, opacity: done ? 0.55 : 1 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: done ? T.txD : T.txH, whiteSpace: "nowrap" }}>{leadOf(it)}</div>
+        {leadSubOf(it) && <div style={{ fontSize: 13, color: T.txD, fontVariantNumeric: "tabular-nums" }}>{leadSubOf(it)}</div>}
+      </div>
+      <div style={{ flex: 1, minWidth: 0, display: "flex", gap: 10, padding: "11px 0", borderTop: first ? "none" : `.5px solid ${T.bdL}` }}>
+        <div style={{ width: 4, borderRadius: 2, background: done ? T.off : col, flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0, opacity: done ? 0.55 : 1 }}>
+          <div style={{ fontSize: 17, lineHeight: 1.35, fontWeight: 600, letterSpacing: "-.01em", color: T.txH, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nameOf(it)}<NameBadges it={it} now={now} /></div>
+          <div style={{ marginTop: 1, fontSize: 14, lineHeight: 1.4, color: T.txD, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {act ? <span style={{ fontWeight: 600, color: T.txH }}>{t("home.minLeft", { n: minutesLeft(it, now) })}</span> : timeOf(it)}{placeOf(it) ? `・${placeOf(it)}` : ""}
+          </div>
+          {links && <div style={{ display: "flex", gap: 18, marginTop: 5, fontSize: 15 }}>
+            {co?.building && <LinkBtn onClick={() => goToBuilding?.(co.building, prev?.co?.building || "eki")}>{t("home.directions")}</LinkBtn>}
+            {showMat && <MatLink co={matCo} account={account} onOpen={openMaterials} />}
+          </div>}
+        </div>
+        {act && co?.building ? <AttendBtn co={co} col={col} checkIn={checkIn} /> : <span style={{ alignSelf: "center", display: "flex" }}><Chev /></span>}
+      </div>
+    </div>
+  );
+}
+
 /** 授業がない日・終わった後の「次の授業」（予定と同じ行の形。押すと時間割へ） */
 function NextRow({ nextDay, now, onClick }) {
   const f = nextDay.first;
@@ -176,6 +208,21 @@ export function TodayCard({ items, nextDay, now, hasTimetable, periodLabel, acco
   };
   const rowProps = { items, now, checkIn, goToBuilding, open, account, openMaterials };
   const gray = { padding: "12px 0", textAlign: "center", color: T.txD, fontSize: 12 };
+  if (LK && hasTimetable) {
+    const f = nextDay?.first;
+    return (
+      <section>
+        <SectionHead title={t("home.todayTitle")} action={t("nav.timetable")} onAction={() => setView(ttView)} />
+        <Card>
+          {items.map((it, i) => <LookRow key={i} it={it} first={i === 0} showMat={it === hero} {...rowProps} />)}
+          {!hero && !items.length && <div style={{ padding: "18px 16px", fontSize: 16, color: T.txD }}>{t("home.noPlans")}{periodLabel ? `（${periodLabel}）` : ""}</div>}
+          {!hero && f && <KitRow first={false} strong title={f.co?.name} onClick={() => setView(ttView)} chevron style={{ minHeight: 64, paddingLeft: 16 }}
+            sub={`${t("home.nextClass")}・${timeOf(f)}${f.co?.room ? `・${f.co.room}` : ""}`}
+            lead={<span style={{ width: 44, lineHeight: 1.3 }}><span style={{ display: "block", fontSize: 15, fontWeight: 600, color: T.txH, whiteSpace: "nowrap" }}>{dayWord(nextDay.day, now)}</span><span style={{ display: "block", fontSize: 13, color: T.txD }}>{f.type === "class" ? t("home.periodLabel", { p: f.pi + 1 }) : f.s.timeStart}</span></span>} />}
+        </Card>
+      </section>
+    );
+  }
 
   return (
     <section>

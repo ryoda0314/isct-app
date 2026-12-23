@@ -1,7 +1,8 @@
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
 import { t, locCal } from "../i18n.js";
 import { getAcademicInfo } from "../academicCalendar.js";
 import { WeatherChip } from "./weather.jsx";
+import { Chev } from "../components/LookKit.jsx";
 import { DAY_NAMES } from "./ui.jsx";
 
 const ic = (d) => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{d}</svg>;
@@ -37,6 +38,12 @@ export function academicBadges(now) {
 function AcademicBadges({ now, setView, style }) {
   const badges = academicBadges(now);
   if (!badges.length) return null;
+  if (LK) return (
+    <button type="button" data-lk-raw="" onClick={() => setView("acadCal")} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 12px", padding: "6px 0", background: "none", border: "none", cursor: "pointer", font: "inherit", textAlign: "left", ...style }}>
+      {badges.map((b, i) => <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 16, lineHeight: 1.35, fontWeight: 500, color: T.txD }}><span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: b.col }} />{b.label}</span>)}
+      <Chev />
+    </button>
+  );
   return (
     <button type="button" onClick={() => setView("acadCal")} title={t("tool.acadCal")}
       style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4, padding: 0, background: "none", border: "none", cursor: "pointer", font: "inherit", textAlign: "left", ...style }}>
@@ -50,8 +57,18 @@ function AcademicBadges({ now, setView, style }) {
   );
 }
 
+/** 「12月23日（水）」 */
+export const homeDate = (now = new Date()) => t("home.dateLine", { m: now.getMonth() + 1, d: now.getDate(), dow: t("dow.s." + DAY_NAMES[now.getDay()]) });
+
 /** ホームの一番上: 日付、学年暦（押すと学年暦へ）、天気のチップ */
 export function HomeHeader({ now, mob, setView, weather }) {
+  // 新しいデザインでは、日付は画面の大きな題になる
+  if (mob && LK) return (
+    <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "-2px 4px 0" }}>
+      <AcademicBadges now={now} setView={setView} style={{ flex: 1, minWidth: 0 }} />
+      <WeatherChip weather={weather} />
+    </div>
+  );
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12, paddingTop: mob ? 14 : 22 }}>
       <div style={{ flex: 1, minWidth: 0 }}>

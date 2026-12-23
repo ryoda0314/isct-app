@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { T } from "./theme.js";
+import { T, LK } from "./theme.js";
+import { Card, Head, Row, Tile, Badge } from "./components/LookKit.jsx";
 import { t, locName } from "./i18n.js";
 import { I } from "./icons.jsx";
 import { Av } from "./shared.jsx";
@@ -376,6 +377,20 @@ const MoreMenu=({setView,unreadN,pendingFriendCount=0,dmUnread=0,isAdmin=false,g
   const shown=needle
     ?allSections.map(s=>({...s,items:s.items.filter(n=>String(n.l).toLowerCase().includes(needle)||String(n.d||"").toLowerCase().includes(needle)||n.id.toLowerCase().includes(needle))})).filter(s=>s.items.length)
     :allSections;
+  if(LK)return(
+    <div style={{flex:1,overflowY:"auto",padding:"0 16px calc(24px + var(--gnav-pad,0px))"}}>
+      <label data-lk-raw="" style={{display:"flex",alignItems:"center",gap:9,height:42,padding:"0 13px",margin:"2px 0 24px",borderRadius:14,background:T.bg3,color:T.txD}}>
+        {I.search}
+        <input type="search" value={q} onChange={e=>setQ(e.target.value)} placeholder={t("more.searchPh")} aria-label={t("more.searchPh")} style={{flex:1,minWidth:0,border:"none",outline:"none",background:"transparent",color:T.txH,fontSize:17}}/>
+      </label>
+      {shown.length===0&&<div style={{padding:"40px 8px",textAlign:"center",fontSize:16,color:T.txD}}>{t("more.noResults")}</div>}
+      {shown.map((s,si)=><section key={si} style={{marginBottom:26}}>
+        <Head big={false}>{s.title}</Head>
+        <Card>{s.items.map((n,ni)=><Row key={n.id} first={ni===0} lead={<Tile>{n.i}</Tile>} title={n.l} sub={n.d} onClick={()=>setView(n.id)} chevron
+          trail={<>{n.lock&&<span style={{color:T.txD,display:"flex"}} aria-label={t("app.loginRequired")}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></span>}<Badge n={n.b}/></>}/>)}</Card>
+      </section>)}
+    </div>
+  );
   const renderItem=(n)=>(
     <button onClick={()=>setView(n.id)} style={{width:"100%",display:"flex",alignItems:"center",gap:12,padding:"11px 14px",cursor:"pointer",border:"none",background:"transparent",textAlign:"left",font:"inherit"}}>
       <span style={{color:T.txD,display:"flex"}} aria-hidden="true">{n.i}</span>

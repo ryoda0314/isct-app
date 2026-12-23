@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
+import { Switch } from "../components/LookKit.jsx";
 import { t } from "../i18n.js";
 import { I } from "../icons.jsx";
 import { isDemoMode } from "../demoMode.js";
@@ -613,7 +614,7 @@ export const FreeRoomView = ({ mob, goToBuilding }) => {
           <div style={{ flex: 1, overflowY: "auto", padding: "12px 12px 28px" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               {searchBox}
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: LK ? "10px 8px" : 6, flexWrap: LK ? "wrap" : "nowrap" }}>
                 {selects}
                 <div style={{ flex: 1 }} />
                 {busySwitch}

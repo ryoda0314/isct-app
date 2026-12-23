@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { T } from '../theme.js';
+import { T, LK } from '../theme.js';
+import { Card, Head } from '../components/LookKit.jsx';
 import { t, formatNotif } from "../i18n.js";
 import { Tx, Loader } from '../shared.jsx';
 import { fT } from '../utils.jsx';
@@ -16,6 +17,29 @@ export const NotifView=({mob,pending=[],acceptRequest,rejectRequest,onRefetchFri
     markRead(notifId);
     setActLoading(null);
   };
+
+  if(LK&&mob){
+    const line=(n,i)=>{const req=n.type==='friend_request'&&n.actorId!=null&&acceptRequest?pending.find(p=>p.fromId===n.actorId):null;return(
+      <div key={n.id} onClick={()=>markRead(n.id)} style={{display:"flex",gap:10,paddingLeft:16,cursor:"pointer"}}>
+        <span style={{width:9,height:9,borderRadius:5,marginTop:19,flexShrink:0,background:n.read?"transparent":T.accent}}/>
+        <div style={{flex:1,minWidth:0,padding:"12px 16px 12px 0",borderTop:i?`.5px solid ${T.bdL}`:"none"}}>
+          <div style={{fontSize:16,lineHeight:1.4,color:T.txH,fontWeight:n.read?400:600}}><Tx>{formatNotif(n.text)}</Tx></div>
+          <div style={{fontSize:14,color:T.txD,marginTop:2}}>{fT(n.ts)}</div>
+          {req&&<div style={{display:"flex",gap:10,marginTop:10}} onClick={e=>e.stopPropagation()}>
+            {[[`ac_${n.id}`,acceptRequest,t("friends.accept"),T.accent,"#fff"],[`rj_${n.id}`,rejectRequest,t("friends.reject"),T.bg3,T.txH]].map(([k,fn,l,bg,c])=><button key={k} disabled={actLoading===k} onClick={()=>doFriendAction(k,()=>fn(req.id),n.id)} style={{height:38,padding:"0 20px",borderRadius:19,border:"none",background:bg,color:c,fontSize:15,fontWeight:600,cursor:"pointer",opacity:actLoading===k?.5:1}}>{l}</button>)}
+          </div>}
+        </div>
+      </div>);};
+    const fresh=notifications.filter(n=>!n.read),old=notifications.filter(n=>n.read);
+    return(
+      <div style={{flex:1,overflowY:"auto",padding:"8px 16px 24px"}}>
+        {loading&&<Loader msg={t("notifview.loading")} size="sm"/>}
+        {fresh.length>0&&<><Head action={t("notifview.markAllRead")} onAction={markAll}>{t("look.unread")}</Head><Card style={{marginBottom:26}}>{fresh.map(line)}</Card></>}
+        {old.length>0&&<><Head>{t("look.earlier")}</Head><Card>{old.map(line)}</Card></>}
+        {!loading&&notifications.length===0&&<div style={{textAlign:"center",padding:"56px 20px",color:T.txD,fontSize:16}}>{t("notifview.empty")}</div>}
+      </div>
+    );
+  }
 
   return(
     <div style={{flex:1,overflowY:"auto",padding:12}}>

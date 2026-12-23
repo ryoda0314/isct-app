@@ -32,6 +32,11 @@ import { Av, Loader, setProfileOpener } from "./shared.jsx";
 import { DSide, DChan, MNav, MoreMenu } from "./layout.jsx";
 import { GLASS_NAV_SPACE, runsUnderGlassNav } from "./components/GlassNav.jsx";
 import { remember, restore, forget, mainScroller } from "./scrollMemory.js";
+import { MHdr } from "./components/ScreenHeader.jsx";
+import { leaveScreen, enterScreen } from "./screenNav.js";
+import { Round, Seg, Pull } from "./components/LookKit.jsx";
+import { lookCss, LOOK_FONT } from "./look.js";
+import { homeDate } from "./home/HomeHeader.jsx";
 import { HomeView } from "./views/HomeView.jsx";
 import { TTView, CSelect } from "./views/TTView.jsx";
 import { AsgnView } from "./views/AsgnView.jsx";
@@ -107,6 +112,10 @@ import { track as trackUsage, setAnalyticsEnabled } from "./analytics.js";
 installFetchInterceptor();
 
 const API="";
+// 自前の見た目を持つ画面。文字や角丸をまとめて整える対象から外す
+const NO_LOOK=new Set(["navigation","vcampus","takiplaza","admin"]);
+// 下のバーから開く画面
+const TAB_VIEWS=new Set(["home","timetable","med-tt","tasks","lookup","dm","moreMenu"]);
 
 // Fetch with a hard timeout so a slow/unreachable backend (e.g. Supabase
 // disk-IO throttling) can't freeze startup forever. On timeout the promise
@@ -211,10 +220,14 @@ export default function App(){
   useEffect(()=>{try{document.body.classList.toggle("sitelen-pona",langPref==="tp"&&sitelenPref);}catch{}},[langPref,sitelenPref]);
   const themeMode=themePref==="auto"?(sysDark?"dark":"light"):themePref;
   const dark=isDarkMode(themeMode);
-  updateT(themeMode,accentPref);
+  // デザイン: "standard"（今まで通り・初期値） / "new"（試用。スマホだけ）
+  const [lookPref,setLookPref]=useState(()=>{try{return localStorage.getItem("appLook")==="new"?"new":"standard";}catch{return "standard";}});
+  useEffect(()=>{try{localStorage.setItem("appLook",lookPref);}catch{}},[lookPref]);
+  const look=mob&&lookPref==="new";
+  updateT(themeMode,accentPref,look);
   setLang(langPref);
   updateStatusBarTheme(T.bg2);
-  useEffect(()=>{document.documentElement.style.background=T.bg;document.body.style.background=T.bg;},[themeMode,accentPref]);
+  useEffect(()=>{document.documentElement.style.background=T.bg;document.body.style.background=T.bg;},[themeMode,accentPref,look]);
   // 深いリンク（#navi / #freshman / #reg / #festival / #career）。以前はその 1 画面だけのゲスト専用シェルだったが、
   // 今は普通のアプリでその画面を開く（ログインしていてもいなくても同じ）。
   const deepLinkRef=useRef((()=>{
@@ -260,8 +273,9 @@ export default function App(){
   const cameBackRef=useRef(false); // 直前の移動が「戻る」だったか（スクロール位置を戻すかどうかに使う）
   const guestSessionRef=useRef(null);
   const guestTrackModeRef=useRef(null); // ゲスト計測の mode（深いリンクの freshman/navi/reg/festival、それ以外は app）
-  const setView=useCallback((v)=>{cameBackRef.current=false;setShowMembers(false);setViewRaw(prev=>{if(prev&&prev!==v){viewHistRef.current.push(prev);trackUsage("feature_open",v);}return v;});},[]);
-  const goBack=useCallback(()=>{cameBackRef.current=true;const h=viewHistRef.current;const prev=h.pop()||"home";trackUsage("feature_open",prev);setViewRaw(prev);},[]);
+  const viewRef=useRef(view);viewRef.current=view;
+  const setView=useCallback((v)=>{if(v!==viewRef.current)leaveScreen(TAB_VIEWS.has(v)?"tab":"push");cameBackRef.current=false;setShowMembers(false);setViewRaw(prev=>{if(prev&&prev!==v){viewHistRef.current.push(prev);trackUsage("feature_open",v);}return v;});},[]);
+  const goBack=useCallback(()=>{leaveScreen("back");cameBackRef.current=true;const h=viewHistRef.current;const prev=h.pop()||"home";trackUsage("feature_open",prev);setViewRaw(prev);},[]);
 
   // Android hardware back button (native)
   useEffect(()=>{
@@ -323,13 +337,16 @@ export default function App(){
   const [feelPref,setFeelPref]=useState(()=>{try{return localStorage.getItem("touchFeel")==="smooth"?"smooth":"standard";}catch{return "standard";}});
   const smooth=mob&&feelPref==="smooth";
   useEffect(()=>{try{localStorage.setItem("touchFeel",feelPref);}catch{}},[feelPref]);
-  useEffect(()=>{if(!smooth)return;let off=null,gone=false;import("./smoothTouch.js").then(m=>{if(!gone)off=m.start();}).catch(()=>{});return()=>{gone=true;off?.();};},[smooth]);
+  useEffect(()=>{if(!smooth)return;let off=null,gone=false;import("./smoothTouch.js").then(m=>{if(!gone)off=m.start({screen:()=>document.querySelector("[data-screen]"),still:()=>NO_LOOK.has(viewRef.current)});}).catch(()=>{});return()=>{gone=true;off?.();};},[smooth]);
+  // 新しいデザインを選ぶと、ガラスのバーと「なめらか」も合わせて入れる（あとから1つずつ戻せる）
+  const pickLook=v=>{setLookPref(v);setBarPref(v==="new"?"glass":"standard");setFeelPref(v==="new"?"smooth":"standard");};
+  useLayoutEffect(()=>{enterScreen();},[view]);
   const [screenEl,setScreenEl]=useState(null);
   const scrollKey=view==="course"?`course:${cid}:${ch}`:view==="dept"?`dept:${did}:${ch}`:view;
   useLayoutEffect(()=>{
     // 会話（下から読む）と地図は対象外
     if(!smooth||!screenEl||["dm","circles","support","pocket","navigation","vcampus"].includes(view)||(ch==="chat"&&(view==="course"||view==="dept")))return;
-    const tab=["home","timetable","med-tt","tasks","lookup","moreMenu"].includes(view);
+    const tab=TAB_VIEWS.has(view);
     if(!tab&&!cameBackRef.current)forget(scrollKey);
     const stop=restore(screenEl,scrollKey),off=remember(screenEl,scrollKey);
     return()=>{stop();off();};
@@ -1100,8 +1117,6 @@ export default function App(){
 
   // App lock screen (PIN pad + biometric)
 
-  // --- Header for mobile ---
-  const MHdr=({title,back,color,right})=><header style={{display:"flex",alignItems:"center",gap:8,padding:"env(safe-area-inset-top) 14px 0",minHeight:54,borderBottom:`1px solid ${T.bd}`,flexShrink:0,background:T.bg2}}><div style={{display:"flex",alignItems:"center",gap:8,width:"100%",height:54}}>{back&&<button onClick={back} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",padding:4}}>{I.back}</button>}<h1 style={{flex:1,margin:0,fontSize:17,fontWeight:700,color:color||T.txH,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{title}</h1>{right}</div></header>;
 
   // Desktop top bar
   const DTop=({title,color})=><div style={{display:"flex",alignItems:"center",gap:10,padding:"0 16px",height:44,borderBottom:`1px solid ${T.bd}`,flexShrink:0}}><h3 style={{margin:0,color:color||T.txH,fontSize:15,fontWeight:700,flex:1}}>{title}</h3><div style={{display:"flex",alignItems:"center",gap:4,padding:"3px 10px",borderRadius:6,background:T.bg3,border:`1px solid ${T.bd}`,width:180}}><span style={{color:T.txD,display:"flex"}}>{I.search}</span><input placeholder={t("app.searchPlaceholder")} style={{flex:1,border:"none",background:"transparent",color:T.txH,fontSize:12,outline:"none"}}/></div><div style={{position:"relative",cursor:"pointer",color:T.txD,display:"flex"}} onClick={()=>setView("notif")}>{I.bell}{unreadN>0&&<span style={{position:"absolute",top:-3,right:-5,minWidth:14,height:14,borderRadius:7,background:T.red,color:"#fff",fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>{unreadN}</span>}</div><div style={{cursor:"pointer",display:"flex"}} onClick={()=>openProfile(user?.moodleId||user?.id)} title={t("profile.viewTitle")}><Av u={user} sz={28} st/></div></div>;
@@ -1155,6 +1170,14 @@ export default function App(){
   const CourseHdr=()=>{
     if(!cc) return null;
     const bk=goBack;
+    if(look)return <div style={{flexShrink:0}}>
+      <MHdr title={cc.name} sub={cc.code} back={bk} right={<div style={{display:"flex",gap:8}}>
+        <Round label={t("lang.members")} onClick={()=>setShowMembers(true)} badge={members.length}>{I.users}</Round>
+        {(cc.moodleId||cc.code)&&<Pull align="right" icon={I.more} title={t("nav.more")} onChange={v=>v==="lms"?openLms():openPastExams(cc.code)}
+          options={[...(cc.moodleId?[{id:"lms",l:t("chan.openLms"),i:I.book}]:[]),...(cc.code?[{id:"past",l:t("pastExam.title"),i:I.clip}]:[])]}/>}
+      </div>}/>
+      <div style={{padding:"4px 16px 10px"}}><Seg value={ch} onChange={id=>{setCh(id);trackUsage("feature_open","course:"+id);}} label={cc.name} items={cTabs.map(x=>({id:x.id,l:x.l}))}/></div>
+    </div>;
     return <div style={{flexShrink:0}}>
       <div style={{background:`linear-gradient(135deg, ${cc.col}20, ${cc.col}08)`,borderBottom:`1px solid ${cc.col}25`}}>
         <div style={{display:"flex",alignItems:"center",gap:8,paddingTop:"env(safe-area-inset-top)",padding:"env(safe-area-inset-top) 14px 0",minHeight:54}}>
@@ -1376,21 +1399,21 @@ export default function App(){
   const mBack=goBack;
   return(
     <CallProvider me={user}>
-    <div ref={el=>{if(!el)return;const pwa=window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone;const u=()=>{el.style.height=pwa?screen.height+"px":"100dvh";};u();window.addEventListener("resize",u);}} style={{display:"flex",flexDirection:"column",width:"100vw",overflow:"hidden",background:T.bg,color:T.tx,fontFamily:"'Inter',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Segoe UI',sans-serif"}}>
-      <div ref={smooth?setScreenEl:undefined} style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,position:"relative",...(glassBar&&(runsUnderGlassNav(view)&&!gated(view)?{"--gnav-pad":GLASS_NAV_SPACE}:{paddingBottom:GLASS_NAV_SPACE}))}}>
+    <div ref={el=>{if(!el)return;const pwa=window.matchMedia("(display-mode:standalone)").matches||window.navigator.standalone;const u=()=>{el.style.height=pwa?screen.height+"px":"100dvh";};u();window.addEventListener("resize",u);}} data-lk-root={look?"":undefined} className={look&&!NO_LOOK.has(view)?"lk":undefined} onScroll={look?e=>{if(e.target===e.currentTarget)e.target.scrollTop=0;}:undefined} style={{display:"flex",flexDirection:"column",width:"100vw",overflow:"hidden",background:T.bg,color:T.tx,fontFamily:look?LOOK_FONT:"'Inter',-apple-system,BlinkMacSystemFont,'Hiragino Sans','Segoe UI',sans-serif"}}>
+      <div data-screen="" ref={smooth?setScreenEl:undefined} style={{flex:1,display:"flex",flexDirection:"column",overflow:"hidden",minHeight:0,position:"relative",...(glassBar&&((runsUnderGlassNav(view)||(look&&view==="navigation"))&&!gated(view)?{"--gnav-pad":GLASS_NAV_SPACE}:{paddingBottom:GLASS_NAV_SPACE}))}}>
         {offlineBanner}{authBanner}{lmsDownBanner}
         {refreshingBanner}
-        {view==="home"&&<><MHdr title="ScienceTokyo App" right={<div style={{display:"flex",alignItems:"center",gap:8}}><button onClick={()=>setView("notif")} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",position:"relative"}}>{I.bell}{unreadN>0&&<span style={{position:"absolute",top:-3,right:-5,minWidth:14,height:14,borderRadius:7,background:T.red,color:"#fff",fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>{unreadN}</span>}</button><button onClick={()=>setView("search")} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex"}}>{I.search}</button><button onClick={()=>openProfile(user?.moodleId||user?.id)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",padding:0}}><Av u={user} sz={26}/></button></div>}/><HomeView asgn={asgn} setView={setView} setCid={setCid} setCh={setCh} mob courses={coursesEff} user={user} myEvents={myEvents} hiddenSet={hiddenSet} qDataAll={qDataEff} goToBuilding={goToBuilding} medSessions={medSessions} records={attRecords} setStatus={setAttStatus}/></>}
+        {view==="home"&&<><MHdr large title={look?homeDate():"ScienceTokyo App"} right={look?<div style={{display:"flex",alignItems:"center",gap:8}}><Round label={t("nav.notif")} onClick={()=>setView("notif")} badge={unreadN}>{I.bell}</Round><Round label={t("nav.search")} onClick={()=>setView("search")}>{I.search}</Round><button aria-label={t("profile.viewTitle")} onClick={()=>openProfile(user?.moodleId||user?.id)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",padding:0}}><Av u={user} sz={38}/></button></div>:<div style={{display:"flex",alignItems:"center",gap:8}}><button onClick={()=>setView("notif")} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",position:"relative"}}>{I.bell}{unreadN>0&&<span style={{position:"absolute",top:-3,right:-5,minWidth:14,height:14,borderRadius:7,background:T.red,color:"#fff",fontSize:9,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>{unreadN}</span>}</button><button onClick={()=>setView("search")} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex"}}>{I.search}</button><button onClick={()=>openProfile(user?.moodleId||user?.id)} style={{background:"none",border:"none",cursor:"pointer",display:"flex",padding:0}}><Av u={user} sz={26}/></button></div>}/><HomeView asgn={asgn} setView={setView} setCid={setCid} setCh={setCh} mob courses={coursesEff} user={user} myEvents={myEvents} hiddenSet={hiddenSet} qDataAll={qDataEff} goToBuilding={goToBuilding} medSessions={medSessions} records={attRecords} setStatus={setAttStatus}/></>}
         {view==="timetable"&&(gated("timetable")?<><MHdr title={t("nav.timetable")}/>{fg("timetable")}</>:<TTView onEdit={useLocalTT?()=>setView("ttbuild"):null} setCid={setCid} setView={setView} setCh={setCh} asgn={asgn} mob quarter={quarter} setQuarter={setQuarter} qd={qd} onRefresh={acct?fetchData:null} courses={coursesEff} hiddenSet={hiddenSet} goToBuilding={goToBuilding} pastTTCache={pastTTCache} fetchPastTimetable={acct?fetchPastTimetable:undefined} pastTTLoading={pastTTLoading} pastTTError={pastTTError} tty={_selY} setTty={_setSelY}/>)}
         {view==="med-tt"&&(gated("med-tt")?<><MHdr title={t("nav.medTimetable")}/>{fg("med-tt")}</>:<><MHdr title={t("nav.medTimetable")}/><MedTTView courses={medRawCourses} mob setCid={setCid} setView={setView} setCh={setCh} demoKey={demoMedKey} asgn={asgn} hiddenSet={hiddenSet} onRefresh={acct?fetchData:null}/></>)}
-        {view==="tasks"&&(gated("tasks")?<><MHdr title={t("header.taskMgmt")}/>{fg("tasks")}</>:<><MHdr title={t("header.taskMgmt")}/><AsgnView asgn={asgn} setAsgn={setAsgn} mob myTasks={myTasks} addTask={addTaskFn} toggleTask={toggleTaskFn} deleteTask={deleteTaskFn} navCourse={navCrs} courses={coursesEff} quarter={quarter} setQuarter={setQuarter} hiddenAsgn={hiddenSet} saveHidden={saveHidden} academicYear={_selY}/></>)}
+        {view==="tasks"&&(gated("tasks")?<><MHdr large title={t("header.taskMgmt")}/>{fg("tasks")}</>:<>{!look&&<MHdr title={t("header.taskMgmt")}/>}<AsgnView asgn={asgn} setAsgn={setAsgn} mob myTasks={myTasks} addTask={addTaskFn} toggleTask={toggleTaskFn} deleteTask={deleteTaskFn} navCourse={navCrs} courses={coursesEff} quarter={quarter} setQuarter={setQuarter} hiddenAsgn={hiddenSet} saveHidden={saveHidden} academicYear={_selY}/></>)}
         {view==="courseSelect"&&(gated("courseSelect")?<><MHdr title={t("header.courseSelect")}/>{fg("courseSelect")}</>:<><MHdr title={t("header.courseSelect")}/><CSelect setCid={setCid} setView={setView} setCh={setCh} courses={coursesEff} depts={userDepts} schools={userSchools} setDid={setDid} userUnit={userUnit} medSessions={medSessions}/></>)}
         {view==="course"&&(cc?.local?<><MHdr title={cc.name} back={goBack}/><LocalCourseCard course={cc} mob acct={acct} onLogin={()=>openLoginSheet({intent:"course"})} setView={setView} goToBuilding={goToBuilding}/></>:gated("course")?<><MHdr title={t("header.course")} back={goBack}/>{fg("course")}</>:cc&&<><CourseHdr/>{courseContent()}</>)}
         {view==="dept"&&(gated("dept")?<><MHdr title={t("sidebar.depts")} back={goBack}/>{fg("dept")}</>:cd&&<><MHdr title={<>{(()=>{const nameOnly=cd.prefix.startsWith("school:")||cd.prefix.startsWith("unit:")||cd.prefix.startsWith("global:");return <><span style={{color:cd.col}}>{nameOnly?locName(cd):cd.prefix}</span>{!nameOnly&&<span style={{fontWeight:400,color:T.txD,fontSize:13,marginLeft:4}}>{locName(cd)}</span>}</>;})()}</>} back={goBack} right={<button onClick={()=>setShowMembers(true)} style={{background:"none",border:"none",color:T.txD,cursor:"pointer",display:"flex",position:"relative"}}>{I.users}{deptMembers.length>0&&<span style={{position:"absolute",top:-4,right:-6,minWidth:14,height:14,borderRadius:7,background:cd.col||T.accent,color:"#fff",fontSize:8,fontWeight:700,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 3px"}}>{deptMembers.length}</span>}</button>}/><div style={{display:"flex",borderBottom:`1px solid ${T.bd}`,background:T.bg2,flexShrink:0}}>{[{id:"timeline",l:t("chan.timeline"),i:I.feed},{id:"chat",l:t("chan.chat"),i:I.chat}].map(tab=><button key={tab.id} onClick={()=>{setCh(tab.id);trackUsage("feature_open","dept:"+tab.id);}} style={{flex:1,display:"flex",alignItems:"center",justifyContent:"center",gap:3,padding:"10px 14px",border:"none",borderBottom:ch===tab.id?`2px solid ${T.accent}`:"2px solid transparent",background:"transparent",color:ch===tab.id?T.txH:T.txD,fontSize:13,fontWeight:ch===tab.id?600:400,cursor:"pointer"}}>{tab.i}<span>{tab.l}</span></button>)}</div>{deptContent()}</>)}
-        {view==="moreMenu"&&<><MHdr title={t("nav.more")}/><MoreMenu setView={setView} unreadN={unreadN} pendingFriendCount={pendingFriendCount} dmUnread={dmUnread} isAdmin={!!user.isAdmin} guest={auth.status==="guest"}/></>}
+        {view==="moreMenu"&&<><MHdr large title={t("nav.more")}/><MoreMenu setView={setView} unreadN={unreadN} pendingFriendCount={pendingFriendCount} dmUnread={dmUnread} isAdmin={!!user.isAdmin} guest={auth.status==="guest"}/></>}
         {view==="friends"&&(gated("friends")?<><MHdr title={t("nav.friends")} back={mBack}/>{fg("friends")}</>:<><MHdr title={t("nav.friends")} back={mBack}/><FriendsView mob setView={setView} {...friendProps}/></>)}
         {view==="user"&&(gated("user")?<><MHdr title={t("profile.viewTitle")} back={mBack}/>{fg("user")}</>:<UserProfileView mob {...profileProps}/>)}
-        {view==="dm"&&(gated("dm")?<><MHdr title="DM"/>{fg("dm")}</>:TR?<><MHdr title="DM"/><TelecomBlockView title={t("telecom.dmUnavailable")} onBack={goBack}/></>:<><MHdr title="DM"/><DMView mob setView={setView} friends={friendList} groups={groupList} leaveGroup={leaveGroup} markDMSeen={markDMSeen} createGroup={createGroup} dmTarget={dmTarget} onConsumeDmTarget={()=>setDmTarget(null)}/></>)}
+        {view==="dm"&&(gated("dm")?<><MHdr large title="DM"/>{fg("dm")}</>:TR?<><MHdr large title="DM"/><TelecomBlockView title={t("telecom.dmUnavailable")} onBack={goBack}/></>:<>{!look&&<MHdr title="DM"/>}<DMView mob setView={setView} friends={friendList} groups={groupList} leaveGroup={leaveGroup} markDMSeen={markDMSeen} createGroup={createGroup} dmTarget={dmTarget} onConsumeDmTarget={()=>setDmTarget(null)}/></>)}
         {view==="pocket"&&(gated("pocket")?<><MHdr title={t("nav.pocket")} back={mBack}/>{fg("pocket")}</>:<><MHdr title={t("nav.pocket")} back={mBack}/><PocketView mob/></>)}
         {view==="music"&&(gated("music")?<><MHdr title={t("tool.music")} back={mBack}/>{fg("music")}</>:<><MHdr title={t("tool.music")} back={mBack}/><MusicView mob/></>)}
         {view==="pdftools"&&(gated("pdftools")?<><MHdr title={t("nav.pdftools")} back={mBack}/>{fg("pdftools")}</>:<><MHdr title={t("nav.pdftools")} back={mBack}/><PdfToolsView mob/></>)}
@@ -1403,11 +1426,11 @@ export default function App(){
         {view==="bmarks"&&(gated("bmarks")?<><MHdr title={t("tool.bmarks")} back={mBack}/>{fg("bmarks")}</>:<><MHdr title={t("tool.bmarks")} back={mBack}/><BookmarkView bmarks={bmarks} mob setView={setView} setCid={setCid} setCh={setCh} courses={coursesEff}/></>)}
         {view==="attendance"&&(gated("attendance")?<><MHdr title={t("nav.attendance")} back={mBack}/>{fg("attendance")}</>:<><MHdr title={t("nav.attendance")} back={mBack}/>{renderAttendance(true)}</>)}
         {view==="search"&&(gated("search")?<><MHdr title={t("nav.search")} back={mBack}/>{fg("search")}</>:<><MHdr title={t("nav.search")} back={mBack}/><SearchView searchQ={searchQ} setSearchQ={setSearchQ} setView={setView} setCid={setCid} setCh={setCh} mob courses={coursesEff}/></>)}
-        {view==="profile"&&<><MHdr title={t("nav.profile")} back={mBack}/><ProfileView mob barPref={barPref} setBarPref={setBarPref} feelPref={feelPref} setFeelPref={setFeelPref} togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView} agentAccess={agentAccess}/></>}
+        {view==="profile"&&<><MHdr title={t("nav.profile")} back={mBack}/><ProfileView mob barPref={barPref} setBarPref={setBarPref} feelPref={feelPref} setFeelPref={setFeelPref} lookPref={lookPref} setLookPref={pickLook} togTheme={togTheme} dark={dark} themePref={themePref} setThemePref={setThemePref} accentPref={accentPref} setAccentPref={setAccentPref} langPref={langPref} setLangPref={setLangPref} sitelenPref={sitelenPref} setSitelenPref={setSitelenPref} asgn={asgn} courses={coursesEff} user={user} notifEnabled={notifEnabled} setNotifEnabled={setNotifEnabled} notifSettings={notifSettings} setNotifSettings={setNotifSettings} onLogout={onLogout} appLock={appLock} blocks={blockList} unblockUser={unblockUser} mutes={muteList} unmuteUser={unmuteUser} setView={setView} agentAccess={agentAccess}/></>}
         {view==="support"&&gated("support")&&<><MHdr title={t("support.title")} back={mBack}/>{fg("support")}</>}
         {view==="support"&&!gated("support")&&<SupportChat embedded mob userId={user?.moodleId||user?.id} langPref={langPref} currentView="support" onClose={mBack}/>}
         {view==="vcampus"&&<><MHdr title={t("nav.vcampus")} back={mBack}/><VirtualCampusView mob user={user}/></>}
-        {view==="navigation"&&<><MHdr title={t("nav.navigation")} back={mBack}/><NavigationView mob initialDest={navDest} initialOrig={navOrig} onDestUsed={()=>{setNavDest(null);setNavOrig(null);}} qDataAll={qDataEff}/></>}
+        {view==="navigation"&&<>{!look&&<MHdr title={t("nav.navigation")} back={mBack}/>}<NavigationView mob onBack={mBack} initialDest={navDest} initialOrig={navOrig} onDestUsed={()=>{setNavDest(null);setNavOrig(null);}} qDataAll={qDataEff}/></>}
         {view==="takiplaza"&&<FacilityReservationView mob onBack={mBack} onNavigate={goToBuilding} reservationGate={gated("takiplaza") ? fg("takiplaza") : null}/>}
         {view==="gym"&&<><MHdr title={t("tool.gym")} back={mBack}/>{gated("gym")?fg("gym"):<GymView mob/>}</>}
         {view==="qr"&&<><MHdr title={t("appgrid.qr")} back={mBack}/><QRView mob/></>}
@@ -1418,12 +1441,12 @@ export default function App(){
         {view==="career"&&<><MHdr title={t("nav.career")} back={mBack}/><CareerView mob/></>}
         {view==="circles"&&(gated("circles")?<><MHdr title={t("nav.circles")} back={mBack}/>{fg("circles")}</>:TR?<><MHdr title={t("nav.circles")} back={mBack}/><TelecomBlockView title={t("telecom.circlesUnavailable")} onBack={goBack}/></>:<CircleView mob circles={circleList} messages={circleMsgs} discover={circleDiscover} sendMessage={circleSend} createCircle={createCircle} joinCircle={joinCircle} leaveCircle={leaveCircle} addChannel={circleAddCh} deleteChannel={circleDelCh} pinMessage={circlePin} updateCircle={circleUpdate} fetchMessages={circleFetchMsgs} onBack={mBack}/>)}
         {view==="languages"&&(gated("languages")?<><MHdr title={t("nav.languages")} back={mBack}/>{fg("languages")}</>:TR?<><MHdr title={t("nav.languages")} back={mBack}/><TelecomBlockView title={t("telecom.languagesUnavailable")} onBack={goBack}/></>:<LanguagesView mob onBack={mBack}/>)}
-        {view==="acadCal"&&<AcademicCalendarView mob/>}
+        {view==="acadCal"&&<>{look&&<MHdr title={t("tool.acadCal")} back={mBack}/>}<AcademicCalendarView mob/></>}
         {view==="exams"&&(gated("exams")?<><MHdr title={t("tool.exams")} back={mBack}/>{fg("exams")}</>:<><MHdr title={t("tool.exams")} back={mBack}/><ExamView courses={coursesEff} mob goToBuilding={goToBuilding} setCid={setCid} setView={setView} setCh={setCh}/></>)}
         {view==="freeroom"&&(gated("freeroom")?<><MHdr title={t("tool.freeroom")} back={mBack}/>{fg("freeroom")}</>:<><MHdr title={t("tool.freeroom")} back={mBack}/><FreeRoomView mob goToBuilding={goToBuilding}/></>)}
         {view==="reg"&&<><MHdr title={t("more.regAssist")} back={mBack}/><RegView mob/></>}
         {view==="ttbuild"&&<><MHdr title={t("nav.ttbuild")} back={mBack}/><TTBuilderView mob goToBuilding={goToBuilding} lmsActive={!useLocalTT}/></>}
-        {view==="lookup"&&<><MHdr title={t("nav.lookupTitle")}/><LookupHub mob setView={setView}/></>}
+        {view==="lookup"&&<><MHdr large title={t("nav.lookupTitle")}/><LookupHub mob setView={setView}/></>}
         {view==="textbooks"&&(gated("textbooks")?<><MHdr title={t("nav.textbooks")} back={mBack}/>{fg("textbooks")}</>:<><MHdr title={t("nav.textbooks")} back={mBack}/><TextbooksView courses={coursesEff} academicYear={_selY} setAcademicYear={_setSelY}/></>)}
         {view==="grading"&&(gated("grading")?<><MHdr title={t("nav.grading")} back={mBack}/>{fg("grading")}</>:<><MHdr title={t("nav.grading")} back={mBack}/><GradingView courses={coursesEff} academicYear={_selY} setAcademicYear={_setSelY}/></>)}
         {view==="admin"&&<><MHdr title={t("nav.admin")} back={mBack}/><AdminView mob courses={allCourses} depts={userDepts} schools={userSchools}/></>}
@@ -1432,6 +1455,7 @@ export default function App(){
       </div>
       <MiniPlayer mob view={view} ch={ch} onOpen={()=>setView("music")}/>
       <MNav view={view} setView={tapTab} ac={ac} unreadN={unreadN} dmUnread={dmUnread} hasMed={medPrimary} guest={auth.status==="guest"} glass={glassBar}/>
+      {look&&<style>{lookCss(T)}</style>}
       {!glassBar&&<div className="sa-bottom" style={{background:T.bg2,flexShrink:0}}/>}
       {showMembers&&(view==="course"&&cc?MemberPanel({mList:members,onlineList:online,col:cc.col,onClose:()=>setShowMembers(false)}):view==="dept"&&cd?MemberPanel({mList:deptMembers,onlineList:online,col:cd.col||T.accent,onClose:()=>setShowMembers(false)}):null)}
       {showDeptModal&&<DeptModal user={user} onClose={()=>setDeptModalDone(true)}/>}
@@ -1442,7 +1466,7 @@ export default function App(){
       {migrateOpen&&<MigrateLocalData user={user} onClose={()=>setMigrateOpen(false)}/>}
       <Toasts/>
       {themeMode==="mizukumori"&&<FogOverlay/>}
-      <style>{`*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}html,body{background:${T.bg2};overscroll-behavior:none;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{width:0;display:none}::placeholder{color:${T.txD}}button,input,textarea,select{font-family:inherit;-webkit-appearance:none}input,textarea{font-size:16px}.sa-bottom{height:env(safe-area-inset-bottom,0px)}@keyframes mnSpin{to{transform:rotate(360deg)}}`}</style>
+      <style>{`*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}html,body{background:${look?T.bg:T.bg2};overscroll-behavior:none;-webkit-tap-highlight-color:transparent}::-webkit-scrollbar{width:0;display:none}::placeholder{color:${T.txD}}button,input,textarea,select{font-family:inherit;-webkit-appearance:none}input,textarea{font-size:16px}.sa-bottom{height:env(safe-area-inset-bottom,0px)}@keyframes mnSpin{to{transform:rotate(360deg)}}`}</style>
     </div>
     </CallProvider>
   );

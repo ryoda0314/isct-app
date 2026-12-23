@@ -1,5 +1,5 @@
 import { Component, Suspense, lazy } from "react";
-import { T } from "../theme.js";
+import { T, LK } from "../theme.js";
 
 // 下のバーのガラス版（試用）。設定「下のバー」がガラスのときだけ layout.jsx の MNav が使う。
 // 標準のバーは MNav の中にそのまま残してある。ガラスの部品は、必要になったときだけ読み込む。
@@ -47,14 +47,16 @@ const Items = ({ tabs, value, setView, c }) => tabs.map((n) => {
       style={{ position: "relative", flex: 1, minWidth: 0, height: 54, border: "none", borderRadius: 27, background: "transparent", padding: 0, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, color: on ? c.on : c.ink }}>
       {on && <span aria-hidden data-glass-highlight="" className="absolute inset-0 rounded-full [[data-glass-moving]_&]:opacity-0" style={{ position: "absolute", inset: 0, borderRadius: 27, background: c.pill }} />}
       <span style={{ position: "relative", zIndex: 20, display: "flex" }}>{n.i}</span>
-      <span style={{ position: "relative", zIndex: 20, fontSize: 11, lineHeight: "14px", whiteSpace: "nowrap", fontWeight: on ? 600 : 500 }}>{n.l}</span>
+      <span style={{ position: "relative", zIndex: 20, fontSize: n.l.length > 8 ? 9 : 11, lineHeight: "14px", whiteSpace: "nowrap", fontWeight: on ? 600 : 500 }}>{n.l}</span>
       <Badge n={n.b} />
     </button>
   );
 });
 
+// 新しいデザインの地図では、地図がバーの下まで広がる。ガラスの代わりに、軽いぼかしで後ろを透かす
+const sheer = () => LK ? { background: `${T.bg2}cf`, border: "1px solid transparent", backdropFilter: "blur(20px) saturate(1.8)", WebkitBackdropFilter: "blur(20px) saturate(1.8)", boxShadow: `0 0 0 .5px ${T.bdL}, 0 8px 28px rgba(0,0,0,.16)` } : null;
 const Plain = ({ children }) => (
-  <div role="radiogroup" aria-label="メニュー" style={{ display: "flex", padding: 3, borderRadius: HEIGHT / 2, background: T.bg2, border: `1px solid ${T.bd}`, boxShadow: "0 8px 24px rgba(0,0,0,.12)" }}>{children}</div>
+  <div role="radiogroup" aria-label="メニュー" style={{ display: "flex", padding: 3, borderRadius: HEIGHT / 2, background: T.bg2, border: `1px solid ${T.bd}`, boxShadow: "0 8px 24px rgba(0,0,0,.12)", ...sheer() }}>{children}</div>
 );
 
 // ガラスを読み込めない・描けないときも、普通のバーで必ず移動できるようにする
@@ -71,7 +73,7 @@ export function GlassNav({ tabs, view, isMore, setView }) {
   const items = <Items tabs={tabs} value={value} setView={setView} c={c} />;
   const plain = <Plain>{items}</Plain>;
   return (
-    <div data-theme={c.dark ? "dark" : "light"} style={{ position: "relative", height: 0, flexShrink: 0, zIndex: 1 }}>
+    <div data-lk-raw="" data-theme={c.dark ? "dark" : "light"} style={{ position: "relative", height: 0, flexShrink: 0, zIndex: 1 }}>
       <nav className="mnav" style={{ position: "absolute", left: 12, right: 12, bottom: GAP, maxWidth: 480, margin: "0 auto" }}>
         {NO_GLASS.has(view) ? plain : <Guard fallback={plain}><Suspense fallback={plain}><GlassPane value={value} dark={c.dark}>{items}</GlassPane></Suspense></Guard>}
       </nav>
